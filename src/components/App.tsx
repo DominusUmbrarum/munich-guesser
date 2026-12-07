@@ -12,6 +12,7 @@ export function App({ uid, name }: { uid: string; name: string }) {
   const { states, daily, quiz, status, record, recordQuiz } = useStudyStore(uid);
   const [session, setSession] = useState<Session | null>(null);
   const [typed, setTypedState] = useState(false);
+  const [autoRate, setAutoRateState] = useState(true);
   const [quizCfg, setQuizCfg] = useState<QuizConfig | null>(null);
   const extraKey = `eship-extra:${uid}:${dayKey()}`;
   const [extra, setExtra] = useState(0);
@@ -19,6 +20,13 @@ export function App({ uid, name }: { uid: string; name: string }) {
 
   useEffect(() => {
     setTypedState(localStorage.getItem("eship-typed") === "1");
+    setAutoRateState(localStorage.getItem("eship-autorate") !== "0");
+  }, []);
+  const setAutoRate = useCallback((v: boolean) => {
+    setAutoRateState(v);
+    try {
+      localStorage.setItem("eship-autorate", v ? "1" : "0");
+    } catch {}
   }, []);
   const setTyped = useCallback((v: boolean) => {
     setTypedState(v);
@@ -60,13 +68,15 @@ export function App({ uid, name }: { uid: string; name: string }) {
         quiz={quiz}
         typed={typed}
         onTyped={setTyped}
+        autoRate={autoRate}
+        onAutoRate={setAutoRate}
         onQuiz={setQuizCfg}
         onStart={setSession}
         onSignOut={() => supabase().auth.signOut()}
       />
       {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
       {session && (
-        <Study typed={typed} session={session} states={states} record={record} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
+        <Study typed={typed} autoRate={autoRate} session={session} states={states} record={record} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
     </>
   );

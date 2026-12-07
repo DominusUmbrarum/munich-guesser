@@ -34,6 +34,8 @@ type Props = {
   onClose: () => void;
   /** Antwort eintippen, KI prüft */
   typed: boolean;
+  /** KI wählt die Ecke und übernimmt sie automatisch (sonst nur Prüfung + Feedback) */
+  autoRate: boolean;
 };
 
 const VERDICT_UI = {
@@ -51,7 +53,7 @@ function shuffle<T>(a: T[]): T[] {
   return b;
 }
 
-export function Study({ session, states, record, extra, addExtra, onClose, typed }: Props) {
+export function Study({ session, states, record, extra, addExtra, onClose, typed, autoRate }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -69,7 +71,7 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [gradeError, setGradeError] = useState("");
   const [paused, setPaused] = useState(false); // Auto-Übernahme der KI-Bewertung angehalten
-  const suggest = verdict ? ratingFor(verdict) : null;
+  const suggest = verdict && autoRate ? ratingFor(verdict) : null;
 
   // Lernkarten werden mit der Zeit fällig: Uhr regelmäßig weiterdrehen
   useEffect(() => {
@@ -373,8 +375,8 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
             <Button size="lg" variant="blue" className="w-full" onClick={flip} silent>
               Antwort zeigen
             </Button>
-          ) : verdict && suggest ? (
-            <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => rate(suggest)} />
+          ) : verdict ? (
+            <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => suggest && rate(suggest)} />
           ) : (
             <p className="py-2 text-center text-xs font-bold text-white/50">
               <span className="hidden sm:inline">Karte in eine Ecke ziehen oder Ecke anklicken · Tasten 1–4 · Leertaste = Gut</span>
@@ -410,9 +412,9 @@ function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: st
 }
 
 /** KI-Urteil: Trefferquote als Balken, Feedback, Countdown bis zur automatischen Übernahme. */
-function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; suggest: Rating; paused: boolean; onPause: () => void; onCommit: () => void }) {
+function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; suggest: Rating | null; paused: boolean; onPause: () => void; onCommit: () => void }) {
   const ui = VERDICT_UI[v.ergebnis];
-  const target = CORNER[suggest];
+  const target = suggest ? CORNER[suggest] : null;
   return (
     <motion.div initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="rounded-3xl border-2 bg-night-2/90 p-3" style={{ borderColor: ui.color }}>
       <div className="flex items-baseline justify-between gap-2">
@@ -433,27 +435,36 @@ function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; s
         />
       </div>
       {v.feedback && <p className="mt-2 text-sm font-bold text-white/90">{v.feedback}</p>}
-      <div className="mt-2 flex items-center gap-2">
-        <span className="rounded-full px-3 py-1 text-sm font-extrabold text-night" style={{ background: target.color }}>
-          {target.arrow} {target.name}
-        </span>
-        <span className="min-w-0 flex-1 text-xs font-bold text-white/60">
-          {paused ? "Angehalten – zieh die Karte oder tippe eine Ecke." : "wird gleich übernommen – zieh die Karte, um zu ändern"}
-        </span>
-      </div>
-      {!paused && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-          <motion.div className="h-full rounded-full bg-white/70" initial={{ width: "100%" }} animate={{ width: "0%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
+      {target ? (
+        <>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="rounded-full px-3 py-1 text-sm font-extrabold text-night" style={{ background: target.color }}>
+            {target.arrow} {target.name}
+          </span>
+          <span className="min-w-0 flex-1 text-xs font-bold text-white/60">
+            {paused ? "Angehalten – zieh die Karte oder tippe eine Ecke." : "wird gleich übernommen – zieh die Karte, um zu ändern"}
+          </span>
         </div>
+        {!paused && (
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <motion.div className="h-full rounded-full bg-white/70" initial={{ width: "100%" }} animate={{ width: "0%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
+          </div>
+        )}
+        <div className="mt-2 grid grid-cols-[1fr_2fr] gap-2">
+          <Button variant="ghost" size="sm" onClick={onPause} disabled={paused} silent>
+            ✋ Ändern
+          </Button>
+          <Button variant="green" size="sm" onClick={onCommit} silent>
+            Weiter →
+          </Button>
+        </div>
+        </>
+      ) : (
+        <p className="mt-2 text-xs font-bold text-white/60">
+          <span className="hidden sm:inline">Wähle jetzt selbst: Karte in eine Ecke ziehen oder Ecke anklicken · Tasten 1–4</span>
+          <span className="sm:hidden">Wähle selbst: Zieh die Karte in eine Ecke oder tippe eine Ecke an.</span>
+        </p>
       )}
-      <div className="mt-2 grid grid-cols-[1fr_2fr] gap-2">
-        <Button variant="ghost" size="sm" onClick={onPause} disabled={paused} silent>
-          ✋ Ändern
-        </Button>
-        <Button variant="green" size="sm" onClick={onCommit} silent>
-          Weiter →
-        </Button>
-      </div>
     </motion.div>
   );
 }
