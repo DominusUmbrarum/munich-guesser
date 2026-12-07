@@ -13,7 +13,6 @@ import { Button } from "./ui";
 const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
 
 const PRAISE = ["Stark! 💪", "Sitzt! 🎯", "Läuft bei dir 🔥", "Genau so! ✨", "Klausur, zieh dich warm an 😎", "Wissen +1 🧠"];
-const COMBO = [5, 10, 20, 30, 50, 75, 100];
 const DONE_LINES = [
   "Heute erledigt. Dein Zukunfts-Ich bedankt sich. 🙌",
   "Alles weggelernt! Gönn dir eine Pause, du hast sie verdient. ☕",
@@ -60,7 +59,6 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   const [hover, setHover] = useState<Rating | null>(null);
   const [done, setDone] = useState(0);
   const [right, setRight] = useState(0);
-  const [combo, setCombo] = useState(0);
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
   const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids) : []));
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
@@ -156,17 +154,9 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
     setDone((d) => d + 1);
     if (ok) {
       setRight((x) => x + 1);
-      const nc = combo + 1;
-      setCombo(nc);
-      if (COMBO.includes(nc)) {
-        play("perfect");
-        setPraise({ text: `🔥 ${nc} in Folge!`, n: t });
-      } else {
-        play("good", { volume: 0.5 });
-        if (Math.random() < 0.18) setPraise({ text: PRAISE[Math.floor(Math.random() * PRAISE.length)], n: t });
-      }
+      play("good", { volume: 0.5 });
+      if (Math.random() < 0.18) setPraise({ text: PRAISE[Math.floor(Math.random() * PRAISE.length)], n: t });
     } else {
-      setCombo(0);
       play("pin");
     }
     setFlipped(false);
