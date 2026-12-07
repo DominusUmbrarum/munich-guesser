@@ -1,5 +1,5 @@
 import { CARDS, newDaysFrom, plannedNewUntil, type Card } from "./plan";
-import { dayKey, newState, startOfDay, type CardState } from "./srs";
+import { dayKey, effectiveDue, newState, startOfDay, type CardState } from "./srs";
 
 export { newState };
 
@@ -39,7 +39,7 @@ export function counts(states: Record<string, CardState>, now: number, extra: nu
     const s = states[c.id];
     if (!s || s.phase === "new") continue;
     if ((s.phase === "learn" || s.phase === "relearn") && s.due < endOfDay) learn++;
-    else if (s.phase === "review" && s.due < endOfDay) review++;
+    else if (s.phase === "review" && effectiveDue(s, now) < endOfDay) review++;
   }
   return { newLeft: newQuota(states, now, extra), learn, review };
 }
@@ -67,8 +67,9 @@ export function nextCard(states: Record<string, CardState>, now: number, extra: 
       } else if (s.due <= now + LEARN_AHEAD) {
         if (!learnSoon || s.due < learnSoon.due) learnSoon = { c, due: s.due };
       }
-    } else if (s.due < endOfDay) {
-      if (!reviewDue || s.due < reviewDue.due) reviewDue = { c, due: s.due };
+    } else {
+      const due = effectiveDue(s, now);
+      if (due < endOfDay && (!reviewDue || due < reviewDue.due)) reviewDue = { c, due };
     }
   }
   if (learnDue) return learnDue.c;

@@ -69,6 +69,15 @@ function reviewAt(now: number, ivl: number): number {
   return startOfDay(now, ivl) + 4 * 3600_000; // ab 4 Uhr morgens fällig
 }
 
+/**
+ * Fälligkeit unter Berücksichtigung des Klausurtermins: Wiederholungen, die früher (bei mehr Restzeit)
+ * zu weit nach hinten gelegt wurden, werden auf das aktuell maximale Intervall vorgezogen.
+ */
+export function effectiveDue(s: CardState, now: number): number {
+  if (s.phase !== "review") return s.due;
+  return Math.min(s.due, reviewAt(now, maxInterval(now)));
+}
+
 export function answer(prev: CardState, rating: Rating, now: number): CardState {
   const s: CardState = { ...prev, reps: prev.reps + 1, first: prev.first ?? now, updated: now };
 

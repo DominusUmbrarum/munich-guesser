@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { answer, daysUntilExam, maxInterval, newState, previewLabel, startOfDay } from "./srs";
+import { answer, daysUntilExam, effectiveDue, maxInterval, newState, previewLabel, startOfDay } from "./srs";
 import { CARDS, PLAN, plannedNewUntil } from "./plan";
 
 const at = (s: string) => new Date(s).getTime();
@@ -55,4 +55,12 @@ test("Rückstand wird verteilt statt auf einmal", async () => {
   assert.equal(newQuota({}, at("2026-12-07T10:00:00"), 0), 38);
   assert.equal(newQuota({}, at("2026-12-07T10:00:00"), 10), 48);
   assert.equal(newQuota({}, at("2026-12-15T10:00:00"), 0), 267);
+});
+
+test("zu weit geplante Wiederholungen werden vor die Klausur gezogen", () => {
+  const now = at("2026-12-07T10:00:00"); // 9 Tage bis zur Klausur → max. 4 Tage
+  const s = { ...newState(), phase: "review" as const, ivl: 16, due: startOfDay(now, 16) + 4 * 3600_000 };
+  assert.equal(effectiveDue(s, now), startOfDay(now, 4) + 4 * 3600_000);
+  const near = { ...s, due: startOfDay(now, 2) + 4 * 3600_000 };
+  assert.equal(effectiveDue(near, now), near.due);
 });
