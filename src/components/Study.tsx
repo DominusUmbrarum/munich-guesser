@@ -2,12 +2,13 @@
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ratingFor, type Verdict } from "@/lib/grade";
 import { CARDS } from "@/lib/plan";
 import { counts, nextCard, stateOf } from "@/lib/queue";
-import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { play } from "@/lib/sound";
-import { FlashCard } from "./FlashCard";
+import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
+import { CORNER, FlashCard } from "./FlashCard";
 import { Button } from "./ui";
 
 const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
@@ -20,6 +21,7 @@ const DONE_LINES = [
   "Das war's für heute. Morgen machst du genauso weiter. 🚀",
   "Kein Stapel mehr da. So sieht Vorbereitung aus. 🏆",
 ];
+const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
 export type Session = { kind: "srs" } | { kind: "cram"; title: string; ids: string[] };
 
@@ -34,12 +36,10 @@ type Props = {
   typed: boolean;
 };
 
-type Verdict = { ergebnis: "richtig" | "teilweise" | "falsch"; feedback: string };
-const SUGGEST: Record<Verdict["ergebnis"], Rating> = { richtig: 3, teilweise: 2, falsch: 1 };
 const VERDICT_UI = {
-  richtig: { icon: "✅", label: "Richtig", cls: "bg-wiesn/25 border-wiesn" },
-  teilweise: { icon: "🟡", label: "Teilweise", cls: "bg-brezn/25 border-brezn" },
-  falsch: { icon: "❌", label: "Falsch", cls: "bg-hit/25 border-hit" },
+  richtig: { icon: "✅", label: "Richtig", color: "#2ED8A3" },
+  teilweise: { icon: "🟡", label: "Teilweise richtig", color: "#FFC531" },
+  falsch: { icon: "❌", label: "Falsch", color: "#FF4D6D" },
 } as const;
 
 function shuffle<T>(a: T[]): T[] {
@@ -55,8 +55,8 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   const [now, setNow] = useState(() => Date.now());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
-  const [fling, setFling] = useState<{ dir: "left" | "right"; n: number } | null>(null);
-  const pending = useRef<Rating | null>(null);
+  const [fling, setFling] = useState<{ rating: Rating; n: number } | null>(null);
+  const [hover, setHover] = useState<Rating | null>(null);
   const [done, setDone] = useState(0);
   const [right, setRight] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -68,6 +68,8 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   const [grading, setGrading] = useState(false);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [gradeError, setGradeError] = useState("");
+  const [paused, setPaused] = useState(false); // Auto-Übernahme der KI-Bewertung angehalten
+  const suggest = verdict ? ratingFor(verdict) : null;
 
   // Lernkarten werden mit der Zeit fällig: Uhr regelmäßig weiterdrehen
   useEffect(() => {
@@ -78,11 +80,8 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   // Nächste Karte bestimmen
   useEffect(() => {
     if (currentId) return;
-    if (session.kind === "cram") {
-      setCurrentId(cram[0] ?? null);
-    } else {
-      setCurrentId(nextCard(states, Date.now(), extra)?.id ?? null);
-    }
+    if (session.kind === "cram") setCurrentId(cram[0] ?? null);
+    else setCurrentId(nextCard(states, Date.now(), extra)?.id ?? null);
   }, [currentId, session.kind, cram, states, extra, now]);
 
   const card = currentId ? CARD_BY_ID.get(currentId) ?? null : null;
@@ -108,13 +107,14 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
       if (!card || flipped || grading) return;
       setGradeError("");
       if (skip || !text.trim()) {
-        setVerdict({ ergebnis: "falsch", feedback: skip ? "Übersprungen. Schau dir die Lösung in Ruhe an." : "Keine Antwort eingegeben." });
+        setVerdict({ ergebnis: "falsch", score: 0, feedback: skip ? "Übersprungen. Schau dir die Lösung in Ruhe an." : "Keine Antwort eingegeben." });
         return flip();
       }
       setGrading(true);
       try {
         const v = await api<Verdict>("/api/grade", { front: card.front, back: card.back, answer: text.trim() });
         setVerdict(v);
+        setPaused(false);
         play(v.ergebnis === "richtig" ? "good" : v.ergebnis === "teilweise" ? "tick" : "pin");
         flip();
       } catch (e) {
@@ -126,22 +126,22 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
     [card, flipped, grading, text, flip],
   );
 
+  /** Karte in die Ecke der Bewertung fliegen lassen; danach wird sie in `commit` verbucht. */
   const rate = useCallback(
     (r: Rating) => {
       if (!card || !flipped || busy.current) return;
       busy.current = true;
-      pending.current = r;
-      setFling((f) => ({ dir: r >= 3 ? "right" : "left", n: (f?.n ?? 0) + 1 }));
+      setPaused(true);
+      setFling((f) => ({ rating: r, n: (f?.n ?? 0) + 1 }));
     },
     [card, flipped],
   );
 
-  const onSwipe = (dir: "left" | "right") => {
+  const commit = (r: Rating) => {
     if (!card) return;
-    const r: Rating = pending.current ?? (dir === "right" ? 3 : 1);
-    pending.current = null;
     const t = Date.now();
-    const ok = r > 1;
+    // Lernen: Schwer zählt als bestanden. Extra-Runde: nur Gut/Einfach gelten als gewusst.
+    const ok = session.kind === "srs" ? r > 1 : r >= 3;
     if (session.kind === "srs") {
       record(card.id, answer(stateOf(states, card.id), r, t), ok, dayKey(t));
     } else {
@@ -174,11 +174,20 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
     setText("");
     setVerdict(null);
     setGradeError("");
+    setPaused(false);
+    setHover(null);
     setFling(null);
     setNow(t);
     setCurrentId(null);
     busy.current = false;
   };
+
+  // KI hat bewertet: nach kurzer Zeit automatisch übernehmen (sofern nicht angehalten/geändert)
+  useEffect(() => {
+    if (!verdict || !suggest || paused || !flipped) return;
+    const tm = setTimeout(() => rate(suggest), AUTO_MS);
+    return () => clearTimeout(tm);
+  }, [verdict, suggest, paused, flipped, rate]);
 
   useEffect(() => {
     if (!praise) return;
@@ -196,33 +205,31 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
         e.preventDefault();
         if (!flipped) {
           if (!typed) flip();
-        }
-        else rate(3);
+        } else rate(suggest ?? 3);
         return;
       }
       if (!flipped) return;
-      if (e.key === "ArrowLeft" || e.key === "1") rate(1);
-      else if (e.key === "ArrowRight" || e.key === "3") rate(3);
-      else if (session.kind === "srs" && e.key === "2") rate(2);
-      else if (session.kind === "srs" && (e.key === "4" || e.key === "ArrowUp")) rate(4);
+      if (e.key === "1" || e.key === "ArrowLeft") rate(1);
+      else if (e.key === "2") rate(2);
+      else if (e.key === "3" || e.key === "ArrowRight") rate(3);
+      else if (e.key === "4" || e.key === "ArrowUp") rate(4);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [card, flipped, flip, rate, onClose, session.kind, typed]);
+  }, [card, flipped, flip, rate, onClose, typed, suggest]);
 
   const labels = useMemo(() => {
     if (!st) return null;
-    const t = now;
-    return ([1, 2, 3, 4] as Rating[]).map((r) => previewLabel(st, r, t));
-  }, [st, now]);
+    return ([1, 2, 3, 4] as Rating[]).map((r) => (session.kind === "srs" ? previewLabel(st, r, now) : ""));
+  }, [st, now, session.kind]);
 
   const progress =
-    session.kind === "cram"
-      ? cramTotal ? 1 - cram.length / cramTotal : 1
-      : c ? done / Math.max(1, done + c.newLeft + c.learn + c.review) : 0;
+    session.kind === "cram" ? (cramTotal ? 1 - cram.length / cramTotal : 1) : c ? done / Math.max(1, done + c.newLeft + c.learn + c.review) : 0;
+
+  const showCorners = !!card && (!typed || flipped);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-night">
+    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-night">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(30,107,255,0.35),transparent_60%)]" />
 
       {/* Kopfzeile */}
@@ -249,8 +256,16 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
       </div>
       {session.kind === "cram" && <div className="relative mt-1 text-center text-sm font-bold text-isar-light">{session.title}</div>}
 
+      {/* Ecken oben: Nochmal ↖ · Einfach ↗ */}
+      {card && (
+        <div className={`relative mx-auto mt-3 flex w-full max-w-3xl justify-between px-4 ${showCorners ? "" : "invisible"}`}>
+          <Corner r={1} label={labels?.[0]} active={hover === 1} suggested={suggest === 1} onPick={rate} />
+          <Corner r={4} label={labels?.[3]} active={hover === 4} suggested={suggest === 4} onPick={rate} />
+        </div>
+      )}
+
       {/* Karte */}
-      <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-4">
+      <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-3">
         <AnimatePresence>
           {praise && (
             <motion.div
@@ -266,16 +281,18 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
         </AnimatePresence>
 
         {card ? (
-          <div className="relative min-h-[320px] flex-1">
+          <div className="relative min-h-[300px] flex-1">
             <FlashCard
               key={card.id + ":" + done}
               card={card}
               flipped={flipped}
               onFlip={flip}
-              onSwipe={onSwipe}
-              rightLabel={session.kind === "cram" ? "Gewusst" : "Gut"}
+              onCommit={commit}
+              onHover={setHover}
+              onGrab={() => setPaused(true)}
               fling={fling}
               disableFlip={typed}
+              suggest={suggest}
             />
           </div>
         ) : (
@@ -309,7 +326,15 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
         )}
       </div>
 
-      {/* Antwort-Leiste */}
+      {/* Ecken unten: Schwer ↙ · Gut ↘ */}
+      {card && (
+        <div className={`relative mx-auto mb-2 flex w-full max-w-3xl justify-between px-4 ${showCorners ? "" : "invisible"}`}>
+          <Corner r={2} label={labels?.[1]} active={hover === 2} suggested={suggest === 2} onPick={rate} />
+          <Corner r={3} label={labels?.[2]} active={hover === 3} suggested={suggest === 3} onPick={rate} />
+        </div>
+      )}
+
+      {/* Untere Leiste */}
       {card && (
         <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
           {!flipped && typed ? (
@@ -348,48 +373,13 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
             <Button size="lg" variant="blue" className="w-full" onClick={flip} silent>
               Antwort zeigen
             </Button>
-          ) : session.kind === "srs" && labels ? (
-            <>
-              {verdict && <VerdictBanner v={verdict} />}
-              <div className="grid grid-cols-4 gap-2">
-                {(
-                  [
-                    [1, "Nochmal", "danger"],
-                    [2, "Schwer", "white"],
-                    [3, "Gut", "green"],
-                    [4, "Einfach", "blue"],
-                  ] as const
-                ).map(([r, label, v]) => (
-                  <Button
-                    key={r}
-                    variant={v}
-                    size="sm"
-                    className={`flex-col !gap-1 !px-1 !py-3 ${verdict && SUGGEST[verdict.ergebnis] === r ? "ring-4 ring-white" : ""}`}
-                    onClick={() => rate(r)}
-                    silent
-                  >
-                    <span className="text-xs opacity-80">{labels[r - 1]}</span>
-                    <span className="text-base">{label}</span>
-                  </Button>
-                ))}
-              </div>
-              <p className="mt-2 hidden text-center text-xs font-bold text-white/40 sm:block">
-                Tasten: 1 Nochmal · 2 Schwer · 3 / Leertaste Gut · 4 Einfach · ← → wischen
-              </p>
-              <p className="mt-2 text-center text-xs font-bold text-white/40 sm:hidden">← wischen: Nochmal · Gut: wischen →</p>
-            </>
+          ) : verdict && suggest ? (
+            <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => rate(suggest)} />
           ) : (
-            <div>
-              {verdict && <VerdictBanner v={verdict} />}
-              <div className="grid grid-cols-2 gap-3">
-              <Button variant="danger" onClick={() => rate(1)} silent>
-                ← Nochmal
-              </Button>
-              <Button variant="green" onClick={() => rate(3)} silent>
-                Gewusst →
-              </Button>
-              </div>
-            </div>
+            <p className="py-2 text-center text-xs font-bold text-white/50">
+              <span className="hidden sm:inline">Karte in eine Ecke ziehen oder Ecke anklicken · Tasten 1–4 · Leertaste = Gut</span>
+              <span className="sm:hidden">Zieh die Karte in eine Ecke – oder tippe eine Ecke an</span>
+            </p>
           )}
         </div>
       )}
@@ -397,15 +387,73 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   );
 }
 
-function VerdictBanner({ v }: { v: Verdict }) {
-  const ui = VERDICT_UI[v.ergebnis];
+/** Eine der vier Ecken: zeigt die Bewertung samt nächstem Termin und ist antippbar. */
+function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: string; active: boolean; suggested: boolean; onPick: (r: Rating) => void }) {
+  const cfg = CORNER[r];
+  const left = cfg.vec[0] < 0;
   return (
-    <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`mb-2 rounded-2xl border-2 p-3 ${ui.cls}`}>
-      <div className="font-display text-lg font-extrabold">
-        {ui.icon} {ui.label}
+    <motion.button
+      onClick={() => onPick(r)}
+      animate={{ scale: active ? 1.15 : suggested ? [1, 1.1, 1] : 1, opacity: active || suggested ? 1 : 0.75 }}
+      transition={suggested && !active ? { repeat: Infinity, duration: 1.1 } : { type: "spring", stiffness: 500, damping: 20 }}
+      style={{ background: cfg.color, boxShadow: active || suggested ? `0 0 22px ${cfg.color}` : undefined }}
+      className={`flex items-center gap-2 rounded-full px-4 py-2 font-display text-base font-extrabold leading-none text-night ${left ? "" : "flex-row-reverse"}`}
+    >
+      <span className="text-xl">{cfg.arrow}</span>
+      <span className="text-left">
+        {cfg.name}
+        {label ? <span className="block text-[11px] font-bold opacity-70">{label}</span> : null}
+      </span>
+      {suggested && <span className="rounded-full bg-night px-2 py-0.5 text-[10px] text-white">KI</span>}
+    </motion.button>
+  );
+}
+
+/** KI-Urteil: Trefferquote als Balken, Feedback, Countdown bis zur automatischen Übernahme. */
+function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; suggest: Rating; paused: boolean; onPause: () => void; onCommit: () => void }) {
+  const ui = VERDICT_UI[v.ergebnis];
+  const target = CORNER[suggest];
+  return (
+    <motion.div initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="rounded-3xl border-2 bg-night-2/90 p-3" style={{ borderColor: ui.color }}>
+      <div className="flex items-baseline justify-between gap-2">
+        <div className="font-display text-lg font-extrabold">
+          {ui.icon} {ui.label}
+        </div>
+        <div className="font-display text-2xl font-extrabold tabular-nums" style={{ color: ui.color }}>
+          {v.score} %
+        </div>
       </div>
-      {v.feedback && <div className="text-sm font-bold text-white/90">{v.feedback}</div>}
-      <div className="mt-1 text-xs font-bold text-white/60">Vorschlag ist markiert – du entscheidest.</div>
+      <div className="mt-1 h-3 overflow-hidden rounded-full bg-white/10">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ background: `linear-gradient(90deg, #FF4D6D, #FFC531 50%, #2ED8A3)`, backgroundSize: "100vw 100%" }}
+          initial={{ width: 0 }}
+          animate={{ width: `${Math.max(4, v.score)}%` }}
+          transition={{ type: "spring", damping: 18, delay: 0.1 }}
+        />
+      </div>
+      {v.feedback && <p className="mt-2 text-sm font-bold text-white/90">{v.feedback}</p>}
+      <div className="mt-2 flex items-center gap-2">
+        <span className="rounded-full px-3 py-1 text-sm font-extrabold text-night" style={{ background: target.color }}>
+          {target.arrow} {target.name}
+        </span>
+        <span className="min-w-0 flex-1 text-xs font-bold text-white/60">
+          {paused ? "Angehalten – zieh die Karte oder tippe eine Ecke." : "wird gleich übernommen – zieh die Karte, um zu ändern"}
+        </span>
+      </div>
+      {!paused && (
+        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+          <motion.div className="h-full rounded-full bg-white/70" initial={{ width: "100%" }} animate={{ width: "0%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
+        </div>
+      )}
+      <div className="mt-2 grid grid-cols-[1fr_2fr] gap-2">
+        <Button variant="ghost" size="sm" onClick={onPause} disabled={paused} silent>
+          ✋ Ändern
+        </Button>
+        <Button variant="green" size="sm" onClick={onCommit} silent>
+          Weiter →
+        </Button>
+      </div>
     </motion.div>
   );
 }

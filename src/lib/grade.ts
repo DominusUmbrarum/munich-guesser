@@ -1,6 +1,13 @@
 // Serverseitige Hilfen für die KI-Prüfung getippter Antworten (nutzt keine Browser-APIs).
 
-export type Verdict = { ergebnis: "richtig" | "teilweise" | "falsch"; feedback: string };
+export type Verdict = { ergebnis: "richtig" | "teilweise" | "falsch"; score: number; feedback: string };
+
+/** Anki-Bewertung aus dem Urteil: falsch → Nochmal, teilweise → Schwer, richtig → Gut, sehr vollständig → Einfach. */
+export function ratingFor(v: Verdict): 1 | 2 | 3 | 4 {
+  if (v.ergebnis === "falsch") return 1;
+  if (v.ergebnis === "teilweise") return 2;
+  return v.score >= 95 ? 4 : 3;
+}
 
 export const GRADER_PROMPT = `Du bist ein fairer Prüfer für eine Karteikarten-Lern-App.
 
@@ -24,6 +31,7 @@ Regeln:
 Antworte ausschließlich mit gültigem JSON in genau diesem Format:
 {
   "ergebnis": "richtig" | "teilweise" | "falsch",
+  "score": Zahl von 0 bis 100 (wie vollständig und korrekt die Antwort inhaltlich ist: "richtig" = 80 bis 100, "teilweise" = 30 bis 79, "falsch" = 0 bis 29; 95 bis 100 nur, wenn wirklich alles Wesentliche korrekt genannt wurde),
   "feedback": "Ein kurzer Satz auf Deutsch: was gestimmt hat oder was gefehlt hat."
 }`;
 
@@ -64,8 +72,11 @@ export function parseVerdict(text: string): Verdict | null {
       return null;
     }
   }
-  const r = raw as { ergebnis?: unknown; feedback?: unknown };
+  const r = raw as { ergebnis?: unknown; feedback?: unknown; score?: unknown };
   const e = typeof r.ergebnis === "string" ? r.ergebnis.trim().toLowerCase() : "";
   if (e !== "richtig" && e !== "teilweise" && e !== "falsch") return null;
-  return { ergebnis: e, feedback: typeof r.feedback === "string" ? r.feedback.trim().slice(0, 400) : "" };
+  const fallback = { richtig: 85, teilweise: 55, falsch: 10 }[e];
+  const num = typeof r.score === "number" ? r.score : Number(r.score);
+  const score = Number.isFinite(num) ? Math.round(Math.max(0, Math.min(100, num))) : fallback;
+  return { ergebnis: e, score, feedback: typeof r.feedback === "string" ? r.feedback.trim().slice(0, 400) : "" };
 }
