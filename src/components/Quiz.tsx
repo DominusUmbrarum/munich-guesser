@@ -39,10 +39,10 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
       if (ok) {
         const nc = combo + 1;
         setCombo(nc);
+        confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 } });
         if (COMBO.includes(nc)) {
           play("perfect");
           setPraise({ text: `🔥 ${nc} richtig in Folge!`, n: Date.now() });
-          confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 } });
         } else play("good");
       } else {
         setCombo(0);
@@ -72,7 +72,6 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
   useEffect(() => {
     if (finished && results.length) {
       play(pct >= 60 ? "win" : "lose");
-      if (pct >= 80) confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 }, colors: ["#FFC531", "#2ED8A3", "#1E6BFF", "#FF4D6D", "#ffffff"] });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finished]);

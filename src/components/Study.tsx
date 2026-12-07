@@ -94,7 +94,6 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   useEffect(() => {
     if (finished && done > 0) {
       play("win");
-      confetti({ particleCount: 160, spread: 90, origin: { y: 0.6 }, colors: ["#FFC531", "#2ED8A3", "#1E6BFF", "#FF4D6D", "#ffffff"] });
     }
   }, [finished, done]);
 
@@ -156,6 +155,7 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
       });
     }
     setDone((d) => d + 1);
+    if (r === 4) confetti({ particleCount: 90, spread: 70, origin: { y: 0.7 }, colors: ["#FFC531", "#2ED8A3", "#1E6BFF", "#FF4D6D", "#ffffff"] });
     if (ok) {
       setRight((x) => x + 1);
       const nc = combo + 1;
@@ -163,7 +163,6 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
       if (COMBO.includes(nc)) {
         play("perfect");
         setPraise({ text: `🔥 ${nc} in Folge!`, n: t });
-        confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 } });
       } else {
         play("good", { volume: 0.5 });
         if (Math.random() < 0.18) setPraise({ text: PRAISE[Math.floor(Math.random() * PRAISE.length)], n: t });
