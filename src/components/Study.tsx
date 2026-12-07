@@ -7,6 +7,7 @@ import { counts, nextCard, stateOf } from "@/lib/queue";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { play } from "@/lib/sound";
 import { FlashCard } from "./FlashCard";
+import { api } from "@/lib/supabase";
 import { Button } from "./ui";
 
 const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
@@ -29,7 +30,17 @@ type Props = {
   extra: number;
   addExtra: (n: number) => void;
   onClose: () => void;
+  /** Antwort eintippen, KI prüft */
+  typed: boolean;
 };
+
+type Verdict = { ergebnis: "richtig" | "teilweise" | "falsch"; feedback: string };
+const SUGGEST: Record<Verdict["ergebnis"], Rating> = { richtig: 3, teilweise: 2, falsch: 1 };
+const VERDICT_UI = {
+  richtig: { icon: "✅", label: "Richtig", cls: "bg-wiesn/25 border-wiesn" },
+  teilweise: { icon: "🟡", label: "Teilweise", cls: "bg-brezn/25 border-brezn" },
+  falsch: { icon: "❌", label: "Falsch", cls: "bg-hit/25 border-hit" },
+} as const;
 
 function shuffle<T>(a: T[]): T[] {
   const b = [...a];
@@ -40,7 +51,7 @@ function shuffle<T>(a: T[]): T[] {
   return b;
 }
 
-export function Study({ session, states, record, extra, addExtra, onClose }: Props) {
+export function Study({ session, states, record, extra, addExtra, onClose, typed }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -53,6 +64,10 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
   const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids) : []));
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
   const busy = useRef(false);
+  const [text, setText] = useState("");
+  const [grading, setGrading] = useState(false);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [gradeError, setGradeError] = useState("");
 
   // Lernkarten werden mit der Zeit fällig: Uhr regelmäßig weiterdrehen
   useEffect(() => {
@@ -87,6 +102,29 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
     play("tick", { rate: 1.3 });
     setFlipped(true);
   }, [card, flipped]);
+
+  const grade = useCallback(
+    async (skip = false) => {
+      if (!card || flipped || grading) return;
+      setGradeError("");
+      if (skip || !text.trim()) {
+        setVerdict({ ergebnis: "falsch", feedback: skip ? "Übersprungen. Schau dir die Lösung in Ruhe an." : "Keine Antwort eingegeben." });
+        return flip();
+      }
+      setGrading(true);
+      try {
+        const v = await api<Verdict>("/api/grade", { front: card.front, back: card.back, answer: text.trim() });
+        setVerdict(v);
+        play(v.ergebnis === "richtig" ? "good" : v.ergebnis === "teilweise" ? "tick" : "pin");
+        flip();
+      } catch (e) {
+        setGradeError(e instanceof Error ? e.message : "Prüfung fehlgeschlagen.");
+      } finally {
+        setGrading(false);
+      }
+    },
+    [card, flipped, grading, text, flip],
+  );
 
   const rate = useCallback(
     (r: Rating) => {
@@ -133,6 +171,9 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
       play("pin");
     }
     setFlipped(false);
+    setText("");
+    setVerdict(null);
+    setGradeError("");
     setFling(null);
     setNow(t);
     setCurrentId(null);
@@ -150,9 +191,12 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return onClose();
       if (!card) return;
+      if ((e.target as HTMLElement)?.tagName === "TEXTAREA") return; // beim Tippen keine Kürzel
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        if (!flipped) flip();
+        if (!flipped) {
+          if (!typed) flip();
+        }
         else rate(3);
         return;
       }
@@ -164,7 +208,7 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [card, flipped, flip, rate, onClose, session.kind]);
+  }, [card, flipped, flip, rate, onClose, session.kind, typed]);
 
   const labels = useMemo(() => {
     if (!st) return null;
@@ -231,6 +275,7 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
               onSwipe={onSwipe}
               rightLabel={session.kind === "cram" ? "Gewusst" : "Gut"}
               fling={fling}
+              disableFlip={typed}
             />
           </div>
         ) : (
@@ -267,12 +312,45 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
       {/* Antwort-Leiste */}
       {card && (
         <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-          {!flipped ? (
+          {!flipped && typed ? (
+            <div className="space-y-2">
+              {gradeError && (
+                <div className="rounded-2xl border-2 border-hit bg-hit/20 p-3 text-sm font-bold">
+                  {gradeError}
+                  <button className="ml-2 underline" onClick={() => grade(true)}>
+                    Selbst bewerten
+                  </button>
+                </div>
+              )}
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) grade();
+                }}
+                disabled={grading}
+                rows={3}
+                autoFocus
+                placeholder="Deine Antwort in eigenen Worten …"
+                className="input !text-base"
+              />
+              <div className="grid grid-cols-[1fr_2fr] gap-2">
+                <Button variant="ghost" onClick={() => grade(true)} disabled={grading} silent>
+                  Weiß nicht
+                </Button>
+                <Button variant="blue" onClick={() => grade()} disabled={grading || !text.trim()} silent>
+                  {grading ? "KI prüft …" : "Prüfen ✨"}
+                </Button>
+              </div>
+              <p className="hidden text-center text-xs font-bold text-white/40 sm:block">Strg/Cmd + Enter zum Prüfen</p>
+            </div>
+          ) : !flipped ? (
             <Button size="lg" variant="blue" className="w-full" onClick={flip} silent>
               Antwort zeigen
             </Button>
           ) : session.kind === "srs" && labels ? (
             <>
+              {verdict && <VerdictBanner v={verdict} />}
               <div className="grid grid-cols-4 gap-2">
                 {(
                   [
@@ -282,7 +360,14 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
                     [4, "Einfach", "blue"],
                   ] as const
                 ).map(([r, label, v]) => (
-                  <Button key={r} variant={v} size="sm" className="flex-col !gap-1 !px-1 !py-3" onClick={() => rate(r)} silent>
+                  <Button
+                    key={r}
+                    variant={v}
+                    size="sm"
+                    className={`flex-col !gap-1 !px-1 !py-3 ${verdict && SUGGEST[verdict.ergebnis] === r ? "ring-4 ring-white" : ""}`}
+                    onClick={() => rate(r)}
+                    silent
+                  >
                     <span className="text-xs opacity-80">{labels[r - 1]}</span>
                     <span className="text-base">{label}</span>
                   </Button>
@@ -294,17 +379,33 @@ export function Study({ session, states, record, extra, addExtra, onClose }: Pro
               <p className="mt-2 text-center text-xs font-bold text-white/40 sm:hidden">← wischen: Nochmal · Gut: wischen →</p>
             </>
           ) : (
-            <div className="grid grid-cols-2 gap-3">
+            <div>
+              {verdict && <VerdictBanner v={verdict} />}
+              <div className="grid grid-cols-2 gap-3">
               <Button variant="danger" onClick={() => rate(1)} silent>
                 ← Nochmal
               </Button>
               <Button variant="green" onClick={() => rate(3)} silent>
                 Gewusst →
               </Button>
+              </div>
             </div>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function VerdictBanner({ v }: { v: Verdict }) {
+  const ui = VERDICT_UI[v.ergebnis];
+  return (
+    <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className={`mb-2 rounded-2xl border-2 p-3 ${ui.cls}`}>
+      <div className="font-display text-lg font-extrabold">
+        {ui.icon} {ui.label}
+      </div>
+      {v.feedback && <div className="text-sm font-bold text-white/90">{v.feedback}</div>}
+      <div className="mt-1 text-xs font-bold text-white/60">Vorschlag ist markiert – du entscheidest.</div>
+    </motion.div>
   );
 }

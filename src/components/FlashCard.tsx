@@ -17,6 +17,7 @@ export function FlashCard({
   leftLabel = "Nochmal",
   rightLabel = "Gut",
   fling,
+  disableFlip,
 }: {
   card: Card;
   flipped: boolean;
@@ -26,6 +27,8 @@ export function FlashCard({
   rightLabel?: string;
   /** Von außen (Tastatur/Buttons) ausgelöstes Wegfliegen */
   fling: { dir: "left" | "right"; n: number } | null;
+  /** Tipp-Modus: Karte erst nach der Prüfung umdrehen */
+  disableFlip?: boolean;
 }) {
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-300, 0, 300], [-14, 0, 14]);
@@ -48,7 +51,7 @@ export function FlashCard({
     <motion.div
       className="flip relative h-full w-full cursor-grab touch-pan-y active:cursor-grabbing"
       style={{ x, rotate }}
-      drag="x"
+      drag={disableFlip && !flipped ? false : "x"}
       dragElastic={0.9}
       dragConstraints={{ left: 0, right: 0 }}
       dragMomentum={false}
@@ -64,7 +67,7 @@ export function FlashCard({
         else if (dx < -THRESHOLD) flyOut("left");
       }}
       onClick={() => {
-        if (!dragged.current && !flipped) onFlip();
+        if (!dragged.current && !flipped && !disableFlip) onFlip();
       }}
       initial={{ scale: 0.85, opacity: 0, y: 30 }}
       animate={{ scale: 1, opacity: 1, y: 0 }}
@@ -80,7 +83,7 @@ export function FlashCard({
           <div className="flex flex-1 items-center justify-center py-6">
             <h2 className="text-center font-display text-2xl font-extrabold leading-tight sm:text-4xl" dangerouslySetInnerHTML={{ __html: card.front }} />
           </div>
-          <div className="text-center text-sm font-bold text-night/40">Tippen zum Umdrehen · Leertaste</div>
+          <div className="text-center text-sm font-bold text-night/40">{disableFlip ? "Tippe unten deine Antwort ein" : "Tippen zum Umdrehen · Leertaste"}</div>
         </div>
 
         {/* Rückseite */}

@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CARDS, DECKS, PLAN, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
 import { counts } from "@/lib/queue";
 import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
@@ -72,6 +72,8 @@ export function Home({
   status,
   extra,
   quiz,
+  typed,
+  onTyped,
   onStart,
   onQuiz,
   onSignOut,
@@ -82,6 +84,8 @@ export function Home({
   status: SyncStatus;
   extra: number;
   quiz: Record<string, QStat>;
+  typed: boolean;
+  onTyped: (v: boolean) => void;
   onQuiz: (c: QuizConfig) => void;
   onStart: (s: Session) => void;
   onSignOut: () => void;
@@ -97,7 +101,8 @@ export function Home({
   const introduced = CARDS.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
   const readiness = Math.round((solid / CARDS.length) * 100);
   const todayPlan = PLAN.find((p) => p.day === today);
-  const [pep] = useState(() => PEP[Math.floor(Math.random() * PEP.length)]);
+  const [pep, setPep] = useState(PEP[0]);
+  useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
   const [showAllPlan, setShowAllPlan] = useState(false);
 
   // Eingeführte Karten je Tag (für die Plan-Häkchen)
@@ -188,7 +193,20 @@ export function Home({
                 {behind} Karten von gestern sind noch offen. Kein Stress, die sind heute einfach mit dabei.
               </p>
             )}
-            <Button size="lg" className="mt-4 w-full" onClick={() => onStart({ kind: "srs" })}>
+            <button
+              onClick={() => onTyped(!typed)}
+              className={`mt-4 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${typed ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+            >
+              <span className="text-2xl">✍️</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-lg font-extrabold leading-tight">Antworten eintippen</span>
+                <span className="block text-xs font-bold text-white/60">Du schreibst, die KI prüft in eigenen Worten. Gilt für Lernen und Extra-Runden.</span>
+              </span>
+              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${typed ? "bg-wiesn" : "bg-white/20"}`}>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${typed ? "left-[22px]" : "left-0.5"}`} />
+              </span>
+            </button>
+            <Button size="lg" className="mt-3 w-full" onClick={() => onStart({ kind: "srs" })}>
               {left === 0 ? "Trotzdem weiterlernen" : doneToday > 0 ? "Weiterlernen" : "Lernen starten"} 🚀
             </Button>
             {todayPlan && (
