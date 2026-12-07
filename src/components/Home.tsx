@@ -1,6 +1,6 @@
 "use client";
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { CARDS, DECKS, PLAN, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
 import { counts } from "@/lib/queue";
 import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
@@ -10,7 +10,10 @@ import { Logo } from "./Login";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
+import { getSoundSettings, play, subscribeSound, updateSoundSettings } from "@/lib/sound";
 import { Button, Ring } from "./ui";
+
+const SERVER_SOUND = { volume: 0.7, muted: false };
 
 const WEEKDAY = new Intl.DateTimeFormat("de-DE", { weekday: "short" });
 const DATE = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
@@ -108,6 +111,7 @@ export function Home({
   const [pep, setPep] = useState(PEP[0]);
   useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
   const [showAllPlan, setShowAllPlan] = useState(false);
+  const sound = useSyncExternalStore(subscribeSound, getSoundSettings, () => SERVER_SOUND);
 
   // Eingeführte Karten je Tag (für die Plan-Häkchen)
   const introducedBy = useMemo(() => {
@@ -341,6 +345,31 @@ export function Home({
                 );
               })}
             </div>
+          </section>
+
+          {/* Einstellungen */}
+          <section className="glass p-5">
+            <h2 className="font-display text-2xl font-extrabold">⚙️ Einstellungen</h2>
+            <button
+              onClick={() => {
+                updateSoundSettings({ muted: !sound.muted });
+                if (sound.muted) play("click");
+              }}
+              role="switch"
+              aria-checked={!sound.muted}
+              className={`mt-3 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${sound.muted ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-brezn bg-brezn/15"}`}
+            >
+              <span className="text-2xl">{sound.muted ? "🔇" : "🔊"}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-lg font-extrabold leading-tight">Ton</span>
+                <span className="block text-xs font-bold text-white/60">
+                  {sound.muted ? "Stumm. Die App macht keine Geräusche." : "An. Klicks, Treffer und Ergebnisse sind zu hören."}
+                </span>
+              </span>
+              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${sound.muted ? "bg-white/20" : "bg-wiesn"}`}>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${sound.muted ? "left-0.5" : "left-[22px]"}`} />
+              </span>
+            </button>
           </section>
         </div>
       </div>
