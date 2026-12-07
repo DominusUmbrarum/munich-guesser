@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { min-height: 100%; }
+body { overflow-x: clip; }
+body {
+  background: #071A3D;
+  color: #fff;
+  font-family: "Nunito Variable", system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+h1, h2, h3, .font-display { font-family: "Baloo 2 Variable", system-ui, sans-serif; }
+
+@layer components {
+  .card { @apply rounded-3xl bg-white text-night shadow-xl; }
+  .glass { @apply rounded-3xl border border-white/15 bg-night-2/80 backdrop-blur-md; }
+  .input {
+    @apply w-full rounded-2xl border-2 border-isar-pale bg-white px-4 py-3 text-lg font-bold text-night outline-none transition;
+  }
+  .input:focus { @apply border-isar; }
+  .chip { @apply rounded-full px-3 py-1 text-sm font-extrabold; }
+}
+
+
+/* Karteikarten: 3D-Umdrehen */
+.flip { perspective: 1400px; }
+.flip-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.flip-inner.is-flipped { transform: rotateY(180deg); }
+.flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+
+.answer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.55rem; }
+.answer li { position: relative; padding-left: 1.35rem; line-height: 1.4; }
+.answer li::before { content: ""; position: absolute; left: 0.2rem; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #1E6BFF; }
+.answer b { color: #0C2757; font-weight: 900; background: linear-gradient(transparent 60%, #FFE69A 60%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
+}
