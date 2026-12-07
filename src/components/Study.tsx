@@ -1,5 +1,4 @@
 "use client";
-import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
@@ -155,7 +154,6 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
       });
     }
     setDone((d) => d + 1);
-    if (r === 4) confetti({ particleCount: 90, spread: 70, origin: { y: 0.7 }, colors: ["#FFC531", "#2ED8A3", "#1E6BFF", "#FF4D6D", "#ffffff"] });
     if (ok) {
       setRight((x) => x + 1);
       const nc = combo + 1;
