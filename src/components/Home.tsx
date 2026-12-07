@@ -7,6 +7,8 @@ import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/
 import type { Daily, SyncStatus } from "@/lib/store";
 import { CityBackdrop } from "./CityBackdrop";
 import { Logo } from "./Login";
+import { QuizSetup } from "./QuizSetup";
+import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
 import { Button, Ring } from "./ui";
 
@@ -69,7 +71,9 @@ export function Home({
   daily,
   status,
   extra,
+  quiz,
   onStart,
+  onQuiz,
   onSignOut,
 }: {
   username: string;
@@ -77,6 +81,8 @@ export function Home({
   daily: Record<string, Daily>;
   status: SyncStatus;
   extra: number;
+  quiz: Record<string, QStat>;
+  onQuiz: (c: QuizConfig) => void;
   onStart: (s: Session) => void;
   onSignOut: () => void;
 }) {
@@ -202,6 +208,8 @@ export function Home({
               </div>
             )}
           </motion.section>
+
+          <QuizSetup stats={quiz} onStart={onQuiz} />
 
           {/* Statistik */}
           <section className="grid grid-cols-3 gap-3">

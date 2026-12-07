@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { QStat } from "./questions";
 import type { CardState } from "./srs";
 import { supabase } from "./supabase";
 
@@ -9,11 +10,13 @@ type Local = {
   daily: Record<string, Daily>;
   dirtyCards: string[];
   dirtyDays: string[];
+  quiz: Record<string, QStat>;
+  dirtyQuiz: string[];
 };
 export type SyncStatus = "loading" | "synced" | "pending" | "offline";
 
 const key = (uid: string) => `eship:${uid}`;
-const empty = (): Local => ({ states: {}, daily: {}, dirtyCards: [], dirtyDays: [] });
+const empty = (): Local => ({ states: {}, daily: {}, dirtyCards: [], dirtyDays: [], quiz: {}, dirtyQuiz: [] });
 
 function readLocal(uid: string): Local {
   try {
@@ -31,6 +34,7 @@ export function useStudyStore(uid: string) {
   const local = useRef<Local>(empty());
   const [states, setStates] = useState<Record<string, CardState>>({});
   const [daily, setDaily] = useState<Record<string, Daily>>({});
+  const [quiz, setQuiz] = useState<Record<string, QStat>>({});
   const [status, setStatus] = useState<SyncStatus>("loading");
   const flushing = useRef(false);
   const flushRef = useRef<() => void>(() => {});
@@ -41,15 +45,18 @@ export function useStudyStore(uid: string) {
     } catch {}
     setStates({ ...local.current.states });
     setDaily({ ...local.current.daily });
+    setQuiz({ ...local.current.quiz });
   }, [uid]);
 
   const flush = useCallback(async () => {
     const l = local.current;
     if (flushing.current) return;
-    if (!l.dirtyCards.length && !l.dirtyDays.length) return setStatus("synced");
+    if (!l.dirtyCards.length && !l.dirtyDays.length && !l.dirtyQuiz.length) return setStatus("synced");
     flushing.current = true;
     const cardIds = [...l.dirtyCards];
     const days = [...l.dirtyDays];
+    const qIds = [...l.dirtyQuiz];
+    const sentQ = new Map(qIds.map((id) => [id, l.quiz[id].updated]));
     const sentAt = new Map(cardIds.map((id) => [id, l.states[id].updated]));
     const sentReviews = new Map(days.map((d) => [d, l.daily[d].reviews]));
     try {
@@ -64,6 +71,16 @@ export function useStudyStore(uid: string) {
         const { error } = await sb.from("flash_card_states").upsert(rows);
         if (error) throw error;
       }
+      if (qIds.length) {
+        const rows = qIds.map((id) => ({
+          user_id: uid,
+          card_id: `q:${id}`,
+          state: l.quiz[id],
+          updated_at: new Date(l.quiz[id].updated).toISOString(),
+        }));
+        const { error } = await sb.from("flash_card_states").upsert(rows);
+        if (error) throw error;
+      }
       if (days.length) {
         const rows = days.map((day) => ({ user_id: uid, day, ...l.daily[day] }));
         const { error } = await sb.from("flash_daily").upsert(rows);
@@ -72,9 +89,11 @@ export function useStudyStore(uid: string) {
       // Was während des Hochladens neu beantwortet wurde, bleibt markiert.
       l.dirtyCards = l.dirtyCards.filter((id) => sentAt.get(id) !== l.states[id].updated);
       l.dirtyDays = l.dirtyDays.filter((d) => sentReviews.get(d) !== l.daily[d].reviews);
+      l.dirtyQuiz = l.dirtyQuiz.filter((id) => sentQ.get(id) !== l.quiz[id].updated);
       persist();
-      setStatus(l.dirtyCards.length || l.dirtyDays.length ? "pending" : "synced");
-      if (l.dirtyCards.length || l.dirtyDays.length) setTimeout(() => flushRef.current(), 500);
+      const open = l.dirtyCards.length || l.dirtyDays.length || l.dirtyQuiz.length;
+      setStatus(open ? "pending" : "synced");
+      if (open) setTimeout(() => flushRef.current(), 500);
     } catch {
       setStatus("offline");
     } finally {
@@ -99,12 +118,23 @@ export function useStudyStore(uid: string) {
         if (daysRes.error) throw daysRes.error;
         if (!alive) return;
         const l = local.current;
-        for (const row of cardsRes.data as { card_id: string; state: CardState }[]) {
+        for (const row of cardsRes.data as { card_id: string; state: CardState | QStat }[]) {
+          if (row.card_id.startsWith("q:")) {
+            const id = row.card_id.slice(2);
+            const theirs = row.state as QStat;
+            const mine = l.quiz[id];
+            if (!mine || theirs.updated > mine.updated) {
+              l.quiz[id] = theirs;
+              l.dirtyQuiz = l.dirtyQuiz.filter((x) => x !== id);
+            } else if (mine.updated > theirs.updated && !l.dirtyQuiz.includes(id)) l.dirtyQuiz.push(id);
+            continue;
+          }
+          const cs = row.state as CardState;
           const mine = l.states[row.card_id];
-          if (!mine || row.state.updated > mine.updated) {
-            l.states[row.card_id] = row.state;
+          if (!mine || cs.updated > mine.updated) {
+            l.states[row.card_id] = cs;
             l.dirtyCards = l.dirtyCards.filter((x) => x !== row.card_id);
-          } else if (mine.updated > row.state.updated && !l.dirtyCards.includes(row.card_id)) {
+          } else if (mine.updated > cs.updated && !l.dirtyCards.includes(row.card_id)) {
             l.dirtyCards.push(row.card_id);
           }
         }
@@ -149,5 +179,22 @@ export function useStudyStore(uid: string) {
     [persist, flush],
   );
 
-  return { states, daily, status, record, flush };
+  /** Antwort auf eine Prüfungsfrage speichern (zählt auch für Tagesserie und Statistik). */
+  const recordQuiz = useCallback(
+    (qid: string, correct: boolean, day: string, now: number) => {
+      const l = local.current;
+      const prev = l.quiz[qid] ?? { ok: 0, bad: 0, last: false, updated: 0 };
+      l.quiz[qid] = { ok: prev.ok + (correct ? 1 : 0), bad: prev.bad + (correct ? 0 : 1), last: correct, updated: now };
+      if (!l.dirtyQuiz.includes(qid)) l.dirtyQuiz.push(qid);
+      const d = l.daily[day] ?? { reviews: 0, correct: 0 };
+      l.daily[day] = { reviews: d.reviews + 1, correct: d.correct + (correct ? 1 : 0) };
+      if (!l.dirtyDays.includes(day)) l.dirtyDays.push(day);
+      persist();
+      setStatus("pending");
+      flush();
+    },
+    [persist, flush],
+  );
+
+  return { states, daily, quiz, status, record, recordQuiz, flush };
 }

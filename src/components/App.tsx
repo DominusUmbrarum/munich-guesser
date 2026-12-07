@@ -1,14 +1,17 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { Home } from "@/components/Home";
+import { Quiz } from "@/components/Quiz";
 import { Study, type Session } from "@/components/Study";
+import type { QuizConfig } from "@/lib/questions";
 import { dayKey } from "@/lib/srs";
 import { useStudyStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 
 export function App({ uid, name }: { uid: string; name: string }) {
-  const { states, daily, status, record } = useStudyStore(uid);
+  const { states, daily, quiz, status, record, recordQuiz } = useStudyStore(uid);
   const [session, setSession] = useState<Session | null>(null);
+  const [quizCfg, setQuizCfg] = useState<QuizConfig | null>(null);
   const extraKey = `eship-extra:${uid}:${dayKey()}`;
   const [extra, setExtra] = useState(0);
   const [, setTick] = useState(0);
@@ -43,9 +46,12 @@ export function App({ uid, name }: { uid: string; name: string }) {
         daily={daily}
         status={status}
         extra={extra}
+        quiz={quiz}
+        onQuiz={setQuizCfg}
         onStart={setSession}
         onSignOut={() => supabase().auth.signOut()}
       />
+      {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
       {session && (
         <Study session={session} states={states} record={record} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
