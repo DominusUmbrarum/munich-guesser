@@ -105,7 +105,10 @@ export function FlashCard({
       onPointerDown={(e) => {
         if (!flipped && disableFlip) return;
         // Scrollbare Antwort: dort bleibt Scrollen, gezogen wird an den übrigen Stellen
-        if (scrollable && (e.target as HTMLElement).closest("[data-scroll]")) return;
+        // Maus/Trackpad (Mac): Scrollen geht per Rad/Zwei-Finger-Geste, also darf überall gezogen werden
+        if (e.pointerType !== "mouse" && scrollable && (e.target as HTMLElement).closest("[data-scroll]")) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (e.pointerType === "mouse") e.preventDefault(); // kein Text markieren / natives Ziehen beim Mausziehen
         controls.start(e);
       }}
       onDragStart={onGrab}
