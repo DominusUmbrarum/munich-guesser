@@ -9,7 +9,7 @@ import { useStudyStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 
 export function App({ uid, name }: { uid: string; name: string }) {
-  const { states, daily, quiz, status, record, recordQuiz } = useStudyStore(uid);
+  const { states, daily, quiz, status, record, removeCard, recordQuiz } = useStudyStore(uid);
   const [session, setSession] = useState<Session | null>(null);
   const [typed, setTypedState] = useState(false);
   const [autoRate, setAutoRateState] = useState(true);
@@ -76,7 +76,7 @@ export function App({ uid, name }: { uid: string; name: string }) {
       />
       {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
       {session && (
-        <Study typed={typed} autoRate={autoRate} session={session} states={states} record={record} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
+        <Study typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
     </>
   );

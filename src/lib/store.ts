@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { QStat } from "./questions";
-import type { CardState } from "./srs";
+import { newState, type CardState } from "./srs";
 import { supabase } from "./supabase";
 
 export type Daily = { reviews: number; correct: number };
@@ -179,6 +179,20 @@ export function useStudyStore(uid: string) {
     [persist, flush],
   );
 
+  /** Karte für diesen Nutzer löschen (bleibt als Markierung im Lernstand, damit es sich geräteübergreifend synchronisiert). */
+  const removeCard = useCallback(
+    (cardId: string) => {
+      const l = local.current;
+      const prev = l.states[cardId] ?? newState();
+      l.states[cardId] = { ...prev, deleted: true, updated: Date.now() };
+      if (!l.dirtyCards.includes(cardId)) l.dirtyCards.push(cardId);
+      persist();
+      setStatus("pending");
+      flush();
+    },
+    [persist, flush],
+  );
+
   /** Antwort auf eine Prüfungsfrage speichern (zählt auch für Tagesserie und Statistik). */
   const recordQuiz = useCallback(
     (qid: string, correct: boolean, day: string, now: number) => {
@@ -196,5 +210,5 @@ export function useStudyStore(uid: string) {
     [persist, flush],
   );
 
-  return { states, daily, quiz, status, record, recordQuiz, flush };
+  return { states, daily, quiz, status, record, removeCard, recordQuiz, flush };
 }

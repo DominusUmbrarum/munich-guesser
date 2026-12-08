@@ -34,6 +34,7 @@ export function FlashCard({
   onCommit,
   onHover,
   onGrab,
+  onDelete,
   fling,
   disableFlip,
   suggest,
@@ -44,6 +45,8 @@ export function FlashCard({
   onCommit: (r: Rating) => void;
   onHover: (r: Rating | null) => void;
   onGrab: () => void;
+  /** Rechtsklick (Mac/Laptop): Karte löschen */
+  onDelete: () => void;
   /** Von außen (Tasten/Buttons/Auto) ausgelöstes Wegfliegen in eine Ecke */
   fling: { rating: Rating; n: number } | null;
   /** Tipp-Modus: Karte erst nach der Prüfung umdrehen */
@@ -110,6 +113,10 @@ export function FlashCard({
         if (e.pointerType === "mouse" && e.button !== 0) return;
         if (e.pointerType === "mouse") e.preventDefault(); // kein Text markieren / natives Ziehen beim Mausziehen
         controls.start(e);
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onDelete();
       }}
       onDragStart={onGrab}
       onDrag={(_, info) => {

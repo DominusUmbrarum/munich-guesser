@@ -14,6 +14,7 @@ export type CardState = {
   step: number;
   first: number | null; // Zeitpunkt der ersten Antwort (ms)
   updated: number; // ms, zum Zusammenführen Gerät ↔ Cloud
+  deleted?: boolean; // vom Nutzer gelöscht: taucht nirgends mehr auf
 };
 
 export const MIN = 60_000;

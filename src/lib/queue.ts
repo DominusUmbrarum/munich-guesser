@@ -21,6 +21,10 @@ export function newQuota(states: Record<string, CardState>, now: number, extra: 
   let beforeToday = 0;
   for (const c of CARDS) {
     const s = states[c.id];
+    if (s?.deleted) {
+      introduced++; // gelöschte Karten zählen als „erledigt“, damit das Tagesziel nicht wächst
+      continue;
+    }
     if (!s || s.phase === "new") continue;
     introduced++;
     if (s.first != null && dayKey(s.first) < today) beforeToday++;
@@ -37,7 +41,7 @@ export function counts(states: Record<string, CardState>, now: number, extra: nu
   let review = 0;
   for (const c of CARDS) {
     const s = states[c.id];
-    if (!s || s.phase === "new") continue;
+    if (!s || s.deleted || s.phase === "new") continue;
     if ((s.phase === "learn" || s.phase === "relearn") && s.due < endOfDay) learn++;
     else if (s.phase === "review" && effectiveDue(s, now) < endOfDay) review++;
   }
@@ -56,6 +60,7 @@ export function nextCard(states: Record<string, CardState>, now: number, extra: 
   for (const c of CARDS) {
     if (c.id === skip) continue;
     const s = states[c.id];
+    if (s?.deleted) continue;
     reps += s?.reps ?? 0;
     if (!s || s.phase === "new") {
       firstNew ??= c;

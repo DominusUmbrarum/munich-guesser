@@ -27,6 +27,7 @@ type Props = {
   session: Session;
   states: Record<string, CardState>;
   record: (cardId: string, s: CardState | null, correct: boolean, day: string) => void;
+  removeCard: (cardId: string) => void;
   extra: number;
   addExtra: (n: number) => void;
   onClose: () => void;
@@ -51,7 +52,7 @@ function shuffle<T>(a: T[]): T[] {
   return b;
 }
 
-export function Study({ session, states, record, extra, addExtra, onClose, typed, autoRate }: Props) {
+export function Study({ session, states, record, removeCard, extra, addExtra, onClose, typed, autoRate }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -60,7 +61,7 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
   const [done, setDone] = useState(0);
   const [right, setRight] = useState(0);
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
-  const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids) : []));
+  const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids.filter((id) => !states[id]?.deleted)) : []));
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
   const busy = useRef(false);
   const [text, setText] = useState("");
@@ -171,6 +172,22 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
     busy.current = false;
   };
 
+  /** Rechtsklick auf die Karte: nach Rückfrage löschen und mit der nächsten weitermachen. */
+  const deleteCard = () => {
+    if (!card || busy.current) return;
+    if (!window.confirm("Diese Karte löschen?\n\n" + card.front.replace(/<[^>]+>/g, ""))) return;
+    removeCard(card.id);
+    if (session.kind === "cram") setCram((q) => q.filter((id) => id !== card.id));
+    setFlipped(false);
+    setText("");
+    setVerdict(null);
+    setGradeError("");
+    setPaused(false);
+    setHover(null);
+    setFling(null);
+    setCurrentId(null);
+  };
+
   // KI hat bewertet: nach kurzer Zeit automatisch übernehmen (sofern nicht angehalten/geändert)
   useEffect(() => {
     if (!verdict || !suggest || paused || !flipped) return;
@@ -279,6 +296,7 @@ export function Study({ session, states, record, extra, addExtra, onClose, typed
               onCommit={commit}
               onHover={setHover}
               onGrab={() => setPaused(true)}
+              onDelete={deleteCard}
               fling={fling}
               disableFlip={typed}
               suggest={suggest}
