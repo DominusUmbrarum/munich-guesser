@@ -44,17 +44,17 @@ test("Vergessen in der Wiederholung → Relearn, Leichtigkeit sinkt", () => {
 test("Plan deckt alle Karten ab", () => {
   assert.equal(PLAN.reduce((n, p) => n + p.newCards, 0), CARDS.length);
   assert.equal(plannedNewUntil("2026-12-13"), CARDS.length);
-  assert.equal(plannedNewUntil("2026-12-07"), 38);
+  assert.equal(plannedNewUntil("2026-12-07"), Math.round(CARDS.length / 7));
   for (const p of PLAN) assert.ok(p.title.length > 0);
 });
 
 test("Rückstand wird verteilt statt auf einmal", async () => {
   const { newQuota } = await import("./queue");
-  // Nichts gelernt, 9.12.: 5 Plan-Tage übrig → 267/5 = 54 statt 114
-  assert.equal(newQuota({}, at("2026-12-09T10:00:00"), 0), 54);
-  assert.equal(newQuota({}, at("2026-12-07T10:00:00"), 0), 38);
-  assert.equal(newQuota({}, at("2026-12-07T10:00:00"), 10), 48);
-  assert.equal(newQuota({}, at("2026-12-15T10:00:00"), 0), 267);
+  // Nichts gelernt, 9.12.: 5 Plan-Tage übrig → Karten/5 statt dem ganzen Rückstand
+  assert.equal(newQuota({}, at("2026-12-09T10:00:00"), 0), Math.ceil(CARDS.length / 5));
+  assert.equal(newQuota({}, at("2026-12-07T10:00:00"), 0), Math.round(CARDS.length / 7));
+  assert.equal(newQuota({}, at("2026-12-07T10:00:00"), 10), Math.round(CARDS.length / 7) + 10);
+  assert.equal(newQuota({}, at("2026-12-15T10:00:00"), 0), CARDS.length);
 });
 
 test("zu weit geplante Wiederholungen werden vor die Klausur gezogen", () => {

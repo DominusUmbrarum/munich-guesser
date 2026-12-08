@@ -457,6 +457,30 @@
 "topic": "Economy & Schumpeter"
 },
 {
+"id": "1796295033335",
+"deck": "w1",
+"front": "What does the slide \"Entry Rate Density and GDP per Capita\" show?",
+"back": "<ul><li>A <b>scatter plot</b>: every dot is one <b>country</b> (more than 100 countries)</li><li><b>x-axis:</b> GDP per capita (about 0 to 40,000)</li><li><b>y-axis:</b> <b>entry rate density</b> (new firms per capita, 0 to 2%), a proxy for entrepreneurial activity</li><li>The line is a <b>trend line</b> through the dots: it rises, so richer countries tend to have more new firm entries</li><li>Source: World Bank Group Entrepreneurship Survey 2008</li></ul>",
+"exam": "Holger only asks how to interpret such a graph, not exact numbers.",
+"topic": "Economy & Schumpeter"
+},
+{
+"id": "1796295033337",
+"deck": "w1",
+"front": "Why do the dots scatter so widely around the trend line?",
+"back": "<ul><li>Countries with a <b>similar GDP per capita</b> can have very different entry densities (at about 30,000 from almost 0 up to above 1%)</li><li>Most <b>poor countries</b> sit in a dense cluster near 0, but a few poorer countries still show fairly high entry density</li><li>Reasons from the lecture: <b>necessity-driven</b> entrepreneurship (survival, common in developing countries) vs. <b>opportunity-driven</b> (technology, common in developed ones), and the <b>type</b> of entrepreneurship differs by country</li><li>So GDP does <b>not</b> determine entrepreneurial activity; the line is only the <b>average</b> pattern</li></ul>",
+"exam": "",
+"topic": "Economy & Schumpeter"
+},
+{
+"id": "1796295033339",
+"deck": "w1",
+"front": "What can you conclude from the entry rate density vs. GDP graph, and what not?",
+"back": "<ul><li><b>Yes:</b> on average, higher entry density goes with higher GDP per capita (a <b>positive association</b>)</li><li><b>No, not proven:</b> that entrepreneurship <b>causes</b> wealth. Rich countries may also create more entrepreneurial opportunities, or a third factor drives both</li><li><b>No:</b> that every country with low activity is poor (rich outliers exist, e.g. oil states) or that every rich country has high activity</li><li><b>No:</b> predictions for a single country; the dots spread widely around the line</li></ul>",
+"exam": "Typical NOT question: an answer with \"all\" or \"always\" (e.g. \"all countries scoring low in entrepreneurial activity are poor\") is the wrong one. Read NOT in capitals carefully.",
+"topic": "Economy & Schumpeter"
+},
+{
 "id": "1796295033336",
 "deck": "w1",
 "front": "Exam logic: which motive goes with \"preference for high standards\" and which with \"setting own goals\"?",
