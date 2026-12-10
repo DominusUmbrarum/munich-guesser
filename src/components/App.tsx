@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { Exam } from "@/components/Exam";
 import { Home } from "@/components/Home";
 import { Quiz } from "@/components/Quiz";
 import { Study, type Session } from "@/components/Study";
@@ -24,6 +25,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
   const [typed, setTypedState] = useState(false);
   const [autoRate, setAutoRateState] = useState(true);
   const [quizCfg, setQuizCfg] = useState<QuizConfig | null>(null);
+  const [examOpen, setExamOpen] = useState(false);
   const extraKey = `eship-extra:${uid}:${dayKey()}`;
   const [extra, setExtra] = useState(0);
   const [, setTick] = useState(0);
@@ -97,6 +99,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         autoRate={autoRate}
         onAutoRate={setAutoRate}
         onQuiz={setQuizCfg}
+        onExam={() => setExamOpen(true)}
         onStart={setSession}
         onSignOut={() => supabase().auth.signOut()}
         planConfig={planConfig}
@@ -104,6 +107,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         onPlanConfig={setPlanConfig}
       />
       {quizCfg && <QuizView config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
+      {examOpen && <Exam classic={classic} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
       {session && (
         <StudyView typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}

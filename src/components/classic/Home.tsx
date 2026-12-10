@@ -16,6 +16,7 @@ import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
 import { getSoundSettings, play, subscribeSound, updateSoundSettings } from "@/lib/sound";
 import { DesignSwitch } from "./DesignSwitch";
+import { ExamTile } from "../ExamTile";
 import { Button, Ring } from "./ui";
 
 const SERVER_SOUND = { volume: 0.7, muted: false };
@@ -85,6 +86,7 @@ export function Home({
   onAutoRate,
   onStart,
   onQuiz,
+  onExam,
   onSignOut,
   planConfig,
   regDay,
@@ -103,6 +105,7 @@ export function Home({
   autoRate: boolean;
   onAutoRate: (v: boolean) => void;
   onQuiz: (c: QuizConfig) => void;
+  onExam: () => void;
   onStart: (s: Session) => void;
   onSignOut: () => void;
   planConfig: PlanConfig;
@@ -375,6 +378,7 @@ export function Home({
         </section>
 
         <QuizSetup stats={quiz} onStart={onQuiz} />
+        <ExamTile classic={true} onStart={onExam} />
 
         <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={startIds} classic />
 
