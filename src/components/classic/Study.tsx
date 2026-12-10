@@ -2,8 +2,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
-import { CARDS } from "@/lib/plan";
-import { counts, nextCard, stateOf } from "@/lib/queue";
+import { CARDS, planFor } from "@/lib/plan";
+import { counts, nextCard, stateOf, type Focus } from "@/lib/queue";
 import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
@@ -19,9 +19,11 @@ const DONE_LINES = [
   "Das war's für heute. Morgen machst du genauso weiter. 🚀",
   "Kein Stapel mehr da. So sieht Vorbereitung aus. 🏆",
 ];
+const W = "max-w-3xl xl:max-w-4xl"; // Breite von Kopfzeile, Karte und Leiste
 const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
-export type Session = { kind: "srs" } | { kind: "cram"; title: string; ids: string[] };
+/** `day`: beim Lernplan-Tag mit diesem Datum starten (neue Karten aus dessen Bereich statt Tagesziel). */
+export type Session = { kind: "srs"; day?: string; title?: string } | { kind: "cram"; title: string; ids: string[] };
 
 type Props = {
   session: Session;
@@ -63,6 +65,10 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
   const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids.filter((id) => !states[id]?.deleted)) : []));
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
+  const focus = useMemo<Focus | undefined>(() => {
+    const p = session.kind === "srs" && session.day ? planFor(session.day) : undefined;
+    return p && p.newCards > 0 ? { from: p.from, to: p.to } : undefined;
+  }, [session]);
   const busy = useRef(false);
   const [text, setText] = useState("");
   const [grading, setGrading] = useState(false);
@@ -81,12 +87,12 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   useEffect(() => {
     if (currentId) return;
     if (session.kind === "cram") setCurrentId(cram[0] ?? null);
-    else setCurrentId(nextCard(states, Date.now(), extra)?.id ?? null);
-  }, [currentId, session.kind, cram, states, extra, now]);
+    else setCurrentId(nextCard(states, Date.now(), extra, undefined, focus)?.id ?? null);
+  }, [currentId, session.kind, cram, states, extra, now, focus]);
 
   const card = currentId ? CARD_BY_ID.get(currentId) ?? null : null;
   const st = card ? stateOf(states, card.id) : null;
-  const c = session.kind === "srs" ? counts(states, now, extra) : null;
+  const c = session.kind === "srs" ? counts(states, now, extra, focus) : null;
   const finished = !card;
 
   useEffect(() => {
@@ -239,7 +245,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(30,107,255,0.35),transparent_60%)]" />
 
       {/* Kopfzeile */}
-      <div className="relative mx-auto flex w-full max-w-3xl items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className={`relative mx-auto flex w-full ${W} items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]`}>
         <button
           onClick={onClose}
           aria-label="Schließen"
@@ -260,18 +266,18 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
           <div className="shrink-0 font-display text-lg font-extrabold tabular-nums text-isar-light">{cram.length}</div>
         )}
       </div>
-      {session.kind === "cram" && <div className="relative mt-1 text-center text-sm font-bold text-isar-light">{session.title}</div>}
+      {session.title && <div className="relative mt-1 text-center text-sm font-bold text-isar-light">{session.title}</div>}
 
       {/* Ecken oben: Nochmal ↖ · Einfach ↗ */}
       {card && (
-        <div className={`relative mx-auto mt-3 flex w-full max-w-3xl justify-between px-4 ${showCorners ? "" : "invisible"}`}>
+        <div className={`relative mx-auto mt-3 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:top-24 xl:mx-0 xl:mt-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
           <Corner r={1} label={labels?.[0]} active={hover === 1} suggested={suggest === 1} onPick={rate} />
           <Corner r={4} label={labels?.[3]} active={hover === 4} suggested={suggest === 4} onPick={rate} />
         </div>
       )}
 
       {/* Karte */}
-      <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-3">
+      <div className={`relative mx-auto flex w-full ${W} flex-1 flex-col px-4 py-3`}>
         <AnimatePresence>
           {praise && (
             <motion.div
@@ -315,7 +321,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               </p>
             )}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
-              {session.kind === "srs" && (
+              {session.kind === "srs" && !focus && (
                 <Button
                   variant="white"
                   onClick={() => {
@@ -335,7 +341,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Ecken unten: Schwer ↙ · Gut ↘ */}
       {card && (
-        <div className={`relative mx-auto mb-2 flex w-full max-w-3xl justify-between px-4 ${showCorners ? "" : "invisible"}`}>
+        <div className={`relative mx-auto mb-2 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:bottom-8 xl:mx-0 xl:mb-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
           <Corner r={2} label={labels?.[1]} active={hover === 2} suggested={suggest === 2} onPick={rate} />
           <Corner r={3} label={labels?.[2]} active={hover === 3} suggested={suggest === 3} onPick={rate} />
         </div>
@@ -343,7 +349,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Untere Leiste */}
       {card && (
-        <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <div className={`relative mx-auto w-full ${W} px-4 pb-[max(env(safe-area-inset-bottom),1rem)]`}>
           {!flipped && typed ? (
             <div className="space-y-2">
               {gradeError && (
@@ -404,7 +410,7 @@ function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: st
       animate={{ scale: active ? 1.15 : suggested ? [1, 1.1, 1] : 1, opacity: active || suggested ? 1 : 0.75 }}
       transition={suggested && !active ? { repeat: Infinity, duration: 1.1 } : { type: "spring", stiffness: 500, damping: 20 }}
       style={{ background: cfg.color, boxShadow: active || suggested ? `0 0 22px ${cfg.color}` : undefined }}
-      className={`flex items-center gap-2 rounded-full px-4 py-2 font-display text-base font-extrabold leading-none text-night ${left ? "" : "flex-row-reverse"}`}
+      className={`flex items-center gap-2 rounded-full px-4 py-2 font-display text-base font-extrabold leading-none text-night xl:pointer-events-auto ${left ? "" : "flex-row-reverse"}`}
     >
       <span className="text-xl">{cfg.arrow}</span>
       <span className="text-left">

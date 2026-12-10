@@ -1,16 +1,19 @@
 import { CARDS, DECKS, PLAN, deckLabel, type Deck } from "./plan";
 import { QUESTIONS, type QStat } from "./questions";
-import type { CardState } from "./srs";
+import type { CardState, Rating } from "./srs";
 import type { Daily } from "./store";
 import { TOPICS, topicOfCard, weekWeight, type Priority } from "./topics";
 
 /** Daten für die Diagramme im Fortschritts-Widget. Alles rein, ohne React, damit es testbar bleibt. */
 
 /* ---------- Punkt-Diagramm: jede Karte / jede Prüfungsfrage ist ein Punkt ---------- */
-export type DotStatus = "solid" | "learning" | "fresh" | "right" | "wrong" | "open";
+/** Karten: Farbe = zuletzt gegebene Bewertung (again/hard/good/easy), `seen` = geübt, aber ohne gemerkte Bewertung, `fresh` = neu. */
+export type DotStatus = "again" | "hard" | "good" | "easy" | "seen" | "fresh" | "right" | "wrong" | "open";
 export type Dot = {
   key: string;
   status: DotStatus;
+  /** „sicher“: Karte in der Wiederholung bzw. Frage zuletzt richtig beantwortet */
+  solid: boolean;
   /** Klausur-relevant (Karte mit Klausurhinweis, echte Klausurfrage) */
   exam: boolean;
   label: string;
@@ -46,7 +49,8 @@ export function plain(html: string, max = 110): string {
 }
 
 const alive = (s: CardState | undefined) => !s?.deleted;
-const cardStatus = (s: CardState | undefined): DotStatus => (!s || s.phase === "new" ? "fresh" : s.phase === "review" ? "solid" : "learning");
+const BY_RATING: Record<Rating, DotStatus> = { 1: "again", 2: "hard", 3: "good", 4: "easy" };
+const cardStatus = (s: CardState | undefined): DotStatus => (!s || s.phase === "new" ? "fresh" : s.last ? BY_RATING[s.last] : "seen");
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 /**
@@ -63,12 +67,12 @@ export function cardScore(s: CardState | undefined): number | null {
 
 function cardRow(key: string, label: string, cards: typeof CARDS, states: Record<string, CardState>, extra: Partial<DotRow> = {}): DotRow {
   const live = cards.filter((c) => alive(states[c.id]));
-  const dots = live.map<Dot>((c) => ({ key: c.id, status: cardStatus(states[c.id]), exam: !!c.exam, label: plain(c.front), y: cardScore(states[c.id]) }));
+  const dots = live.map<Dot>((c) => ({ key: c.id, status: cardStatus(states[c.id]), solid: states[c.id]?.phase === "review", exam: !!c.exam, label: plain(c.front), y: cardScore(states[c.id]) }));
   return {
     key,
     label,
     dots,
-    done: dots.filter((d) => d.status === "solid").length,
+    done: dots.filter((d) => d.solid).length,
     started: dots.filter((d) => d.status !== "fresh").length,
     ids: live.map((c) => c.id),
     ...extra,
@@ -112,7 +116,7 @@ export function questionRows(quiz: Record<string, QStat>): DotRow[] {
   return defs.map((def) => {
     const dots = QUESTIONS.filter((q) => setOf(q) === def.key).map<Dot>((q) => {
       const s = quiz[q.id];
-      return { key: q.id, status: !s ? "open" : s.last ? "right" : "wrong", exam: q.kind === "exam", label: plain(q.q), y: s ? s.ok / Math.max(1, s.ok + s.bad) : null };
+      return { key: q.id, status: !s ? "open" : s.last ? "right" : "wrong", solid: !!s?.last, exam: q.kind === "exam", label: plain(q.q), y: s ? s.ok / Math.max(1, s.ok + s.bad) : null };
     });
     return { ...def, dots, done: dots.filter((d) => d.status === "right").length, started: dots.filter((d) => d.status !== "open").length, ids: [] };
   });

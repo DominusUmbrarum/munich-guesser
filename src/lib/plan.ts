@@ -95,3 +95,9 @@ export function dayOfCard(id: string): PlanDay | undefined {
   if (i === undefined) return undefined;
   return PLAN.find((p) => i >= p.from && i < p.to);
 }
+
+/** Neue Karten eines Plan-Tages (leer an Tagen ohne neue Karten). */
+export function cardsOfDay(day: string): Card[] {
+  const p = planFor(day);
+  return p ? CARDS.slice(p.from, p.to) : [];
+}

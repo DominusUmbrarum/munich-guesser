@@ -94,7 +94,7 @@ const VIEWS: { id: ViewId; label: string; intro: (c: Ctx) => string; render: (c:
     intro: ({ graphBy }) =>
       graphBy === "questions"
         ? "Jeder Punkt ist eine Prüfungsfrage: je höher, desto öfter hast du sie richtig beantwortet. Unten liegen die, die du noch nie gemacht hast."
-        : "Jeder Punkt ist eine Karte: je höher, desto sicherer sitzt sie. Unten liegen die, die du noch nie geübt hast. Gelb umrandet sind Karten, deren Inhalt so ähnlich schon in Klausuren gefragt wurde.",
+        : "Jeder Punkt ist eine Karte: je höher, desto sicherer sitzt sie, die Farbe zeigt, wie du sie zuletzt bewertet hast. Unten liegen die, die du noch nie geübt hast. Gelb umrandet sind Karten, deren Inhalt so ähnlich schon in Klausuren gefragt wurde.",
     render: ({ states, quiz, skin, onCram, graphBy }) => {
       const cram = onCram && ((r: DotRow) => onCram(r.sub ?? r.label, r.ids));
       if (graphBy === "questions")

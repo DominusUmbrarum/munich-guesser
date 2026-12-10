@@ -24,6 +24,12 @@ test("Nochmal setzt zurück, Einfach überspringt", () => {
   assert.equal(e.ivl, 3);
 });
 
+test("answer merkt sich die letzte Bewertung", () => {
+  const now = at("2026-12-08T10:00:00");
+  assert.equal(answer(newState(), 2, now).last, 2);
+  assert.equal(answer(answer(newState(), 2, now), 3, now).last, 3);
+});
+
 test("Intervalle vor der Klausur gedeckelt", () => {
   const now = at("2026-12-10T10:00:00");
   assert.equal(daysUntilExam(now), 6);

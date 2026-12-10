@@ -4,8 +4,10 @@ import { PRIORITY_LABEL } from "@/lib/topics";
 import type { Skin } from "./skin";
 
 const LEGEND_CARDS: { s: DotStatus; label: string }[] = [
-  { s: "solid", label: "sicher" },
-  { s: "learning", label: "im Lernen" },
+  { s: "again", label: "Nochmal" },
+  { s: "hard", label: "Schwer" },
+  { s: "good", label: "Gut" },
+  { s: "easy", label: "Einfach" },
   { s: "fresh", label: "neu" },
 ];
 const LEGEND_QUESTIONS: { s: DotStatus; label: string }[] = [
@@ -33,7 +35,8 @@ export function DotPlot({
   groupNotes?: Record<string, string>;
   onRow?: (r: DotRow) => void;
 }) {
-  const legend = kind === "cards" ? LEGEND_CARDS : LEGEND_QUESTIONS;
+  const hasSeen = rows.some((r) => r.dots.some((d) => d.status === "seen"));
+  const legend = kind === "cards" ? (hasSeen ? [...LEGEND_CARDS, { s: "seen" as DotStatus, label: "geübt, Bewertung unbekannt" }] : LEGEND_CARDS) : LEGEND_QUESTIONS;
   const examLegend = kind === "cards" ? "so ähnlich schon in Klausuren gefragt" : "echte Klausurfrage (gelb umrandet)";
   let lastGroup: string | undefined;
   // Balkenlänge: längste Zeile = volle Breite, Klausur- und Übungsfragen hintereinander
