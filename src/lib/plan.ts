@@ -49,7 +49,7 @@ export type PlanConfig = {
   startDay: string | null; // nur custom; sonst Registrierungstag
   studyDays: number[]; // Wochentage mit neuen Karten (0 = So … 6 = Sa)
   cardsPerDay: number | null; // nur custom: Obergrenze neuer Karten pro Tag
-  deckDays: Record<string, string> | null; // nur custom: Stapel → Tag, an dem er neu dazukommt (Reihenfolge der Stapel bleibt erhalten)
+  deckDays: Record<string, string> | null; // nur custom: Stapel → Tag, an dem er neu dazukommt (Reihenfolge bleibt erhalten); fehlende Stapel sind noch nicht im Kalender
   updated: number; // ms, zum Zusammenführen Gerät ↔ Cloud
 };
 
@@ -64,7 +64,7 @@ export function normalizeConfig(raw: unknown): PlanConfig {
   const days = Array.isArray(r.studyDays) ? [...new Set(r.studyDays.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
   const cpd = typeof r.cardsPerDay === "number" && r.cardsPerDay >= 1 ? Math.min(Math.round(r.cardsPerDay), 500) : null;
   const dd = r.deckDays && typeof r.deckDays === "object" ? (r.deckDays as Record<string, unknown>) : null;
-  const deckDays = dd && DECKS.every((d) => validDay(dd[d.id])) ? Object.fromEntries(DECKS.map((d) => [d.id, dd[d.id] as string])) : null;
+  const deckDays = dd ? Object.fromEntries(DECKS.filter((d) => validDay(dd[d.id])).map((d) => [d.id, dd[d.id] as string])) : null;
   return {
     mode: r.mode === "weekly" || r.mode === "custom" ? r.mode : "auto",
     examDay: validDay(r.examDay) ? r.examDay : DEFAULT_PLAN_CONFIG.examDay,
@@ -143,7 +143,7 @@ function splitEnds(n: number, weekly: boolean): number[] {
   return ends;
 }
 
-/** Tag je Stapel (in Stapel-Reihenfolge, nie rückwärts), begrenzt auf die Tage mit neuen Karten. */
+/** Tag je Stapel (in Stapel-Reihenfolge, nie rückwärts). Stapel ohne Tag kommen mit dem Stapel davor. */
 function monotoneDeckDays(deckDays: Record<string, string>, first: string, last: string): string[] {
   let prev = first;
   return DECKS.map((d) => {
@@ -156,8 +156,12 @@ function monotoneDeckDays(deckDays: Record<string, string>, first: string, last:
   });
 }
 
-/** Aktuelle Zuordnung Stapel → Tag (gespeichert oder aus dem automatischen Plan abgeleitet). */
-export function effectiveDeckDays(cfg: PlanConfig, regDay?: string): Record<string, string> {
+/**
+ * Zuordnung Stapel → Tag für den Kalender. Im Eigenen Plan mit gespeicherter Zuordnung: genau die gesetzten Stapel
+ * (fehlende liegen noch im Vorrat). Sonst aus dem berechneten Plan abgeleitet, dann sind alle Stapel gesetzt.
+ */
+export function effectiveDeckDays(cfg: PlanConfig, regDay?: string): Record<string, string | undefined> {
+  if (cfg.mode === "custom" && cfg.deckDays) return cfg.deckDays;
   const plan = buildPlan(cfg, regDay);
   return Object.fromEntries(
     DECKS.map((d) => {
@@ -172,7 +176,7 @@ export function buildPlan(cfg: PlanConfig = DEFAULT_PLAN_CONFIG, regDay?: string
   const total = CARDS.length;
   let days: string[];
   let ends: number[];
-  if (cfg.mode === "custom" && cfg.deckDays) {
+  if (cfg.mode === "custom" && cfg.deckDays && Object.keys(cfg.deckDays).length > 0) {
     const all = newCardDays({ ...cfg, studyDays: DEFAULT_PLAN_CONFIG.studyDays }, regDay);
     const per = monotoneDeckDays(cfg.deckDays, all[0], all[all.length - 1]);
     days = [];
