@@ -6,9 +6,9 @@ import { Seg, Switch } from "./ui";
 
 const LIMIT = 6;
 const KINDS: { v: LbKind; label: string; unit: string }[] = [
-  { v: "all", label: "Gesamt", unit: "Antworten" },
+  { v: "all", label: "Beides", unit: "Antworten" },
   { v: "cards", label: "Karten", unit: "Karten" },
-  { v: "quiz", label: "Prüfungsfragen", unit: "Prüfungsfragen" },
+  { v: "quiz", label: "Prüfung", unit: "Prüfungsfragen" },
 ];
 
 /** Bestenliste mit Live-Aktivität. `classic` wählt die Optik des ursprünglichen Designs. */
@@ -66,7 +66,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
 
   return (
     <section className={`${t.box} ${className}`} aria-label="Bestenliste">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div>
         <div>
           <h2 className={t.h2}>{classic ? "🏆 Bestenliste" : "Bestenliste"}</h2>
           <p className={`mt-0.5 flex items-center gap-2 text-sm ${t.muted}`}>
@@ -77,7 +77,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
             {liveCount === 0 ? "gerade niemand sonst am Lernen" : liveCount === 1 ? "1 weitere Person lernt gerade" : `${liveCount} weitere lernen gerade`}
           </p>
         </div>
-        <div className="flex flex-col items-start gap-2 sm:items-end">
+        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.6fr] sm:items-center">
           {classic ? (
             <div className="flex gap-1.5" role="radiogroup" aria-label="Zeitraum">
               {(["today", "total"] as const).map((v) => (
@@ -91,7 +91,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
               value={tab}
               onChange={setTab}
               label="Zeitraum"
-              className="w-44"
+              className="w-full"
               options={[
                 { v: "today", label: "Heute" },
                 { v: "total", label: "Gesamt" },
@@ -107,7 +107,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
               ))}
             </div>
           ) : (
-            <Seg<LbKind> value={kind} onChange={setKind} label="Kategorie" className="w-full sm:w-72" options={KINDS.map((k) => ({ v: k.v, label: k.label }))} />
+            <Seg<LbKind> value={kind} onChange={setKind} label="Kategorie" className="w-full" options={KINDS.map((k) => ({ v: k.v, label: k.label }))} />
           )}
         </div>
       </div>
