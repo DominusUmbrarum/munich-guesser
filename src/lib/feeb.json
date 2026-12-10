@@ -320,22 +320,6 @@
   "src": "FEEB Nr. 85 · Übung WS15/16"
  },
  {
-  "id": "f112",
-  "kind": "feeb",
-  "topic": "w3",
-  "sub": "",
-  "q": "Which of the following rules was applied in the IDEO shopping cart video?",
-  "opts": [
-   "Defer judgement.",
-   "Work in homogeneous teams of trained designers.",
-   "Hierarchy within IDEO is important.",
-   "Focus on gradual improvements."
-  ],
-  "ans": 0,
-  "why": "",
-  "src": "FEEB Nr. 112 · WS19/20"
- },
- {
   "id": "f118",
   "kind": "feeb",
   "topic": "w3",
