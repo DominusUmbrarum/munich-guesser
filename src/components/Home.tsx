@@ -339,7 +339,7 @@ export function Home({
           </section>
         </div>
 
-        <Progress states={states} quiz={quiz} daily={daily} today={today} className="lg:col-span-12" />
+        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} className="lg:col-span-12" />
 
         {/* Lernplan */}
         <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-5">

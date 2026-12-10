@@ -266,7 +266,7 @@ export function Home({
 
           <QuizSetup stats={quiz} onStart={onQuiz} />
 
-          <Progress states={states} quiz={quiz} daily={daily} today={today} classic />
+          <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} classic />
 
           {/* Statistik */}
           <section className="grid grid-cols-3 gap-3">

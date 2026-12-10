@@ -5,6 +5,7 @@ import { overallProgress, planLine } from "@/lib/progress";
 import type { CardState } from "@/lib/srs";
 import type { Daily } from "@/lib/store";
 import { Ring as ClassicRing } from "./classic/ui";
+import { ProgressCharts } from "./ProgressCharts";
 import { Ring } from "./ui";
 
 type Part = { n: number; label: string; dot: string };
@@ -38,6 +39,7 @@ export function Progress({
   daily,
   today,
   classic = false,
+  onCram,
   className = "",
 }: {
   states: Record<string, CardState>;
@@ -45,6 +47,8 @@ export function Progress({
   daily: Record<string, Daily>;
   today: string;
   classic?: boolean;
+  /** Extra-Runde mit diesen Karten starten (aus den Diagrammen) */
+  onCram?: (title: string, ids: string[]) => void;
   className?: string;
 }) {
   const p = useMemo(() => overallProgress(states, quiz, daily, today), [states, quiz, daily, today]);
@@ -142,6 +146,8 @@ export function Progress({
       <p className={`mt-5 text-sm ${t.muted}`}>
         {p.answers} {p.answers === 1 ? "Antwort" : "Antworten"} insgesamt · an {p.studyDays} {p.studyDays === 1 ? "Tag" : "Tagen"} gelernt
       </p>
+
+      <ProgressCharts states={states} quiz={quiz} daily={daily} today={today} classic={classic} onCram={onCram} />
     </section>
   );
 }
