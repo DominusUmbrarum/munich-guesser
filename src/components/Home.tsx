@@ -452,7 +452,7 @@ export function Home({
         </section>
 
         <QuizSetup stats={quiz} onStart={onQuiz} />
-        <ExamTile classic={false} onStart={onExam} />
+        <ExamTile uid={uid} classic={false} onStart={onExam} />
 
         {/* Extra-Runden */}
         <section className="glass p-5 sm:p-6 lg:col-span-7">
