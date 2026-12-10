@@ -5,7 +5,7 @@ import { QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } from "./quest
 const base: QuizConfig = { mode: "random", kind: "both", topics: [], focus: "all", count: 0 };
 
 test("alle Fragen sind gültig", () => {
-  assert.equal(QUESTIONS.length, 598);
+  assert.equal(QUESTIONS.length, 597);
   for (const q of QUESTIONS) {
     assert.ok(q.opts.length >= 2 && q.ans < q.opts.length, q.id);
     assert.ok(TOPICS.some((t) => t.id === q.topic), q.id);
@@ -16,8 +16,8 @@ test("alle Fragen sind gültig", () => {
 test("Fragenart filtert", () => {
   assert.equal(matching({ ...base, kind: "exam" }, {}).length, 146);
   assert.equal(matching({ ...base, kind: "practice" }, {}).length, 390);
-  assert.equal(matching({ ...base, kind: "feeb" }, {}).length, 62);
-  assert.equal(matching(base, {}).length, 598);
+  assert.equal(matching({ ...base, kind: "feeb" }, {}).length, 61);
+  assert.equal(matching(base, {}).length, 597);
 });
 
 test("Themen-Modus filtert nach Woche", () => {
@@ -45,7 +45,7 @@ test("Alle mischt Klausur-, Übungs- und FEEB-Fragen gleichmäßig", () => {
 test("Ungelöste: zuletzt richtig beantwortete fallen raus", () => {
   const some = QUESTIONS.slice(0, 5);
   const stats = Object.fromEntries(some.map((q, i) => [q.id, { ok: 1, bad: 0, last: i < 3, updated: 1 }]));
-  assert.equal(matching({ ...base, focus: "open" }, stats).length, 598 - 3);
+  assert.equal(matching({ ...base, focus: "open" }, stats).length, 597 - 3);
 });
 
 test("FEEB: Ids eindeutig, Kapitel 5, 6 und 15 fehlen, keine Dublette zu vorhandenen Fragen", () => {
