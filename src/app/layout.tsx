@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/baloo-2";
+import "@fontsource-variable/nunito";
 import "./globals.css";
+import { DESIGN_BOOT } from "@/lib/designBoot";
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
@@ -20,7 +23,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="de">
+    <html lang="de" data-design="aura" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: DESIGN_BOOT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

@@ -1,12 +1,12 @@
 "use client";
-import { animate, motion, useDragControls, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useDragControls, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DECK_BY_ID, deckLabel, type Card } from "@/lib/plan";
+import { DECK_BY_ID, dayOfCard, deckLabel, type Card } from "@/lib/plan";
+import { parseDay } from "@/lib/srs";
 import type { Rating } from "@/lib/srs";
 import { Icon } from "./ui";
 
-/** Jede Woche hat ihr eigenes Licht. */
-const WEEK_GLOW = ["#F0357F", "#9CC6AA", "#FF6B2C", "#3B5BFF", "#D3A9DE", "#F0357F", "#9CC6AA", "#FF6B2C"];
+const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
 
 /** Jede Ecke ist eine Bewertung: links = nicht gewusst, rechts = gewusst; oben = Extrem, unten = knapp. */
 export const CORNER: Record<Rating, { name: string; vec: [number, number]; color: string; arrow: string }> = {
@@ -16,11 +16,11 @@ export const CORNER: Record<Rating, { name: string; vec: [number, number]; color
   4: { name: "Einfach", vec: [1, -1], color: "#3B5BFF", arrow: "↗" },
 };
 
-const THRESHOLD = 90;
+export const THRESHOLD = 90;
 
 /** Welche Ecke liegt in Zugrichtung? Fast waagrecht: links = Nochmal, rechts = Gut. */
-export function cornerAt(dx: number, dy: number): Rating | null {
-  if (Math.hypot(dx, dy) < THRESHOLD) return null;
+export function cornerAt(dx: number, dy: number, min = THRESHOLD): Rating | null {
+  if (Math.hypot(dx, dy) < min) return null;
   const left = dx < 0;
   if (Math.abs(dy) < 28) return left ? 1 : 3;
   const up = dy < 0;
@@ -32,6 +32,8 @@ export function cornerAt(dx: number, dy: number): Rating | null {
  * `suggest`: die KI-Bewertung – die Karte rutscht von selbst ein Stück in die passende Ecke.
  */
 export function FlashCard({
+  x,
+  y,
   card,
   flipped,
   onFlip,
@@ -43,6 +45,9 @@ export function FlashCard({
   disableFlip,
   suggest,
 }: {
+  /** Position der Karte; liegt beim Aufrufer, damit der Hintergrund auf das Ziehen reagieren kann */
+  x: MotionValue<number>;
+  y: MotionValue<number>;
   card: Card;
   flipped: boolean;
   onFlip: () => void;
@@ -57,8 +62,6 @@ export function FlashCard({
   disableFlip?: boolean;
   suggest?: Rating | null;
 }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
   const rotate = useTransform(x, [-300, 0, 300], [-12, 0, 12]);
   const controls = useDragControls();
   const [hover, setHover] = useState<Rating | null>(null);
@@ -99,8 +102,11 @@ export function FlashCard({
   }, [suggest, fling, x, y]);
 
   const ring = active ? CORNER[active].color : "transparent";
-  const glow = WEEK_GLOW[(deck.week - 1 + WEEK_GLOW.length) % WEEK_GLOW.length];
-  const frontAura = `radial-gradient(60% 55% at 88% 100%, ${glow}cc 0%, ${glow}55 45%, transparent 80%), radial-gradient(45% 40% at 5% 0%, rgba(255,255,255,0.08), transparent 70%)`;
+  // Die Karte trägt die Farbe des Tages, an dem sie im Lernplan zum ersten Mal dran ist
+  const day = dayOfCard(card.id);
+  const glow = day?.color ?? "#B9B6AE";
+  const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
+  const frontAura = `radial-gradient(60% 55% at 88% 100%, ${glow}cc 0%, ${glow}55 45%, transparent 80%), radial-gradient(45% 40% at 5% 0%, ${glow}33, transparent 70%)`;
   const backAura = `radial-gradient(50% 40% at 100% 0%, ${glow}55 0%, transparent 75%)`;
 
   return (
@@ -160,12 +166,18 @@ export function FlashCard({
           {/* Vorderseite */}
           <div className="flip-face tile flex flex-col p-6 sm:p-10 [&::before]:!filter-none" style={{ ["--aura" as string]: frontAura }}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-black/35 px-3 py-1 text-sm text-ink/85 backdrop-blur">{deckLabel(deck)}</span>
-              {deck.guest && <span className="rounded-full bg-marker px-3 py-1 text-sm font-medium text-void">Gast</span>}
+              {day && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: glow, boxShadow: `0 0 8px ${glow}` }} />
+                  {dayLabel}
+                </span>
+              )}
+              <span className="rounded-full bg-shade/35 px-3 py-1 text-sm text-ink/85 backdrop-blur">{deckLabel(deck)}</span>
+              {deck.guest && <span className="rounded-full bg-marker px-3 py-1 text-sm font-medium text-[#0B0B0D]">Gast</span>}
             </div>
             <div className="mt-3 pl-1 text-sm text-ink/55">{card.topic}</div>
             <div className="flex flex-1 items-center py-6">
-              <h2 className="text-3xl font-light leading-[1.15] tracking-tight sm:text-5xl" dangerouslySetInnerHTML={{ __html: card.front }} />
+              <h2 className="text-3xl font-light leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
             <div className="flex items-center justify-between gap-4 text-sm text-ink/70">
               <span>{disableFlip ? "Tippe unten deine Antwort ein" : "Tippen zum Umdrehen, oder Leertaste"}</span>
@@ -178,8 +190,8 @@ export function FlashCard({
           </div>
 
           {/* Rückseite */}
-          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none" style={{ ["--aura" as string]: backAura, backgroundColor: "#121214" }}>
-            <div className="border-b border-white/10 px-6 pb-4 pt-6 sm:px-10">
+          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none" style={{ ["--aura" as string]: backAura, backgroundColor: "rgb(var(--void2))" }}>
+            <div className="border-b border-fg/10 px-6 pb-4 pt-6 sm:px-10">
               <div className="text-sm text-ink/50">{card.topic}</div>
               <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
@@ -191,8 +203,8 @@ export function FlashCard({
             >
               <div dangerouslySetInnerHTML={{ __html: card.back }} />
               {card.exam && (
-                <div className="mt-5 flex gap-3 rounded-3xl bg-white/[0.07] p-4 text-sm sm:text-base">
-                  <span className="mt-[0.5em] h-2 w-2 shrink-0 rounded-full bg-marker shadow-[0_0_10px_rgba(233,230,74,0.8)]" />
+                <div className="mt-5 flex gap-3 rounded-3xl bg-fg/[0.07] p-4 text-sm sm:text-base">
+                  <span className="mt-[0.5em] h-2 w-2 shrink-0 rounded-full bg-marker shadow-[0_0_10px_rgb(var(--marker)/0.7)]" />
                   <span>
                     <span className="font-medium">Klausur-Tipp: </span>
                     <span className="text-ink/85" dangerouslySetInnerHTML={{ __html: card.exam }} />
@@ -207,7 +219,7 @@ export function FlashCard({
       {/* Stempel der Ecke, in die gerade gezogen wird */}
       {flipped && hover && (
         <div
-          className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-3 rounded-full bg-void/80 py-2 pl-3 pr-6 text-2xl font-light tracking-tight backdrop-blur-md"
+          className="lens pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-3 rounded-full py-2 pl-3 pr-6 text-2xl font-light tracking-tight"
           style={{ boxShadow: `inset 0 0 0 1.5px ${CORNER[hover].color}, 0 0 40px ${CORNER[hover].color}66` }}
         >
           <span className="h-3 w-3 rounded-full" style={{ background: CORNER[hover].color }} />

@@ -20,9 +20,16 @@ export type PlanDay = {
   tasks: string[];
   cram?: CramKind; // Extra-Runde, die an diesem Tag dran ist
   exam?: boolean;
+  color: string; // Tagesfarbe: an den Karten und im Lernplan dieselbe
+  from: number; // erste Karte (Index in CARDS), die an diesem Tag neu dazukommt
+  to: number; // hinter der letzten
 };
 
 // Neue Karten: gleichmäßig auf 7.–13.12. verteilt, in Lernreihenfolge (Vorlesung, dann Gastvortrag).
+/** Jeder Lerntag hat seine Farbe, damit man einer Karte ansieht, an welchem Tag sie dran war. */
+const DAY_COLORS = ["#F0357F", "#FF6B2C", "#F2B01E", "#4FC98F", "#2FC4E0", "#4C6BFF", "#A56BFF"];
+const QUIET_COLOR = "#B9B6AE";
+
 const NEW_DAYS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
 
 function shortDeck(d: Deck): string {
@@ -52,13 +59,13 @@ function buildPlan(): PlanDay[] {
     const tasks = i === 0 ? [`${n} neue Karten`, "Heute zählt nur der Start"] : ["Alle fälligen Wiederholungen", `${n} neue Karten`];
     if (i === 3) tasks.push("Extra: Schwache Karten (5 Min)");
     if (i === NEW_DAYS.length - 1) tasks.push("Danach kennst du jede Karte");
-    days.push({ day, title: rangeTitle(from, to), newCards: n, tasks });
+    days.push({ day, title: rangeTitle(from, to), newCards: n, tasks, color: DAY_COLORS[i % DAY_COLORS.length], from, to });
     from = to;
   });
   days.push(
-    { day: "2026-12-14", title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"] },
-    { day: "2026-12-15", title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"] },
-    { day: "2026-12-16", title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"] },
+    { day: "2026-12-14", title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"], color: QUIET_COLOR, from: CARDS.length, to: CARDS.length },
+    { day: "2026-12-15", title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"], color: QUIET_COLOR, from: CARDS.length, to: CARDS.length },
+    { day: "2026-12-16", title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"], color: QUIET_COLOR, from: CARDS.length, to: CARDS.length },
   );
   return days;
 }
@@ -80,4 +87,11 @@ export function newDaysFrom(day: string): number {
 
 export function planFor(day: string): PlanDay | undefined {
   return PLAN.find((p) => p.day === day);
+}
+
+/** An welchem Plantag eine Karte zum ersten Mal dran ist (und damit ihre Farbe). */
+export function dayOfCard(id: string): PlanDay | undefined {
+  const i = CARD_INDEX.get(id);
+  if (i === undefined) return undefined;
+  return PLAN.find((p) => i >= p.from && i < p.to);
 }

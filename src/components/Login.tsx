@@ -4,11 +4,13 @@ import { useState } from "react";
 import { supabase, usernameToEmail } from "@/lib/supabase";
 import { checkLoginId, checkNewPassword, checkNewUsername, normalizeUsername, PASSWORD_MAX, USERNAME_MAX } from "@/lib/validate";
 import { Atmosphere } from "./Atmosphere";
+import { ThemeButton } from "./DesignControls";
 import { Button, DotNumber } from "./ui";
+import { setDesign } from "@/lib/design";
 
 export function Logo({ small }: { small?: boolean }) {
   return (
-    <div className={`select-none leading-[0.9] tracking-tight ${small ? "flex items-baseline gap-2 text-xl" : "text-6xl sm:text-7xl"}`}>
+    <div className={`select-none leading-[0.9] tracking-tight ${small ? "flex shrink-0 items-baseline gap-1.5 whitespace-nowrap text-lg sm:gap-2 sm:text-xl" : "text-6xl sm:text-7xl"}`}>
       <span className="font-light text-ink">e-ship</span>
       {!small && <br />}
       <span className={`font-light text-ink/45 ${small ? "" : "text-4xl sm:text-5xl"}`}>lernkarten</span>
@@ -148,7 +150,7 @@ export function Login() {
           />
         )}
         {error && (
-          <p role="alert" className="rounded-2xl bg-rose/15 px-4 py-2.5 text-sm text-[#FF8DB5]">
+          <p role="alert" className="rounded-2xl bg-rose/15 px-4 py-2.5 text-sm text-rose-ink">
             {error}
           </p>
         )}
@@ -168,6 +170,12 @@ export function Login() {
             : "Gleicher Account wie bei München Guessr. Dein Lernstand wird gespeichert und ist auf Handy und Laptop gleich."}
         </p>
       </motion.form>
+      <button onClick={() => setDesign("classic")} className="-mt-4 rounded-full px-3 py-1.5 text-sm text-ink/55 underline-offset-4 transition hover:text-ink hover:underline">
+        Klassisches Design verwenden
+      </button>
+      <div className="fixed right-4 top-4 z-10">
+        <ThemeButton />
+      </div>
     </main>
   );
 }

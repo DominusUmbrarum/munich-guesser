@@ -116,15 +116,15 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
     <div className="fixed inset-0 z-50 flex flex-col bg-void">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(59,91,255,0.28),transparent_60%)]" />
 
-      <div className="relative mx-auto flex w-full max-w-3xl items-center gap-4 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className="relative mx-auto flex w-full max-w-3xl lg:max-w-5xl items-center gap-4 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
         <button
           onClick={onClose}
           aria-label="Schließen"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.08] text-ink transition hover:bg-white/[0.15] active:scale-90"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-fg/[0.08] text-ink transition hover:bg-fg/[0.15] active:scale-90"
         >
           <Icon name="close" size={18} />
         </button>
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10">
           <motion.div
             className="h-full rounded-full bg-ink"
             animate={{ width: `${list.length ? Math.round((Math.min(i + (picked !== null ? 1 : 0), list.length) / list.length) * 100) : 0}%` }}
@@ -132,13 +132,13 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
           />
         </div>
         <div className="shrink-0 text-sm tabular-nums">
-          <span className="text-sage">{correct}</span>
+          <span className="text-sage-ink">{correct}</span>
           <span className="text-ink/40"> von </span>
           <span>{list.length}</span>
         </div>
       </div>
 
-      <div ref={scroller} className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
+      <div ref={scroller} className="relative mx-auto flex w-full max-w-3xl lg:max-w-5xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
         <AnimatePresence>
           {praise && (
             <motion.div
@@ -146,7 +146,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: -30, opacity: 0 }}
-              className="pointer-events-none fixed inset-x-0 top-20 z-10 text-center text-2xl font-light tracking-tight text-marker drop-shadow"
+              className="pointer-events-none fixed inset-x-0 top-20 z-10 text-center text-2xl font-light tracking-tight text-marker-ink drop-shadow"
             >
               {praise.text}
             </motion.div>
@@ -169,21 +169,23 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             className="flex flex-1 flex-col"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-3 py-1 text-sm font-medium ${q.kind === "exam" ? "bg-marker text-void" : "bg-white/10 text-ink/85"}`}>{KIND_LABEL[q.kind]}</span>
+              <span className={`rounded-full px-3 py-1 text-sm font-medium ${q.kind === "exam" ? "bg-marker text-[#0B0B0D]" : "bg-fg/10 text-ink/85"}`}>{KIND_LABEL[q.kind]}</span>
               <span className="chip">{q.topic === "g" ? (q.sub ? `Gast: ${q.sub}` : "Gastvorträge") : `Woche ${q.topic.slice(1)}`}</span>
               <span className="ml-auto text-sm tabular-nums text-ink/50">
                 {i + 1}/{list.length}
               </span>
             </div>
 
-            <div className="tile aura-cobalt mt-3 p-6 sm:p-8">
+            <div className="mt-3 flex flex-col gap-3 lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-5">
+            <div className="tile aura-cobalt p-6 sm:p-8 lg:sticky lg:top-0">
               <h2 className="answer text-2xl font-light leading-snug tracking-tight sm:text-3xl" dangerouslySetInnerHTML={{ __html: q.q }} />
               {/figure|graph|chart|diagram/i.test(q.q) && (
-                <p className="mt-4 rounded-2xl bg-black/35 px-4 py-2 text-sm text-marker backdrop-blur">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
+                <p className="mt-4 rounded-2xl bg-shade/35 px-4 py-2 text-sm text-marker-ink backdrop-blur">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
               )}
             </div>
 
-            <div className="mt-3 grid gap-2">
+            <div className="flex flex-col gap-3">
+            <div className="grid gap-2">
               {q.opts.map((o, idx) => {
                 const isAns = idx === q.ans;
                 const state = picked === null ? "idle" : isAns ? "right" : idx === picked ? "wrong" : "dim";
@@ -196,17 +198,17 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                     animate={state === "wrong" ? { x: [0, -8, 8, -5, 5, 0] } : state === "right" ? { scale: [1, 1.03, 1] } : {}}
                     className={`flex items-center gap-3.5 rounded-[1.75rem] p-3 pr-5 text-left text-base leading-snug transition-colors sm:text-lg ${
                       state === "idle"
-                        ? "bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.13]"
+                        ? "bg-fg/[0.07] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.1)] hover:bg-fg/[0.13]"
                         : state === "right"
                           ? "bg-sage/25 shadow-[inset_0_0_0_1.5px_#9CC6AA,0_0_32px_rgba(156,198,170,0.25)]"
                           : state === "wrong"
                             ? "bg-rose/25 shadow-[inset_0_0_0_1.5px_#F0357F,0_0_32px_rgba(240,53,127,0.25)]"
-                            : "bg-white/[0.03] opacity-45"
+                            : "bg-fg/[0.03] opacity-45"
                     }`}
                   >
                     <span
                       className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-medium ${
-                        state === "right" ? "bg-sage text-void" : state === "wrong" ? "bg-rose text-void" : "text-ink/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]"
+                        state === "right" ? "bg-sage text-void" : state === "wrong" ? "bg-rose text-void" : "text-ink/70 shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.2)]"
                       }`}
                     >
                       {state === "right" ? <Icon name="check" size={18} /> : state === "wrong" ? <Icon name="close" size={16} /> : LETTERS[idx]}
@@ -218,7 +220,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             </div>
 
             {picked !== null && (
-              <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass mt-3 p-5">
+              <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass p-5">
                 <div className="flex items-center gap-2.5 text-lg font-light tracking-tight">
                   <span className={`h-2.5 w-2.5 rounded-full ${picked === q.ans ? "bg-sage shadow-[0_0_10px_#9CC6AA]" : "bg-rose shadow-[0_0_10px_#F0357F]"}`} />
                   {picked === q.ans ? "Richtig" : `Falsch. Richtig ist ${LETTERS[q.ans]})`}
@@ -227,6 +229,8 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                 {q.src && <div className="mt-3 text-xs text-ink/50">Quelle: {q.src}</div>}
               </motion.div>
             )}
+            </div>
+            </div>
             <div className="h-3 shrink-0" />
           </motion.div>
         ) : (
@@ -279,7 +283,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
       </div>
 
       {q && (
-        <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
           {picked !== null ? (
             <Button size="lg" variant={picked === q.ans ? "green" : "primary"} className="w-full justify-between" trailing onClick={next} silent>
               {i + 1 >= list.length ? "Ergebnis ansehen" : "Weiter"}
