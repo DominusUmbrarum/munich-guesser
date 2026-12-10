@@ -7,6 +7,7 @@ import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/
 import type { Daily, SyncStatus } from "@/lib/store";
 import { CityBackdrop } from "./CityBackdrop";
 import { Logo } from "./Login";
+import { Leaderboard } from "../Leaderboard";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
@@ -70,6 +71,7 @@ export function cramIds(kind: CramKind | `deck:${string}`, states: Record<string
 const CRAM_TITLE: Record<CramKind, string> = { exam: "🎯 Klausur-Fokus", weak: "🩹 Schwache Karten", all: "🔁 Alles einmal" };
 
 export function Home({
+  uid,
   username,
   isAdmin,
   states,
@@ -85,6 +87,7 @@ export function Home({
   onQuiz,
   onSignOut,
 }: {
+  uid: string;
   username: string;
   isAdmin: boolean;
   states: Record<string, CardState>;
@@ -354,6 +357,8 @@ export function Home({
               })}
             </div>
           </section>
+
+          <Leaderboard uid={uid} refreshKey={doneToday} classic />
 
           {/* Einstellungen */}
           <section className="cl-glass p-5">
