@@ -111,3 +111,14 @@ test("normalizeConfig: Unbrauchbares fällt auf den Standard zurück", () => {
   assert.deepEqual(c, DEFAULT_PLAN_CONFIG);
   assert.equal(normalizeConfig({ examDay: "2026-12-20", studyDays: [3, 1, 1] }).studyDays.join(), "1,3");
 });
+
+test("Eigener Plan: Stapel lassen sich auf Tage legen, Reihenfolge bleibt, alle Karten sind verteilt", async () => {
+  const { buildPlan, normalizeConfig, DECKS, CARDS, DEFAULT_PLAN_CONFIG, effectiveDeckDays } = await import("./plan");
+  const base = { ...DEFAULT_PLAN_CONFIG, mode: "custom" as const, examDay: "2026-12-16", startDay: "2026-12-07" };
+  const auto = effectiveDeckDays(base);
+  const dd = { ...auto, [DECKS[0].id]: "2026-12-10", [DECKS[1].id]: "2026-12-09" }; // gegen die Reihenfolge: wird geglättet
+  const cfg = normalizeConfig({ ...base, deckDays: dd });
+  const plan = buildPlan(cfg).filter((p) => p.newCards > 0);
+  assert.equal(plan.reduce((n, p) => n + p.newCards, 0), CARDS.length);
+  assert.ok(plan.every((p, i) => i === 0 || p.day > plan[i - 1].day && p.from === plan[i - 1].to));
+});

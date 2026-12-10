@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
-import { CARDS, DEFAULT_PLAN_CONFIG, NEW_CUTOFF_DAYS, buildPlan, normalizeConfig, shiftDay, type PlanConfig, type PlanMode } from "@/lib/plan";
+import { CARDS, DECKS, DEFAULT_PLAN_CONFIG, deckLabel, effectiveDeckDays, deckRange, NEW_CUTOFF_DAYS, buildPlan, normalizeConfig, shiftDay, type PlanConfig, type PlanMode } from "@/lib/plan";
 import { dayKey, parseDay } from "@/lib/srs";
 import { Button as ClassicButton } from "./classic/ui";
 import { Button } from "./ui";
@@ -36,6 +36,25 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  const deckDays = useMemo(() => (draft.mode === "custom" ? effectiveDeckDays(draft, regDay) : null), [draft, regDay]);
+  const dayOptions = useMemo(() => {
+    const last = shiftDay(draft.examDay, -NEW_CUTOFF_DAYS);
+    let first = draft.startDay ?? (regDay && regDay > today ? regDay : today);
+    if (first < today) first = today;
+    const all: string[] = [];
+    for (let d = first; d <= last && all.length < 120; d = shiftDay(d, 1)) all.push(d);
+    return all.length ? all : [last];
+  }, [draft.examDay, draft.startDay, regDay, today]);
+  /** Stapel auf einen Tag legen. Die Reihenfolge der Stapel bleibt erhalten: frühere rücken mit nach vorn, spätere nach hinten. */
+  const moveDeck = (idx: number, day: string) => {
+    if (!deckDays) return;
+    const arr = DECKS.map((d) => deckDays[d.id]);
+    arr[idx] = day;
+    for (let j = idx - 1; j >= 0; j--) if (arr[j] > day) arr[j] = day;
+    for (let j = idx + 1; j < arr.length; j++) if (arr[j] < day) arr[j] = day;
+    set({ deckDays: Object.fromEntries(DECKS.map((d, i) => [d.id, arr[i]])) });
+  };
 
   const plan = useMemo(() => buildPlan(draft, regDay), [draft, regDay]);
   const newDays = plan.filter((p) => p.newCards > 0);
@@ -151,6 +170,44 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
                   className={`${t.input} mt-1.5`}
                 />
               </label>
+              {deckDays && (
+                <div>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className={t.label}>Sets auf Tage verteilen</span>
+                    {draft.deckDays && (
+                      <button onClick={() => set({ deckDays: null })} className={`text-xs underline ${t.sub}`}>
+                        zurücksetzen
+                      </button>
+                    )}
+                  </div>
+                  <p className={`mt-1 text-xs ${t.sub}`}>Wähle für jedes Set den Tag, an dem es neu dazukommt. Die Reihenfolge der Sets bleibt erhalten, benachbarte Sets rücken mit.</p>
+                  <div className="mt-2 space-y-1.5">
+                    {DECKS.map((d, i) => {
+                      const r = deckRange(d.id);
+                      return (
+                        <div key={d.id} className="flex items-center justify-between gap-3">
+                          <span className="min-w-0 truncate text-sm" title={deckLabel(d)}>
+                            {deckLabel(d)} <span className={`text-xs tabular-nums ${t.sub}`}>· {r ? r.to - r.from : 0}</span>
+                          </span>
+                          <select
+                            aria-label={`Tag für ${deckLabel(d)}`}
+                            value={deckDays[d.id]}
+                            onChange={(e) => moveDeck(i, e.target.value)}
+                            className={`${t.input} !w-auto shrink-0 !py-1.5 !text-sm`}
+                          >
+                            {!dayOptions.includes(deckDays[d.id]) && <option value={deckDays[d.id]}>{SHORT.format(new Date(parseDay(deckDays[d.id])))}</option>}
+                            {dayOptions.map((o) => (
+                              <option key={o} value={o}>
+                                {SHORT.format(new Date(parseDay(o)))}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
