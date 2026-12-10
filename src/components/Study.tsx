@@ -24,7 +24,6 @@ const DONE_LINES = [
   "Kein Stapel mehr da. So sieht Vorbereitung aus.",
 ];
 const W = "max-w-3xl xl:max-w-4xl"; // Breite von Kopfzeile, Karte und Leiste
-const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
 /** `preview`: Karten nur ansehen, ohne Bewertung, ohne Wiederholung, ohne Timer, nichts wird gespeichert (zählt nicht fürs Leaderboard). `day`: beim Lernplan-Tag mit diesem Datum starten (neue Karten aus dessen Bereich statt Tagesziel). */
 export type Session = { kind: "srs"; day?: string; deck?: string; title?: string } | { kind: "cram"; title: string; ids: string[]; preview?: boolean };
@@ -98,7 +97,6 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const [grading, setGrading] = useState(false);
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [gradeError, setGradeError] = useState("");
-  const [paused, setPaused] = useState(false); // Auto-Übernahme der KI-Bewertung angehalten
   const x = useMotionValue(0); // Position der Karte: auch der Hintergrund liest sie
   const y = useMotionValue(0);
   const suggest = verdict && autoRate && !preview ? ratingFor(verdict) : null;
@@ -150,7 +148,6 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
       try {
         const v = await api<Verdict>("/api/grade", { front: card.front, back: card.back, answer: text.trim() });
         setVerdict(v);
-        setPaused(false);
         play(v.ergebnis === "richtig" ? "good" : v.ergebnis === "teilweise" ? "tick" : "pin");
         flip();
       } catch (e) {
@@ -167,7 +164,6 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     (r: Rating) => {
       if (!card || !flipped || busy.current) return;
       busy.current = true;
-      setPaused(true);
       setFling((f) => ({ rating: r, n: (f?.n ?? 0) + 1 }));
     },
     [card, flipped],
@@ -207,7 +203,6 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     setText("");
     setVerdict(null);
     setGradeError("");
-    setPaused(false);
     setHover(null);
     setFling(null);
     setNow(t);
@@ -225,18 +220,10 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     setText("");
     setVerdict(null);
     setGradeError("");
-    setPaused(false);
     setHover(null);
     setFling(null);
     setCurrentId(null);
   };
-
-  // KI hat bewertet: nach kurzer Zeit automatisch übernehmen (sofern nicht angehalten/geändert)
-  useEffect(() => {
-    if (!verdict || !suggest || paused || !flipped) return;
-    const tm = setTimeout(() => rate(suggest), AUTO_MS);
-    return () => clearTimeout(tm);
-  }, [verdict, suggest, paused, flipped, rate]);
 
   useEffect(() => {
     if (!praise) return;
@@ -348,7 +335,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               onFlip={flip}
               onCommit={commit}
               onHover={setHover}
-              onGrab={() => setPaused(true)}
+              onGrab={() => {}}
               onDelete={deleteCard}
               fling={fling}
               disableFlip={typed}
@@ -436,7 +423,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               <p className="hidden text-center text-xs text-ink/40 sm:block">Strg/Cmd + Enter zum Prüfen</p>
             </div>
           ) : !flipped ? null : verdict ? (
-            <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => rate(suggest ?? 3)} preview={preview} />
+            <VerdictPanel v={verdict} suggest={suggest} onCommit={() => rate(suggest ?? 3)} preview={preview} />
           ) : preview ? (
             <Button variant="green" onClick={() => rate(3)} silent trailing className="w-full justify-between">
               Weiter
@@ -477,8 +464,8 @@ function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: st
   );
 }
 
-/** KI-Urteil: Trefferquote als Punktzahl, Feedback, Countdown bis zur automatischen Übernahme. */
-function VerdictPanel({ v, suggest, paused, onPause, onCommit, preview }: { v: Verdict; suggest: Rating | null; paused: boolean; onPause: () => void; onCommit: () => void; preview: boolean }) {
+/** KI-Urteil: Trefferquote als Punktzahl, Feedback. */
+function VerdictPanel({ v, suggest, onCommit, preview }: { v: Verdict; suggest: Rating | null; onCommit: () => void; preview: boolean }) {
   const ui = VERDICT_UI[v.ergebnis];
   const target = suggest ? CORNER[suggest] : null;
   return (
@@ -501,17 +488,9 @@ function VerdictPanel({ v, suggest, paused, onPause, onCommit, preview }: { v: V
               <span className="h-2 w-2 rounded-full" style={{ background: target.color }} />
               {target.name}
             </span>
-            <span className="min-w-0 flex-1 text-xs text-ink/55">{paused ? "Angehalten. Zieh die Karte oder tippe eine Ecke." : "wird gleich übernommen. Zieh die Karte, um zu ändern."}</span>
+            <span className="min-w-0 flex-1 text-xs text-ink/55">Zieh die Karte oder tippe eine Ecke, um zu ändern.</span>
           </div>
-          {!paused && (
-            <div className="mt-3 h-px overflow-hidden bg-fg/10">
-              <motion.div className="h-full bg-ink/80" initial={{ width: "100%" }} animate={{ width: "0%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
-            </div>
-          )}
-          <div className="mt-3 grid grid-cols-[1fr_2fr] gap-2">
-            <Button variant="ghost" size="sm" onClick={onPause} disabled={paused} silent>
-              Ändern
-            </Button>
+          <div className="mt-3 grid grid-cols-1 gap-2">
             <Button variant="green" size="sm" onClick={onCommit} silent trailing className="justify-between">
               Weiter
             </Button>
