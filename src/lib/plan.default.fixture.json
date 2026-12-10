@@ -1,0 +1,129 @@
+[
+ {
+  "day": "2026-12-07",
+  "title": "W1 Intro to Entrepreneurship & Entrepreneurial Personality (Anfang)",
+  "newCards": 39,
+  "tasks": [
+   "39 neue Karten",
+   "Heute zählt nur der Start"
+  ],
+  "color": "#F0357F",
+  "from": 0,
+  "to": 39
+ },
+ {
+  "day": "2026-12-08",
+  "title": "W1 Intro to Entrepreneurship & Entrepreneurial Personality (Rest) + Gast Streavent & Medea + W2 Opportunity Recognition & Effectuation (Anfang)",
+  "newCards": 38,
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "38 neue Karten"
+  ],
+  "color": "#FF6B2C",
+  "from": 39,
+  "to": 77
+ },
+ {
+  "day": "2026-12-09",
+  "title": "W2 Opportunity Recognition & Effectuation (Rest) + Gast Wolfgang, FarmInsect + W3 Design Thinking & Prototyping (Anfang)",
+  "newCards": 39,
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "39 neue Karten"
+  ],
+  "color": "#F2B01E",
+  "from": 77,
+  "to": 116
+ },
+ {
+  "day": "2026-12-10",
+  "title": "W3 Design Thinking & Prototyping (Rest) + Gast TUM Hyperloop + W4 Business Models + Gast Einklang (Anfang)",
+  "newCards": 38,
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "38 neue Karten",
+   "Extra: Schwache Karten (5 Min)"
+  ],
+  "color": "#4FC98F",
+  "from": 116,
+  "to": 154
+ },
+ {
+  "day": "2026-12-11",
+  "title": "Gast Einklang (Rest) + W5 Entrepreneurial Finance & Teams (Anfang)",
+  "newCards": 39,
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "39 neue Karten"
+  ],
+  "color": "#2FC4E0",
+  "from": 154,
+  "to": 193
+ },
+ {
+  "day": "2026-12-12",
+  "title": "W5 Entrepreneurial Finance & Teams (Rest) + Gast Venture Capital, Funding for Innovators + W6 Strategy, Growth & Internationalization",
+  "newCards": 38,
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "38 neue Karten"
+  ],
+  "color": "#4C6BFF",
+  "from": 193,
+  "to": 231
+ },
+ {
+  "day": "2026-12-13",
+  "title": "Gast RideBee + W7 Sustainable & Social Entrepreneurship",
+  "newCards": 39,
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "39 neue Karten",
+   "Danach kennst du jede Karte"
+  ],
+  "color": "#A56BFF",
+  "from": 231,
+  "to": 270
+ },
+ {
+  "day": "2026-12-14",
+  "title": "Klausur-Fokus & Schwachstellen",
+  "newCards": 0,
+  "cram": "exam",
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "Extra-Runde „Klausur-Fokus“",
+   "Extra-Runde „Schwache Karten“ bis alle sitzen"
+  ],
+  "color": "#B9B6AE",
+  "from": 270,
+  "to": 270
+ },
+ {
+  "day": "2026-12-15",
+  "title": "Generalprobe",
+  "newCards": 0,
+  "cram": "all",
+  "tasks": [
+   "Alle fälligen Wiederholungen",
+   "Extra-Runde „Alles“: jede Karte einmal",
+   "Früh schlafen"
+  ],
+  "color": "#B9B6AE",
+  "from": 270,
+  "to": 270
+ },
+ {
+  "day": "2026-12-16",
+  "title": "Klausur",
+  "newCards": 0,
+  "exam": true,
+  "tasks": [
+   "Morgens nur die fälligen Karten (max. 15 Min)",
+   "Frühstücken, rechtzeitig los – du bist vorbereitet"
+  ],
+  "color": "#B9B6AE",
+  "from": 270,
+  "to": 270
+ }
+]

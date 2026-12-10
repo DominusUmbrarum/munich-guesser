@@ -1,5 +1,5 @@
 import { CARDS, newDaysFrom, plannedNewUntil, type Card } from "./plan";
-import { dayKey, effectiveDue, newState, startOfDay, type CardState } from "./srs";
+import { DAY, dayKey, daysUntilExam, effectiveDue, newState, startOfDay, type CardState } from "./srs";
 
 export { newState };
 
@@ -7,8 +7,11 @@ const LEARN_AHEAD = 20 * 60_000; // wie Anki: Lernkarten bis 20 Min im Voraus ze
 
 export type Counts = { newLeft: number; learn: number; review: number };
 
-/** Kartenbereich (Index in CARDS) eines Plan-Tages: dort starten statt beim heutigen Tagesziel. */
-export type Focus = { from: number; to: number };
+/**
+ * Kartenbereich (Index in CARDS): dort starten statt beim heutigen Tagesziel.
+ * Mit `only` (Wochen-Set) gehören auch Lern- und Wiederholungskarten nur aus diesem Bereich dazu, wie bei einem Anki-Stapel.
+ */
+export type Focus = { from: number; to: number; only?: boolean };
 
 /** Noch ungesehene (und nicht gelöschte) Karten im Bereich, in Lernreihenfolge. */
 export function unseenIn(states: Record<string, CardState>, focus: Focus): Card[] {
@@ -37,8 +40,9 @@ export function newQuota(states: Record<string, CardState>, now: number, extra: 
     introduced++;
     if (s.first != null && dayKey(s.first) < today) beforeToday++;
   }
-  const daysLeft = newDaysFrom(today);
-  const spread = daysLeft > 0 ? beforeToday + Math.ceil((CARDS.length - beforeToday) / daysLeft) : CARDS.length;
+  // Sind keine Plan-Tage mit neuen Karten mehr übrig (spät dran), den Rest bis zum Prüfungstag verteilen statt alles auf einmal
+  const daysLeft = newDaysFrom(today) || Math.max(1, daysUntilExam(now));
+  const spread = beforeToday + Math.ceil((CARDS.length - beforeToday) / daysLeft);
   const target = Math.min(CARDS.length, Math.min(plannedNewUntil(today), spread) + extra);
   return Math.max(0, target - introduced);
 }
@@ -47,7 +51,8 @@ export function counts(states: Record<string, CardState>, now: number, extra: nu
   const endOfDay = startOfDay(now, 1);
   let learn = 0;
   let review = 0;
-  for (const c of CARDS) {
+  for (const [i, c] of CARDS.entries()) {
+    if (focus?.only && (i < focus.from || i >= focus.to)) continue;
     const s = states[c.id];
     if (!s || s.deleted || s.phase === "new") continue;
     if ((s.phase === "learn" || s.phase === "relearn") && s.due < endOfDay) learn++;
@@ -74,6 +79,7 @@ export function nextCard(states: Record<string, CardState>, now: number, extra: 
     const s = states[c.id];
     if (s?.deleted) continue;
     reps += s?.reps ?? 0;
+    if (focus?.only && (i < focus.from || i >= focus.to)) continue;
     if (!s || s.phase === "new") {
       if (!focus || (i >= focus.from && i < focus.to)) firstNew ??= c;
       continue;
@@ -97,4 +103,41 @@ export function nextCard(states: Record<string, CardState>, now: number, extra: 
   if (newOk) return firstNew;
   if (learnSoon) return learnSoon.c;
   return null;
+}
+
+export type DueInfo = { due: number; nextAt: number | null; tomorrow: number };
+
+/** Fälligkeit einer Kartengruppe: wie viele heute noch dran sind und wann die nächste Karte kommt (für „nächste Wiederholung“). */
+export function dueInfo(states: Record<string, CardState>, ids: string[], now: number): DueInfo {
+  const endOfDay = startOfDay(now, 1);
+  let due = 0;
+  let tomorrow = 0;
+  let nextAt: number | null = null;
+  for (const id of ids) {
+    const s = states[id];
+    if (!s || s.deleted || s.phase === "new") continue;
+    const at = s.phase === "review" ? effectiveDue(s, now) : s.due;
+    if (at < endOfDay) due++;
+    else if (at < endOfDay + DAY) tomorrow++;
+    if (at > now && (nextAt === null || at < nextAt)) nextAt = at;
+  }
+  return { due, nextAt, tomorrow };
+}
+
+/** „heute 18:40“, „morgen“, „Do. 17.12.“ */
+export function dueLabel(at: number, now: number): string {
+  const day = Math.floor((startOfDay(at) - startOfDay(now)) / DAY + 0.5);
+  if (day <= 0) return at <= now ? "jetzt" : `heute ${new Date(at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}`;
+  if (day === 1) return "morgen";
+  return new Date(at).toLocaleDateString("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
+}
+
+/** „Nächste Wiederholung: heute 18:40 · morgen 12 Karten fällig“ (null, wenn nichts mehr ansteht). */
+export function nextDueText(info: DueInfo, now: number): string | null {
+  if (info.nextAt == null) return null;
+  const when = dueLabel(info.nextAt, now);
+  const n = info.tomorrow;
+  const cards = `${n} ${n === 1 ? "Karte" : "Karten"}`;
+  if (when === "morgen") return `Nächste Wiederholung: morgen${n > 0 ? ` (${cards})` : ""}`;
+  return `Nächste Wiederholung: ${when}${n > 0 ? ` · morgen ${cards} fällig` : ""}`;
 }

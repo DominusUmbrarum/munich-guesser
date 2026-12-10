@@ -1,13 +1,14 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type PlanDay } from "@/lib/plan";
-import { counts, unseenIn } from "@/lib/queue";
-import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
+import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type Deck, type PlanConfig, type PlanDay } from "@/lib/plan";
+import { counts, dueInfo, dueLabel, unseenIn } from "@/lib/queue";
+import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
 import type { Daily, SyncStatus } from "@/lib/store";
 import { CityBackdrop } from "./CityBackdrop";
 import { Logo } from "./Login";
 import { Leaderboard } from "../Leaderboard";
+import { PlanSheet } from "../PlanSheet";
 import { Progress } from "../Progress";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
@@ -87,6 +88,9 @@ export function Home({
   onStart,
   onQuiz,
   onSignOut,
+  planConfig,
+  regDay,
+  onPlanConfig,
 }: {
   uid: string;
   username: string;
@@ -103,6 +107,9 @@ export function Home({
   onQuiz: (c: QuizConfig) => void;
   onStart: (s: Session) => void;
   onSignOut: () => void;
+  planConfig: PlanConfig;
+  regDay?: string;
+  onPlanConfig: (c: PlanConfig) => void;
 }) {
   const now = Date.now();
   const today = dayKey(now);
@@ -118,6 +125,7 @@ export function Home({
   const [pep, setPep] = useState(PEP[0]);
   useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
   const [showAllPlan, setShowAllPlan] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
   const [selDay, setSelDay] = useState(() => (PLAN.find((p) => p.day >= today) ?? PLAN[PLAN.length - 1]).day);
   const sound = useSyncExternalStore(subscribeSound, getSoundSettings, () => SERVER_SOUND);
 
@@ -136,6 +144,14 @@ export function Home({
     if (live.length) onStart(peek ? { kind: "cram", title: `Vorschau · ${title}`, ids: live, preview: true } : { kind: "cram", title, ids: live });
   };
   const startCram = (kind: CramKind | `deck:${string}`, title: string) => startIds(title, cramIds(kind, states));
+
+  // Wochen-Set: normales Anki-Lernen nur mit den Karten dieses Stapels (Intervalle, Wiederholung, Lernstand). Ist nichts offen, bleibt eine Extra-Runde ohne Wertung.
+  const startDeck = (d: Deck) => {
+    const ids = CARDS.filter((x) => x.deck === d.id).map((x) => x.id);
+    const open = ids.some((id) => !states[id]?.deleted && (!states[id] || states[id].phase === "new")) || dueInfo(states, ids, now).due > 0;
+    if (open && !peek) onStart({ kind: "srs", deck: d.id, title: deckLabel(d) });
+    else startIds(peek ? deckLabel(d) : `${deckLabel(d)} · Extra-Runde`, ids);
+  };
   const peekToggle = (
     <button
       onClick={() => setPeek(!peek)}
@@ -196,7 +212,7 @@ export function Home({
           <div className="absolute -right-6 -top-6 text-[9rem] opacity-20">⏳</div>
           {days > 0 ? (
             <>
-              <div className="text-sm font-extrabold uppercase tracking-wider text-white/80">E-Ship-Klausur · Mi, 16.12.</div>
+              <div className="text-sm font-extrabold uppercase tracking-wider text-white/80">E-Ship-Klausur · {new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" }).format(new Date(parseDay(EXAM_DAY)))}</div>
               <div className="mt-1 font-display text-6xl font-extrabold leading-none sm:text-7xl">
                 {days} {days === 1 ? "Tag" : "Tage"}
               </div>
@@ -309,9 +325,14 @@ export function Home({
         <section className="cl-glass p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-2xl font-extrabold">📅 Lernplan</h2>
-            <button onClick={() => setShowAllPlan((v) => !v)} className="text-sm font-bold text-isar-light underline">
-              {showAllPlan ? "weniger" : "ganzer Plan"}
-            </button>
+            <div className="flex items-center gap-4">
+              <button onClick={() => setPlanOpen(true)} className="text-sm font-bold text-isar-light underline">
+                anpassen
+              </button>
+              <button onClick={() => setShowAllPlan((v) => !v)} className="text-sm font-bold text-isar-light underline">
+                {showAllPlan ? "weniger" : "ganzer Plan"}
+              </button>
+            </div>
           </div>
           {peekToggle}
           <ol className="mt-3 space-y-2">
@@ -379,10 +400,13 @@ export function Home({
               const ids = CARDS.filter((x) => x.deck === d.id);
               const ok = ids.filter((x) => isSolid(states[x.id])).length;
               const seen = ids.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
+              const unseen = ids.filter((x) => !states[x.id]?.deleted && (!states[x.id] || states[x.id].phase === "new")).length;
+              const due = dueInfo(states, ids.map((x) => x.id), now);
+              const hint = [unseen > 0 && `${unseen} neu`, due.due > 0 && `${due.due} fällig`].filter(Boolean).join(" · ") || (due.nextAt ? `nächste Wiederholung: ${dueLabel(due.nextAt, now)}` : "");
               return (
                 <button
                   key={d.id}
-                  onClick={() => startCram(`deck:${d.id}`, deckLabel(d))}
+                  onClick={() => startDeck(d)}
                   className="block w-full rounded-2xl bg-white/5 px-3 py-2 text-left transition hover:bg-white/10 active:scale-[0.98]"
                 >
                   <div className="flex justify-between gap-2 text-sm font-bold">
@@ -396,6 +420,7 @@ export function Home({
                       <div className="h-full bg-wiesn" style={{ width: seen ? `${(ok / seen) * 100}%` : 0 }} />
                     </div>
                   </div>
+                  {hint && <div className="mt-1 text-xs font-bold text-white/50">{hint}</div>}
                 </button>
               );
             })}
@@ -430,6 +455,7 @@ export function Home({
           <DesignSwitch />
         </section>
       </div>
+      {planOpen && <PlanSheet classic config={planConfig} regDay={regDay} onSave={onPlanConfig} onClose={() => setPlanOpen(false)} />}
     </main>
   );
 }

@@ -24,7 +24,12 @@ const LEARN_STEPS = [1 * MIN, 10 * MIN];
 const RELEARN_STEP = 10 * MIN;
 const START_EASE = 2.5;
 
-export const EXAM_DAY = "2026-12-16";
+export const DEFAULT_EXAM_DAY = "2026-12-16";
+/** Prüfungstag: Anker des ganzen Plans. Kommt aus dem Lernplan des Nutzers (siehe `applyPlanConfig` in plan.ts), Standard 16.12.2026. */
+export let EXAM_DAY = DEFAULT_EXAM_DAY;
+export function setExamDay(day: string): void {
+  EXAM_DAY = day;
+}
 
 export function newState(): CardState {
   return { phase: "new", due: 0, ivl: 0, ease: START_EASE, reps: 0, lapses: 0, step: 0, first: null, updated: 0 };
