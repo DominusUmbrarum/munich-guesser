@@ -3,7 +3,7 @@ import type { Session as AuthSession } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Atmosphere } from "@/components/Atmosphere";
 import { Icon } from "@/components/ui";
-import { Login } from "@/components/Login";
+import { LoginAny } from "@/components/LoginAny";
 import { CARDS } from "@/lib/plan";
 import { supabase } from "@/lib/supabase";
 
@@ -36,7 +36,7 @@ function ago(iso: string | null): string {
 
 function Bar({ value, color }: { value: number; color: string }) {
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-fg/10">
       <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );
@@ -48,7 +48,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       <Atmosphere />
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-3xl font-light tracking-tight">Fortschritt aller Nutzer</h1>
-        <a href="/" className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-4 py-2 text-sm transition hover:bg-white/[0.15]">
+        <a href="/" className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] px-4 py-2 text-sm transition hover:bg-fg/[0.15]">
           <Icon name="back" size={16} /> Zurück zu den Karten
         </a>
       </header>
@@ -92,7 +92,7 @@ export default function ProgressPage() {
   }, [auth]);
 
   if (loading) return <div className="min-h-dvh" />;
-  if (!auth) return <Login />;
+  if (!auth) return <LoginAny />;
   if (denied)
     return (
       <Shell>

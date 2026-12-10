@@ -1,5 +1,5 @@
 "use client";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
 import { CARDS } from "@/lib/plan";
@@ -7,7 +7,7 @@ import { counts, nextCard, stateOf } from "@/lib/queue";
 import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
-import { CORNER, FlashCard } from "./FlashCard";
+import { CORNER, FlashCard, THRESHOLD, cornerAt } from "./FlashCard";
 import { Button, DotNumber, Icon } from "./ui";
 
 const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
@@ -19,6 +19,7 @@ const DONE_LINES = [
   "Das war's für heute. Morgen machst du genauso weiter.",
   "Kein Stapel mehr da. So sieht Vorbereitung aus.",
 ];
+const W = "max-w-3xl xl:max-w-4xl"; // Breite von Kopfzeile, Karte und Leiste
 const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
 export type Session = { kind: "srs" } | { kind: "cram"; title: string; ids: string[] };
@@ -39,9 +40,21 @@ type Props = {
 
 const VERDICT_UI = {
   richtig: { label: "Richtig", color: "#9CC6AA" },
-  teilweise: { label: "Teilweise richtig", color: "#E9E64A" },
+  teilweise: { label: "Teilweise richtig", color: "#E8B923" },
   falsch: { label: "Falsch", color: "#F0357F" },
 } as const;
+
+/**
+ * Hintergrund-Ecke, die sich einfärbt, je weiter die Karte dorthin gezogen wird.
+ * Liest die Position der Karte direkt aus den Bewegungswerten, ohne die Seite neu zu zeichnen.
+ */
+function CornerGlow({ r, x, y }: { r: Rating; x: MotionValue<number>; y: MotionValue<number> }) {
+  const raw = useTransform([x, y], ([a, b]: number[]) => (cornerAt(a, b, 14) === r ? Math.min(1, Math.hypot(a, b) / (THRESHOLD * 1.5)) : 0));
+  const opacity = useSpring(raw, { stiffness: 240, damping: 30 });
+  const { vec, color } = CORNER[r];
+  const at = `${vec[0] < 0 ? 0 : 100}% ${vec[1] < 0 ? 0 : 100}%`;
+  return <motion.div className="absolute inset-0" style={{ opacity, background: `radial-gradient(115% 100% at ${at}, ${color}f2 0%, ${color}77 40%, transparent 78%)` }} />;
+}
 
 function shuffle<T>(a: T[]): T[] {
   const b = [...a];
@@ -69,6 +82,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [gradeError, setGradeError] = useState("");
   const [paused, setPaused] = useState(false); // Auto-Übernahme der KI-Bewertung angehalten
+  const x = useMotionValue(0); // Position der Karte: auch der Hintergrund liest sie
+  const y = useMotionValue(0);
   const suggest = verdict && autoRate ? ratingFor(verdict) : null;
 
   // Lernkarten werden mit der Zeit fällig: Uhr regelmäßig weiterdrehen
@@ -160,6 +175,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     } else {
       play("pin");
     }
+    x.set(0);
+    y.set(0);
     setFlipped(false);
     setText("");
     setVerdict(null);
@@ -234,31 +251,26 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
   const showCorners = !!card && (!typed || flipped);
 
-  // Das Licht im Hintergrund folgt der Ecke, auf die die Karte gerade zeigt
-  const amb = hover ?? suggest;
-  const lastAmb = useRef<Rating>(3);
-  if (amb) lastAmb.current = amb;
-  const ambCfg = CORNER[lastAmb.current];
-  const ambAt = `${ambCfg.vec[0] < 0 ? 0 : 100}% ${ambCfg.vec[1] < 0 ? 0 : 100}%`;
-
   return (
     <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-void">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(243,240,234,0.09),transparent_60%)]" />
-      <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500"
-        style={{ opacity: amb ? 1 : 0, background: `radial-gradient(70% 55% at ${ambAt}, ${ambCfg.color}66, transparent 70%)` }}
-      />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgb(var(--fg)/0.09),transparent_60%)]" />
+      {/* Die vier Ecken des Bildschirms färben sich, wenn die Karte dorthin gezogen wird */}
+      <div aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${flipped ? "opacity-100" : "opacity-0"}`}>
+        {([1, 2, 3, 4] as Rating[]).map((r) => (
+          <CornerGlow key={r} r={r} x={x} y={y} />
+        ))}
+      </div>
 
       {/* Kopfzeile */}
-      <div className="relative mx-auto flex w-full max-w-3xl items-center gap-4 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className={`relative mx-auto flex w-full ${W} items-center gap-4 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]`}>
         <button
           onClick={onClose}
           aria-label="Schließen"
-          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.08] text-ink transition hover:bg-white/[0.15] active:scale-90"
+          className="lens grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition hover:bg-fg/10 active:scale-90"
         >
           <Icon name="close" size={18} />
         </button>
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-fg/10">
           <motion.div className="h-full rounded-full bg-ink" animate={{ width: `${Math.round(progress * 100)}%` }} transition={{ type: "spring", damping: 24 }} />
         </div>
         {c ? (
@@ -275,14 +287,14 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Ecken oben: Nochmal ↖ · Einfach ↗ */}
       {card && (
-        <div className={`relative mx-auto mt-3 flex w-full max-w-3xl justify-between px-4 ${showCorners ? "" : "invisible"}`}>
+        <div className={`relative mx-auto mt-3 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:top-24 xl:mx-0 xl:mt-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
           <Corner r={1} label={labels?.[0]} active={hover === 1} suggested={suggest === 1} onPick={rate} />
           <Corner r={4} label={labels?.[3]} active={hover === 4} suggested={suggest === 4} onPick={rate} />
         </div>
       )}
 
       {/* Karte */}
-      <div className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col px-4 py-3">
+      <div className={`relative mx-auto flex w-full ${W} flex-1 flex-col px-4 py-3`}>
         <AnimatePresence>
           {praise && (
             <motion.div
@@ -290,7 +302,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               initial={{ y: 10, opacity: 0 }}
               animate={{ y: -6, opacity: 1 }}
               exit={{ y: -30, opacity: 0 }}
-              className="pointer-events-none absolute inset-x-0 top-0 z-10 text-center text-2xl font-light tracking-tight text-marker drop-shadow"
+              className="pointer-events-none absolute inset-x-0 top-0 z-10 text-center text-2xl font-light tracking-tight text-marker-ink drop-shadow"
             >
               {praise.text}
             </motion.div>
@@ -300,6 +312,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
         {card ? (
           <div className="relative min-h-[300px] flex-1">
             <FlashCard
+              x={x}
+              y={y}
               key={card.id + ":" + done}
               card={card}
               flipped={flipped}
@@ -347,7 +361,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Ecken unten: Schwer ↙ · Gut ↘ */}
       {card && (
-        <div className={`relative mx-auto mb-2 flex w-full max-w-3xl justify-between px-4 ${showCorners ? "" : "invisible"}`}>
+        <div className={`relative mx-auto mb-2 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:bottom-8 xl:mx-0 xl:mb-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
           <Corner r={2} label={labels?.[1]} active={hover === 2} suggested={suggest === 2} onPick={rate} />
           <Corner r={3} label={labels?.[2]} active={hover === 3} suggested={suggest === 3} onPick={rate} />
         </div>
@@ -355,11 +369,11 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Untere Leiste */}
       {card && (
-        <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <div className={`relative mx-auto w-full ${W} px-4 pb-[max(env(safe-area-inset-bottom),1rem)]`}>
           {!flipped && typed ? (
             <div className="space-y-2">
               {gradeError && (
-                <div className="rounded-3xl bg-rose/15 p-4 text-sm text-[#FF8DB5]">
+                <div className="rounded-3xl bg-rose/15 p-4 text-sm text-rose-ink">
                   {gradeError}
                   <button className="ml-2 underline underline-offset-4" onClick={() => grade(true)}>
                     Selbst bewerten
@@ -417,11 +431,9 @@ function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: st
       animate={{ scale: active ? 1.1 : suggested ? [1, 1.06, 1] : 1 }}
       transition={suggested && !active ? { repeat: Infinity, duration: 1.4 } : { type: "spring", stiffness: 400, damping: 26 }}
       style={{
-        background: active ? cfg.color : "rgba(255,255,255,0.08)",
-        color: active ? "#0B0B0D" : "#F3F0EA",
-        boxShadow: active ? `0 0 36px ${cfg.color}99` : suggested ? `inset 0 0 0 1.5px ${cfg.color}, 0 0 24px ${cfg.color}66` : "inset 0 0 0 1px rgba(255,255,255,0.1)",
+        ...(active ? { background: cfg.color, color: "#0B0B0D", boxShadow: `0 0 36px ${cfg.color}99` } : suggested ? { boxShadow: `inset 0 0 0 1.5px ${cfg.color}, 0 0 24px ${cfg.color}66` } : undefined),
       }}
-      className={`flex items-center gap-2.5 rounded-full px-4 py-2 backdrop-blur-md ${left ? "" : "flex-row-reverse"}`}
+      className={`${active ? "" : "lens"} flex items-center gap-2.5 rounded-full px-4 py-2 xl:pointer-events-auto ${left ? "" : "flex-row-reverse"}`}
     >
       <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: active ? "#0B0B0D" : cfg.color, boxShadow: active ? undefined : `0 0 10px ${cfg.color}` }} />
       <span className={`text-sm font-medium leading-tight ${left ? "text-left" : "text-right"}`}>
@@ -438,7 +450,7 @@ function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; s
   const ui = VERDICT_UI[v.ergebnis];
   const target = suggest ? CORNER[suggest] : null;
   return (
-    <motion.div initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="rounded-[1.75rem] bg-void-2/90 p-4 backdrop-blur-xl" style={{ boxShadow: `inset 0 0 0 1.5px ${ui.color}88, 0 0 40px ${ui.color}22` }}>
+    <motion.div initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass !bg-void-2/80 p-4" style={{ boxShadow: `inset 0 0 0 1.5px ${ui.color}88, 0 0 40px ${ui.color}22` }}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 text-lg font-light tracking-tight">
           <span className="h-2.5 w-2.5 rounded-full" style={{ background: ui.color, boxShadow: `0 0 10px ${ui.color}` }} />
@@ -446,21 +458,21 @@ function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; s
         </div>
         <DotNumber text={`${v.score}%`} pitch={4} color={ui.color} />
       </div>
-      <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
+      <div className="mt-3 h-1 overflow-hidden rounded-full bg-fg/10">
         <motion.div className="h-full rounded-full" style={{ background: ui.color }} initial={{ width: 0 }} animate={{ width: `${Math.max(4, v.score)}%` }} transition={{ type: "spring", damping: 24, delay: 0.1 }} />
       </div>
       {v.feedback && <p className="mt-3 text-sm leading-relaxed text-ink/85">{v.feedback}</p>}
       {target ? (
         <>
           <div className="mt-3 flex items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 py-1 pl-2.5 pr-3.5 text-sm font-medium">
+            <span className="inline-flex items-center gap-2 rounded-full bg-fg/10 py-1 pl-2.5 pr-3.5 text-sm font-medium">
               <span className="h-2 w-2 rounded-full" style={{ background: target.color }} />
               {target.name}
             </span>
             <span className="min-w-0 flex-1 text-xs text-ink/55">{paused ? "Angehalten. Zieh die Karte oder tippe eine Ecke." : "wird gleich übernommen. Zieh die Karte, um zu ändern."}</span>
           </div>
           {!paused && (
-            <div className="mt-3 h-px overflow-hidden bg-white/10">
+            <div className="mt-3 h-px overflow-hidden bg-fg/10">
               <motion.div className="h-full bg-ink/80" initial={{ width: "100%" }} animate={{ width: "0%" }} transition={{ duration: AUTO_MS / 1000, ease: "linear" }} />
             </div>
           )}
