@@ -17,6 +17,7 @@ import type { Session } from "./Study";
 import { getSoundSettings, play, subscribeSound, updateSoundSettings } from "@/lib/sound";
 import { DesignSwitch } from "./DesignSwitch";
 import { ExamTile } from "../ExamTile";
+import { Radar } from "../Radar";
 import { Button, Ring } from "./ui";
 
 const SERVER_SOUND = { volume: 0.7, muted: false };
@@ -430,6 +431,7 @@ export function Home({
         </section>
 
         <Leaderboard uid={uid} refreshKey={doneToday} classic />
+        <Radar quiz={quiz} classic onQuiz={onQuiz} />
 
         {/* Einstellungen */}
         <section className="cl-glass p-5">

@@ -81,3 +81,14 @@ test("gespeicherte Markierungen werden geprüft", () => {
   assert.deepEqual(parseExamSave(JSON.stringify({ ...base, flags: [true, false, false] }), 0)?.flags, [true, false, false]);
   assert.equal(parseExamSave(JSON.stringify({ ...base, flags: [true] }), 0)?.flags, undefined);
 });
+
+import { clampShare } from "./exam";
+
+test("Altklausur-Anteil einstellbar", () => {
+  const real = (e: ReturnType<typeof buildExam>) => e.filter((q) => q.kind === "exam").length;
+  assert.equal(real(buildExam(QUESTIONS, 50, 0)), 0);
+  assert.equal(real(buildExam(QUESTIONS, 50, 0.6)), 30);
+  assert.equal(real(buildExam(QUESTIONS, 50, 1)), 50);
+  assert.equal(buildExam(QUESTIONS, 50, 0.3).length, 50);
+  assert.deepEqual([clampShare(64), clampShare(-5), clampShare(250), clampShare(NaN)], [60, 0, 100, 60]);
+});
