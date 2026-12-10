@@ -17,6 +17,20 @@ export function App({ uid, name }: { uid: string; name: string }) {
   const extraKey = `eship-extra:${uid}:${dayKey()}`;
   const [extra, setExtra] = useState(0);
   const [, setTick] = useState(0);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  // Die Datenbank sagt, ob dieser Account die Fortschrittsübersicht sehen darf (nur dann erscheint der Link).
+  useEffect(() => {
+    let alive = true;
+    supabase()
+      .rpc("flash_is_admin")
+      .then(({ data }) => {
+        if (alive) setIsAdmin(data === true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [uid]);
 
   useEffect(() => {
     setTypedState(localStorage.getItem("eship-typed") === "1");
@@ -61,6 +75,7 @@ export function App({ uid, name }: { uid: string; name: string }) {
     <>
       <Home
         username={name}
+        isAdmin={isAdmin}
         states={states}
         daily={daily}
         status={status}

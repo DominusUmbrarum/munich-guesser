@@ -70,6 +70,7 @@ const CRAM_TITLE: Record<CramKind, string> = { exam: "🎯 Klausur-Fokus", weak:
 
 export function Home({
   username,
+  isAdmin,
   states,
   daily,
   status,
@@ -84,6 +85,7 @@ export function Home({
   onSignOut,
 }: {
   username: string;
+  isAdmin: boolean;
   states: Record<string, CardState>;
   daily: Record<string, Daily>;
   status: SyncStatus;
@@ -141,6 +143,11 @@ export function Home({
             <span className={`h-2 w-2 rounded-full ${syncDot}`} /> {syncText}
           </span>
           <span className={`h-2.5 w-2.5 rounded-full sm:hidden ${syncDot}`} title={syncText} />
+          {isAdmin && (
+            <a href="/fortschritt" className="rounded-full bg-brezn px-4 py-2 text-sm font-extrabold text-night transition hover:brightness-105 active:scale-95">
+              📊 Alle Nutzer
+            </a>
+          )}
           <button onClick={onSignOut} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold transition hover:bg-white/20 active:scale-95">
             {username} · Abmelden
           </button>
