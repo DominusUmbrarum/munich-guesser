@@ -7,6 +7,8 @@ import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } fr
 import type { Daily, SyncStatus } from "@/lib/store";
 import { Atmosphere } from "./Atmosphere";
 import { Logo } from "./Login";
+import { Leaderboard } from "./Leaderboard";
+import { Progress } from "./Progress";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
@@ -72,6 +74,7 @@ export function cramIds(kind: CramKind | `deck:${string}`, states: Record<string
 const CRAM_TITLE: Record<CramKind, string> = { exam: "Klausur-Fokus", weak: "Schwache Karten", all: "Alles einmal" };
 
 export function Home({
+  uid,
   username,
   isAdmin,
   states,
@@ -87,6 +90,7 @@ export function Home({
   onQuiz,
   onSignOut,
 }: {
+  uid: string;
   username: string;
   isAdmin: boolean;
   states: Record<string, CardState>;
@@ -335,6 +339,8 @@ export function Home({
           </section>
         </div>
 
+        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} className="lg:col-span-12" />
+
         {/* Lernplan */}
         <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-5">
           <div className="flex items-baseline justify-between">
@@ -438,10 +444,12 @@ export function Home({
           </div>
         </section>
 
+        <Leaderboard uid={uid} refreshKey={doneToday} className="lg:col-span-5" />
+
         {/* Einstellungen */}
-        <section className="glass p-5 sm:p-6 lg:col-span-5">
+        <section className="glass p-5 sm:p-6 lg:col-span-12">
           <h2 className="text-xl font-light">Einstellungen</h2>
-          <div className="mt-4 space-y-5">
+          <div className="mt-4 space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:space-y-0">
             <div className="flex items-center gap-4">
               <div className="min-w-0 flex-1">
                 <div className="text-base">Ton</div>
@@ -456,7 +464,7 @@ export function Home({
                 }}
               />
             </div>
-            <div className="h-px bg-fg/10" />
+            <div className="h-px bg-fg/10 lg:hidden" />
             <DesignControls />
           </div>
         </section>

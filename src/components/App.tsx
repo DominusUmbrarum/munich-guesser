@@ -82,6 +82,7 @@ export function App({ uid, name }: { uid: string; name: string }) {
   return (
     <>
       <HomeView
+        uid={uid}
         username={name}
         isAdmin={isAdmin}
         states={states}
