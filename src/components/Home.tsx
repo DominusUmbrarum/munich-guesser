@@ -129,10 +129,13 @@ export function Home({
 
   const behind = Math.max(0, plannedNewUntil(dayKey(now - DAY_MS)) - introducedBy(dayKey(now - DAY_MS)));
 
-  const startCram = (kind: CramKind | `deck:${string}`, title: string) => {
-    const ids = cramIds(kind, states);
-    if (ids.length) onStart({ kind: "cram", title, ids });
+  // Vorschau-Modus: Karten nur ansehen, ohne Bewertung (nichts wird gespeichert, zählt nicht fürs Leaderboard)
+  const [peek, setPeek] = useState(false);
+  const startIds = (title: string, ids: string[]) => {
+    const live = ids.filter((id) => !states[id]?.deleted);
+    if (live.length) onStart(peek ? { kind: "cram", title: `Vorschau · ${title}`, ids: live, preview: true } : { kind: "cram", title, ids: live });
   };
+  const startCram = (kind: CramKind | `deck:${string}`, title: string) => startIds(title, cramIds(kind, states));
 
   const syncDot = { loading: "bg-fg/40", synced: "bg-sage", pending: "bg-marker", offline: "bg-rose" }[status];
   const syncText = { loading: "lädt…", synced: "gespeichert", pending: "speichert…", offline: "offline, wird später gespeichert" }[status];
@@ -153,9 +156,19 @@ export function Home({
   const planUnseen = planDay.newCards > 0 ? unseenIn(states, planDay).length : 0;
   const startPlanDay = () => {
     const title = `Tag ${planNo} · ${planDay.title}`;
-    if (planUnseen > 0) onStart({ kind: "srs", day: planDay.day, title });
-    else onStart({ kind: "cram", title, ids: cardsOfDay(planDay.day).filter((x) => !states[x.id]?.deleted).map((x) => x.id) });
+    if (planUnseen > 0 && !peek) onStart({ kind: "srs", day: planDay.day, title });
+    else startIds(title, cardsOfDay(planDay.day).map((x) => x.id));
   };
+
+  const peekToggle = (
+    <div className="mt-4 flex items-center gap-3 rounded-2xl bg-fg/[0.06] px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium">Vorschau-Modus</div>
+        <div className="text-xs text-ink/55">Karten nur ansehen: ohne Bewertung, ohne Timer, zählt nicht fürs Leaderboard.</div>
+      </div>
+      <Switch checked={peek} onChange={setPeek} label="Vorschau-Modus" />
+    </div>
+  );
 
   const todayTotal = doneToday + left;
   const todayPos = todayTotal ? doneToday / todayTotal : 1;
@@ -347,7 +360,7 @@ export function Home({
           </section>
         </div>
 
-        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} className="lg:col-span-12" />
+        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={startIds} className="lg:col-span-12" />
 
         {/* Lernplan */}
         <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-5">
@@ -397,10 +410,11 @@ export function Home({
                   </div>
                 </div>
               )}
+              {peekToggle}
               <div className="flex flex-wrap gap-2">
                 {planDay.newCards > 0 && (
                   <Button variant="white" size="sm" trailing onClick={startPlanDay}>
-                    {planUnseen > 0 ? `Mit Tag ${planNo} starten · ${planUnseen} neu` : `Tag ${planNo} wiederholen`}
+                    {peek ? `Tag ${planNo} ansehen` : planUnseen > 0 ? `Mit Tag ${planNo} starten · ${planUnseen} neu` : `Tag ${planNo} wiederholen`}
                   </Button>
                 )}
                 {planDay.cram && (
@@ -421,6 +435,7 @@ export function Home({
             <h2 className="text-xl font-light">Extra-Runden</h2>
             <p className="text-sm text-ink/55">Ändern deinen Plan nicht, du übst zusätzlich.</p>
           </div>
+          {peekToggle}
           <div className="mt-4 flex flex-wrap gap-2">
             {(Object.keys(CRAM_TITLE) as CramKind[]).map((k) => {
               const n = cramIds(k, states).length;

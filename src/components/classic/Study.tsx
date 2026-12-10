@@ -22,8 +22,8 @@ const DONE_LINES = [
 const W = "max-w-3xl xl:max-w-4xl"; // Breite von Kopfzeile, Karte und Leiste
 const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
-/** `day`: beim Lernplan-Tag mit diesem Datum starten (neue Karten aus dessen Bereich statt Tagesziel). */
-export type Session = { kind: "srs"; day?: string; title?: string } | { kind: "cram"; title: string; ids: string[] };
+/** `preview`: Karten nur ansehen, ohne Bewertung, ohne Wiederholung, ohne Timer, nichts wird gespeichert (zählt nicht fürs Leaderboard). `day`: beim Lernplan-Tag mit diesem Datum starten (neue Karten aus dessen Bereich statt Tagesziel). */
+export type Session = { kind: "srs"; day?: string; title?: string } | { kind: "cram"; title: string; ids: string[]; preview?: boolean };
 
 type Props = {
   session: Session;
@@ -63,8 +63,13 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const [done, setDone] = useState(0);
   const [right, setRight] = useState(0);
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
-  const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids.filter((id) => !states[id]?.deleted)) : []));
+  const [cram, setCram] = useState<string[]>(() => {
+    if (session.kind !== "cram") return [];
+    const ids = session.ids.filter((id) => !states[id]?.deleted);
+    return session.preview ? ids : shuffle(ids);
+  });
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
+  const preview = session.kind === "cram" && !!session.preview;
   const focus = useMemo<Focus | undefined>(() => {
     const p = session.kind === "srs" && session.day ? planFor(session.day) : undefined;
     return p && p.newCards > 0 ? { from: p.from, to: p.to } : undefined;
@@ -75,7 +80,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [gradeError, setGradeError] = useState("");
   const [paused, setPaused] = useState(false); // Auto-Übernahme der KI-Bewertung angehalten
-  const suggest = verdict && autoRate ? ratingFor(verdict) : null;
+  const suggest = verdict && autoRate && !preview ? ratingFor(verdict) : null;
 
   // Lernkarten werden mit der Zeit fällig: Uhr regelmäßig weiterdrehen
   useEffect(() => {
@@ -147,7 +152,9 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     const t = Date.now();
     // Lernen: Schwer zählt als bestanden. Extra-Runde: nur Gut/Einfach gelten als gewusst.
     const ok = session.kind === "srs" ? r > 1 : r >= 3;
-    if (session.kind === "srs") {
+    if (preview) {
+      setCram((q) => q.slice(1)); // nur ansehen: nichts speichern, nichts wiederholen
+    } else if (session.kind === "srs") {
       record(card.id, answer(stateOf(states, card.id), r, t), ok, dayKey(t));
     } else {
       record(card.id, null, ok, dayKey(t));
@@ -159,7 +166,9 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
       });
     }
     setDone((d) => d + 1);
-    if (ok) {
+    if (preview) {
+      play("tick", { rate: 1.1 });
+    } else if (ok) {
       setRight((x) => x + 1);
       play("good", { volume: 0.5 });
       if (Math.random() < 0.18) setPraise({ text: PRAISE[Math.floor(Math.random() * PRAISE.length)], n: t });
@@ -238,7 +247,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const progress =
     session.kind === "cram" ? (cramTotal ? 1 - cram.length / cramTotal : 1) : c ? done / Math.max(1, done + c.newLeft + c.learn + c.review) : 0;
 
-  const showCorners = !!card && (!typed || flipped);
+  const showCorners = !!card && !preview && (!typed || flipped);
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-night">
@@ -317,7 +326,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
             </p>
             {done > 0 && (
               <p className="mt-4 font-display text-2xl font-extrabold">
-                {done} Karten · {Math.round((right / done) * 100)} % gewusst
+                {preview ? `${done} Karten angesehen` : `${done} Karten · ${Math.round((right / done) * 100)} % gewusst`}
               </p>
             )}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -387,7 +396,11 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               Antwort zeigen
             </Button>
           ) : verdict ? (
-            <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => suggest && rate(suggest)} />
+            <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => rate(suggest ?? 3)} preview={preview} />
+          ) : preview ? (
+            <Button size="lg" variant="green" className="w-full" onClick={() => rate(3)} silent>
+              Weiter
+            </Button>
           ) : (
             <p className="py-2 text-center text-xs font-bold text-white/50">
               <span className="hidden sm:inline">Karte in eine Ecke ziehen oder Ecke anklicken · Tasten 1–4 · Leertaste = Gut</span>
@@ -423,7 +436,7 @@ function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: st
 }
 
 /** KI-Urteil: Trefferquote als Balken, Feedback, Countdown bis zur automatischen Übernahme. */
-function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; suggest: Rating | null; paused: boolean; onPause: () => void; onCommit: () => void }) {
+function VerdictPanel({ v, suggest, paused, onPause, onCommit, preview }: { v: Verdict; suggest: Rating | null; paused: boolean; onPause: () => void; onCommit: () => void; preview: boolean }) {
   const ui = VERDICT_UI[v.ergebnis];
   const target = suggest ? CORNER[suggest] : null;
   return (
@@ -471,10 +484,16 @@ function VerdictPanel({ v, suggest, paused, onPause, onCommit }: { v: Verdict; s
         </div>
         </>
       ) : (
+        preview ? (
+          <Button size="sm" variant="green" className="mt-2 w-full" onClick={onCommit} silent>
+            Weiter
+          </Button>
+        ) : (
         <p className="mt-2 text-xs font-bold text-white/60">
           <span className="hidden sm:inline">Wähle jetzt selbst: Karte in eine Ecke ziehen oder Ecke anklicken · Tasten 1–4</span>
           <span className="sm:hidden">Wähle selbst: Zieh die Karte in eine Ecke oder tippe eine Ecke an.</span>
         </p>
+        )
       )}
     </motion.div>
   );

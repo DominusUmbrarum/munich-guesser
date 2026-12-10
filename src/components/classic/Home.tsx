@@ -129,10 +129,28 @@ export function Home({
 
   const behind = Math.max(0, plannedNewUntil(dayKey(now - 86_400_000)) - introducedBy(dayKey(now - 86_400_000)));
 
-  const startCram = (kind: CramKind | `deck:${string}`, title: string) => {
-    const ids = cramIds(kind, states);
-    if (ids.length) onStart({ kind: "cram", title, ids });
+  // Vorschau-Modus: Karten nur ansehen, ohne Bewertung (nichts wird gespeichert, zählt nicht fürs Leaderboard)
+  const [peek, setPeek] = useState(false);
+  const startIds = (title: string, ids: string[]) => {
+    const live = ids.filter((id) => !states[id]?.deleted);
+    if (live.length) onStart(peek ? { kind: "cram", title: `Vorschau · ${title}`, ids: live, preview: true } : { kind: "cram", title, ids: live });
   };
+  const startCram = (kind: CramKind | `deck:${string}`, title: string) => startIds(title, cramIds(kind, states));
+  const peekToggle = (
+    <button
+      onClick={() => setPeek(!peek)}
+      className={`mt-3 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${peek ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+    >
+      <span className="text-2xl">👀</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-display text-lg font-extrabold leading-tight">Vorschau-Modus</span>
+        <span className="block text-xs font-bold text-white/60">Karten nur ansehen: ohne Bewertung, ohne Timer, zählt nicht fürs Leaderboard.</span>
+      </span>
+      <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${peek ? "bg-wiesn" : "bg-white/20"}`}>
+        <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${peek ? "left-[22px]" : "left-0.5"}`} />
+      </span>
+    </button>
+  );
 
   const syncDot = { loading: "bg-white/40", synced: "bg-wiesn", pending: "bg-brezn", offline: "bg-hit" }[status];
   const syncText = { loading: "lädt…", synced: "gespeichert", pending: "speichert…", offline: "offline – wird später gespeichert" }[status];
@@ -141,8 +159,8 @@ export function Home({
   const planNo = (p: PlanDay) => PLAN.filter((x) => x.newCards > 0).findIndex((x) => x.day === p.day) + 1;
   const startPlanDay = (p: PlanDay) => {
     const title = `Tag ${planNo(p)} · ${p.title}`;
-    if (unseenIn(states, p).length > 0) onStart({ kind: "srs", day: p.day, title });
-    else onStart({ kind: "cram", title, ids: cardsOfDay(p.day).filter((x) => !states[x.id]?.deleted).map((x) => x.id) });
+    if (unseenIn(states, p).length > 0 && !peek) onStart({ kind: "srs", day: p.day, title });
+    else startIds(title, cardsOfDay(p.day).map((x) => x.id));
   };
 
   const visiblePlan = showAllPlan ? PLAN : PLAN.filter((p) => p.day >= today).slice(0, 4);
@@ -295,6 +313,7 @@ export function Home({
               {showAllPlan ? "weniger" : "ganzer Plan"}
             </button>
           </div>
+          {peekToggle}
           <ol className="mt-3 space-y-2">
             {visiblePlan.map((p) => {
               const isToday = p.day === today;
@@ -320,7 +339,7 @@ export function Home({
                     <div className="flex flex-wrap gap-2 px-3 pb-3">
                       {p.newCards > 0 && (
                         <Button variant={isToday ? "blue" : "white"} size="sm" onClick={() => startPlanDay(p)}>
-                          {unseen > 0 ? `Mit Tag ${planNo(p)} starten · ${unseen} neu` : `Tag ${planNo(p)} wiederholen`}
+                          {peek ? `Tag ${planNo(p)} ansehen` : unseen > 0 ? `Mit Tag ${planNo(p)} starten · ${unseen} neu` : `Tag ${planNo(p)} wiederholen`}
                         </Button>
                       )}
                       {p.cram && (
@@ -338,12 +357,13 @@ export function Home({
 
         <QuizSetup stats={quiz} onStart={onQuiz} />
 
-        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} classic />
+        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={startIds} classic />
 
         {/* Extra-Runden */}
         <section className="cl-glass p-5">
           <h2 className="font-display text-2xl font-extrabold">⚡ Extra-Runden</h2>
           <p className="text-sm font-bold text-white/60">Ändern deinen Plan nicht – einfach zusätzlich üben.</p>
+          {peekToggle}
           <div className="mt-3 flex flex-wrap gap-2">
             {(Object.keys(CRAM_TITLE) as CramKind[]).map((k) => {
               const n = cramIds(k, states).length;
