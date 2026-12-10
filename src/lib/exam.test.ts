@@ -38,3 +38,17 @@ test("Timer", () => {
   assert.equal(formatClock(59_001), "01:00");
   assert.equal(formatClock(0), "00:00");
 });
+
+import { parseExamSave, type ExamSave } from "./exam";
+
+test("gespeicherter Stand: gültig, Müll und abgelaufen", () => {
+  const qs = buildExam(QUESTIONS, 5);
+  const save: ExamSave = { v: 1, questions: qs, answers: [0, null, 1, null, null], i: 2, deadline: 5000 };
+  assert.deepEqual(parseExamSave(JSON.stringify(save), 1000), save);
+  assert.equal(parseExamSave(JSON.stringify(save), 5000), null);
+  assert.equal(parseExamSave("{kaputt", 0), null);
+  assert.equal(parseExamSave(null, 0), null);
+  assert.equal(parseExamSave(JSON.stringify({ ...save, answers: [0] }), 0), null);
+  assert.equal(parseExamSave(JSON.stringify({ ...save, answers: [99, null, null, null, null] }), 0), null);
+  assert.equal(parseExamSave(JSON.stringify({ ...save, i: 9 }), 0), null);
+});

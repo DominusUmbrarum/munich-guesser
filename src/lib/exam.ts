@@ -52,3 +52,29 @@ export function formatClock(ms: number): string {
   const s = Math.ceil(ms / 1000);
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** Gespeicherter Stand einer laufenden Probeklausur (localStorage). */
+export type ExamSave = { v: 1; questions: Question[]; answers: (number | null)[]; i: number; deadline: number };
+
+export const examKey = (uid: string) => `eship-exam:${uid}`;
+
+/** Liest einen gespeicherten Stand; liefert null bei Müll oder abgelaufener Zeit. */
+export function parseExamSave(raw: string | null, now: number): ExamSave | null {
+  if (!raw) return null;
+  try {
+    const s = JSON.parse(raw) as ExamSave;
+    if (s?.v !== 1 || !Array.isArray(s.questions) || !Array.isArray(s.answers)) return null;
+    if (!s.questions.length || s.answers.length !== s.questions.length) return null;
+    if (typeof s.deadline !== "number" || s.deadline <= now) return null;
+    if (!Number.isInteger(s.i) || s.i < 0 || s.i >= s.questions.length) return null;
+    for (let k = 0; k < s.questions.length; k++) {
+      const q = s.questions[k];
+      const a = s.answers[k];
+      if (!q || !Array.isArray(q.opts) || typeof q.q !== "string" || !Number.isInteger(q.ans) || q.ans < 0 || q.ans >= q.opts.length) return null;
+      if (a !== null && !(Number.isInteger(a) && a >= 0 && a < q.opts.length)) return null;
+    }
+    return s;
+  } catch {
+    return null;
+  }
+}

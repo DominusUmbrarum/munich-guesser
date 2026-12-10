@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EXAM_COUNT, EXAM_SECONDS, buildExam, formatClock, gradeExam, remainingMs } from "@/lib/exam";
+import { EXAM_COUNT, EXAM_SECONDS, buildExam, examKey, formatClock, gradeExam, parseExamSave, remainingMs, type ExamSave } from "@/lib/exam";
 import { KIND_LABEL, type Question } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
@@ -10,6 +10,7 @@ import { Button as ClassicButton, Ring as ClassicRing } from "./classic/ui";
 const LETTERS = ["a", "b", "c", "d"];
 
 type Props = {
+  uid: string;
   classic: boolean;
   recordQuiz: (qid: string, correct: boolean, day: string, now: number) => void;
   onClose: () => void;
@@ -49,15 +50,30 @@ const SKIN = {
   },
 } as const;
 
-export function Exam({ classic, recordQuiz, onClose }: Props) {
+function loadSave(uid: string): ExamSave | null {
+  try {
+    return parseExamSave(localStorage.getItem(examKey(uid)), Date.now());
+  } catch {
+    return null;
+  }
+}
+function clearSave(uid: string) {
+  try {
+    localStorage.removeItem(examKey(uid));
+  } catch {}
+}
+
+export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
   const s = classic ? SKIN.classic : SKIN.aura;
   const Button = classic ? ClassicButton : AuraButton;
   const Ring = classic ? ClassicRing : AuraRing;
 
-  const [questions, setQuestions] = useState<Question[]>(() => buildExam());
-  const [answers, setAnswers] = useState<(number | null)[]>(() => Array(EXAM_COUNT).fill(null));
-  const [i, setI] = useState(0);
-  const [deadline, setDeadline] = useState(() => Date.now() + EXAM_SECONDS * 1000);
+  // Laufenden Stand wiederherstellen, sonst neue Klausur ziehen
+  const [saved] = useState(() => loadSave(uid));
+  const [questions, setQuestions] = useState<Question[]>(() => saved?.questions ?? buildExam());
+  const [answers, setAnswers] = useState<(number | null)[]>(() => saved?.answers ?? Array(EXAM_COUNT).fill(null));
+  const [i, setI] = useState(() => saved?.i ?? 0);
+  const [deadline, setDeadline] = useState(() => saved?.deadline ?? Date.now() + EXAM_SECONDS * 1000);
   const [now, setNow] = useState(() => Date.now());
   const [done, setDone] = useState(false);
   const [confirm, setConfirm] = useState<null | "submit" | "quit">(null);
@@ -68,8 +84,18 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
   const answered = answers.filter((a) => a !== null).length;
   const grade = useMemo(() => gradeExam(questions, answers), [questions, answers]);
 
+  // Stand laufend sichern, damit ein Reload die Klausur nicht verliert
+  useEffect(() => {
+    if (done) return;
+    const s: ExamSave = { v: 1, questions, answers, i, deadline };
+    try {
+      localStorage.setItem(examKey(uid), JSON.stringify(s));
+    } catch {}
+  }, [uid, done, questions, answers, i, deadline]);
+
   const submit = useCallback(() => {
     if (done) return;
+    clearSave(uid);
     const t = Date.now();
     questions.forEach((qq, k) => {
       const a = answers[k];
@@ -78,7 +104,7 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
     setConfirm(null);
     setDone(true);
     play(gradeExam(questions, answers).passed ? "win" : "lose");
-  }, [done, questions, answers, recordQuiz]);
+  }, [done, uid, questions, answers, recordQuiz]);
 
   // Timer über Deadline: bleibt genau, auch wenn der Tab gedrosselt wird
   useEffect(() => {
@@ -92,6 +118,11 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
   useEffect(() => {
     if (!done && left > 0 && left <= 10_000) play("tick");
   }, [left, done]);
+
+  const close = useCallback(() => {
+    clearSave(uid);
+    onClose();
+  }, [uid, onClose]);
 
   const pick = useCallback(
     (idx: number) => {
@@ -107,7 +138,7 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return setConfirm((c) => (done ? (onClose(), null) : c ? null : "quit"));
+      if (e.key === "Escape") return setConfirm((c) => (done ? (close(), null) : c ? null : "quit"));
       if (done || confirm) return;
       const k = e.key.toLowerCase();
       const idx = LETTERS.indexOf(k) >= 0 ? LETTERS.indexOf(k) : ["1", "2", "3", "4"].indexOf(k);
@@ -117,7 +148,7 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [done, confirm, pick, go, i, onClose]);
+  }, [done, confirm, pick, go, i, close]);
 
   const restart = (qs: Question[]) => {
     setQuestions(qs);
@@ -138,7 +169,7 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
   return (
     <div className={`fixed inset-0 z-50 flex flex-col ${s.root}`}>
       <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl">
-        <Button variant="ghost" size="sm" silent onClick={() => (done ? onClose() : setConfirm("quit"))}>
+        <Button variant="ghost" size="sm" silent onClick={() => (done ? close() : setConfirm("quit"))}>
           {done ? "Schließen" : "Abbrechen"}
         </Button>
         <div className="flex-1 text-center text-sm">
@@ -205,7 +236,7 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
                 <Button variant="white" onClick={() => restart(buildExam())}>
                   Neue Klausur
                 </Button>
-                <Button onClick={onClose}>Zur Übersicht</Button>
+                <Button onClick={close}>Zur Übersicht</Button>
               </div>
             </div>
             <ol className="mt-4 grid gap-3">
@@ -271,7 +302,7 @@ export function Exam({ classic, recordQuiz, onClose }: Props) {
                   Abgeben
                 </Button>
               ) : (
-                <Button variant="danger" onClick={onClose}>
+                <Button variant="danger" onClick={close}>
                   Abbrechen
                 </Button>
               )}
