@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KIND_LABEL, buildQuiz, type QStat, type Question, type QuizConfig } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
-import { Button, Ring } from "./ui";
+import { Button, DotNumber, Icon, Ring } from "./ui";
 
 const LETTERS = ["a", "b", "c", "d"];
 const COMBO = [3, 5, 10, 15, 20];
@@ -39,10 +39,10 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
       if (ok) {
         const nc = combo + 1;
         setCombo(nc);
-        confetti({ particleCount: 60, spread: 60, origin: { y: 0.8 } });
+        confetti({ particleCount: 40, spread: 55, scalar: 0.7, origin: { y: 0.8 }, colors: ["#F3F0EA", "#9CC6AA", "#E9E64A", "#F0357F"] });
         if (COMBO.includes(nc)) {
           play("perfect");
-          setPraise({ text: `🔥 ${nc} richtig in Folge!`, n: Date.now() });
+          setPraise({ text: `${nc} richtig in Folge`, n: Date.now() });
         } else play("good");
       } else {
         setCombo(0);
@@ -113,28 +113,28 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-night">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(30,107,255,0.35),transparent_60%)]" />
+    <div className="fixed inset-0 z-50 flex flex-col bg-void">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(59,91,255,0.28),transparent_60%)]" />
 
-      <div className="relative mx-auto flex w-full max-w-3xl items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className="relative mx-auto flex w-full max-w-3xl items-center gap-4 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
         <button
           onClick={onClose}
           aria-label="Schließen"
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10 text-xl font-bold transition hover:bg-white/20 active:scale-90"
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/[0.08] text-ink transition hover:bg-white/[0.15] active:scale-90"
         >
-          ✕
+          <Icon name="close" size={18} />
         </button>
-        <div className="h-3 flex-1 overflow-hidden rounded-full bg-white/10">
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/10">
           <motion.div
-            className="h-full rounded-full bg-brezn"
+            className="h-full rounded-full bg-ink"
             animate={{ width: `${list.length ? Math.round((Math.min(i + (picked !== null ? 1 : 0), list.length) / list.length) * 100) : 0}%` }}
             transition={{ type: "spring", damping: 20 }}
           />
         </div>
-        <div className="shrink-0 font-display text-lg font-extrabold tabular-nums">
-          <span className="text-wiesn">{correct}</span>
-          <span className="text-white/40"> / </span>
-          <span className="text-isar-light">{list.length}</span>
+        <div className="shrink-0 text-sm tabular-nums">
+          <span className="text-sage">{correct}</span>
+          <span className="text-ink/40"> von </span>
+          <span>{list.length}</span>
         </div>
       </div>
 
@@ -143,10 +143,10 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
           {praise && (
             <motion.div
               key={praise.n}
-              initial={{ y: 10, opacity: 0, scale: 0.8 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: -40, opacity: 0 }}
-              className="pointer-events-none fixed inset-x-0 top-16 z-10 text-center font-display text-2xl font-extrabold text-brezn drop-shadow"
+              initial={{ y: 10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: -30, opacity: 0 }}
+              className="pointer-events-none fixed inset-x-0 top-20 z-10 text-center text-2xl font-light tracking-tight text-marker drop-shadow"
             >
               {praise.text}
             </motion.div>
@@ -169,21 +169,21 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             className="flex flex-1 flex-col"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`chip ${q.kind === "exam" ? "bg-hit text-white" : "bg-isar text-white"}`}>{KIND_LABEL[q.kind]}</span>
-              <span className="chip bg-white/10 text-white/80">{q.topic === "g" ? (q.sub ? `Gast: ${q.sub}` : "Gastvorträge") : `Woche ${q.topic.slice(1)}`}</span>
-              <span className="ml-auto text-sm font-bold text-white/50">
+              <span className={`rounded-full px-3 py-1 text-sm font-medium ${q.kind === "exam" ? "bg-marker text-void" : "bg-white/10 text-ink/85"}`}>{KIND_LABEL[q.kind]}</span>
+              <span className="chip">{q.topic === "g" ? (q.sub ? `Gast: ${q.sub}` : "Gastvorträge") : `Woche ${q.topic.slice(1)}`}</span>
+              <span className="ml-auto text-sm tabular-nums text-ink/50">
                 {i + 1}/{list.length}
               </span>
             </div>
 
-            <div className="card mt-3 p-5 sm:p-7">
-              <h2 className="answer font-display text-xl font-extrabold leading-snug sm:text-2xl" dangerouslySetInnerHTML={{ __html: q.q }} />
+            <div className="tile aura-cobalt mt-3 p-6 sm:p-8">
+              <h2 className="answer text-2xl font-light leading-snug tracking-tight sm:text-3xl" dangerouslySetInnerHTML={{ __html: q.q }} />
               {/figure|graph|chart|diagram/i.test(q.q) && (
-                <p className="mt-2 rounded-xl bg-brezn/30 px-3 py-1.5 text-sm font-bold">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
+                <p className="mt-4 rounded-2xl bg-black/35 px-4 py-2 text-sm text-marker backdrop-blur">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
               )}
             </div>
 
-            <div className="mt-3 grid gap-2.5">
+            <div className="mt-3 grid gap-2">
               {q.opts.map((o, idx) => {
                 const isAns = idx === q.ans;
                 const state = picked === null ? "idle" : isAns ? "right" : idx === picked ? "wrong" : "dim";
@@ -194,67 +194,72 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                     onClick={() => choose(idx)}
                     whileTap={picked === null ? { scale: 0.97 } : undefined}
                     animate={state === "wrong" ? { x: [0, -8, 8, -5, 5, 0] } : state === "right" ? { scale: [1, 1.03, 1] } : {}}
-                    className={`flex items-start gap-3 rounded-2xl border-2 p-3.5 text-left text-base font-bold leading-snug transition-colors sm:text-lg ${
+                    className={`flex items-center gap-3.5 rounded-[1.75rem] p-3 pr-5 text-left text-base leading-snug transition-colors sm:text-lg ${
                       state === "idle"
-                        ? "border-white/15 bg-white/10 hover:bg-white/20 active:bg-white/25"
+                        ? "bg-white/[0.07] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.1)] hover:bg-white/[0.13]"
                         : state === "right"
-                          ? "border-wiesn bg-wiesn/25"
+                          ? "bg-sage/25 shadow-[inset_0_0_0_1.5px_#9CC6AA,0_0_32px_rgba(156,198,170,0.25)]"
                           : state === "wrong"
-                            ? "border-hit bg-hit/25"
-                            : "border-white/5 bg-white/5 opacity-50"
+                            ? "bg-rose/25 shadow-[inset_0_0_0_1.5px_#F0357F,0_0_32px_rgba(240,53,127,0.25)]"
+                            : "bg-white/[0.03] opacity-45"
                     }`}
                   >
                     <span
-                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full font-display text-lg font-extrabold ${
-                        state === "right" ? "bg-wiesn text-night" : state === "wrong" ? "bg-hit text-white" : "bg-white/15"
+                      className={`grid h-10 w-10 shrink-0 place-items-center rounded-full text-base font-medium ${
+                        state === "right" ? "bg-sage text-void" : state === "wrong" ? "bg-rose text-void" : "text-ink/70 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)]"
                       }`}
                     >
-                      {state === "right" ? "✓" : state === "wrong" ? "✕" : LETTERS[idx]}
+                      {state === "right" ? <Icon name="check" size={18} /> : state === "wrong" ? <Icon name="close" size={16} /> : LETTERS[idx]}
                     </span>
-                    <span className="pt-0.5">{o}</span>
+                    <span className="py-1">{o}</span>
                   </motion.button>
                 );
               })}
             </div>
 
             {picked !== null && (
-              <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 rounded-2xl bg-white p-4 text-night">
-                <div className="font-display text-lg font-extrabold">{picked === q.ans ? "Richtig! 🎯" : `Falsch. Richtig ist ${LETTERS[q.ans]})`}</div>
-                {q.why && <div className="answer mt-1 font-semibold" dangerouslySetInnerHTML={{ __html: q.why }} />}
-                {q.src && <div className="mt-2 text-xs font-bold text-night/50">Quelle: {q.src}</div>}
+              <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass mt-3 p-5">
+                <div className="flex items-center gap-2.5 text-lg font-light tracking-tight">
+                  <span className={`h-2.5 w-2.5 rounded-full ${picked === q.ans ? "bg-sage shadow-[0_0_10px_#9CC6AA]" : "bg-rose shadow-[0_0_10px_#F0357F]"}`} />
+                  {picked === q.ans ? "Richtig" : `Falsch. Richtig ist ${LETTERS[q.ans]})`}
+                </div>
+                {q.why && <div className="answer mt-2 text-ink/85" dangerouslySetInnerHTML={{ __html: q.why }} />}
+                {q.src && <div className="mt-3 text-xs text-ink/50">Quelle: {q.src}</div>}
               </motion.div>
             )}
             <div className="h-3 shrink-0" />
           </motion.div>
         ) : (
-          <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="my-auto text-center">
+          <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="my-auto text-center">
             {results.length === 0 ? (
               <>
-                <div className="text-7xl">🤷</div>
-                <h2 className="mt-3 font-display text-3xl font-extrabold">Keine Fragen dazu</h2>
-                <p className="mx-auto mt-2 max-w-sm font-bold text-isar-light">Für diese Auswahl gibt es keine (offenen) Fragen. Ändere Thema, Art oder Fokus.</p>
+                <div className="flex justify-center">
+                  <DotNumber text="0" pitch={12} />
+                </div>
+                <h2 className="mt-8 text-3xl font-light tracking-tight">Keine Fragen dazu</h2>
+                <p className="mx-auto mt-3 max-w-sm text-ink/70">Für diese Auswahl gibt es keine (offenen) Fragen. Ändere Thema, Art oder Fokus.</p>
               </>
             ) : (
               <>
                 <div className="flex justify-center">
-                  <Ring value={pct / 100} size={150} stroke={14}>
-                    <div>
-                      <div className="font-display text-5xl font-extrabold leading-none">{pct}%</div>
-                      <div className="text-sm font-bold text-white/60">
+                  <Ring value={pct / 100} size={190}>
+                    <div className="flex flex-col items-center gap-2">
+                      <DotNumber text={`${pct}%`} pitch={pct === 100 ? 5 : 6} />
+                      <div className="text-sm text-ink/60">
                         {correct} von {results.length}
                       </div>
                     </div>
                   </Ring>
                 </div>
-                <h2 className="mt-3 font-display text-4xl font-extrabold">{pct >= 90 ? "Überragend! 🏆" : pct >= 70 ? "Stark! 💪" : pct >= 50 ? "Solide, weiter so 👍" : "Dranbleiben, das sitzt bald 🌱"}</h2>
+                <h2 className="mt-8 text-4xl font-light tracking-tight">{pct >= 90 ? "Überragend" : pct >= 70 ? "Stark" : pct >= 50 ? "Solide, weiter so" : "Dranbleiben, das sitzt bald"}</h2>
                 {config.kind === "both" && (
-                  <p className="mt-2 text-sm font-bold text-isar-light">
+                  <p className="mt-3 text-sm text-ink/65">
                     Echte Klausur: {byKind.exam[0]}/{byKind.exam[1]} · Übung: {byKind.practice[0]}/{byKind.practice[1]}
                   </p>
                 )}
               </>
             )}
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
               {wrong.length > 0 && (
                 <Button variant="danger" onClick={() => again(wrong.map((w) => w.q))}>
                   {wrong.length} falsche nochmal
@@ -265,7 +270,9 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                   Neue Runde
                 </Button>
               )}
-              <Button onClick={onClose}>Zur Übersicht</Button>
+              <Button onClick={onClose} trailing>
+                Zur Übersicht
+              </Button>
             </div>
           </motion.div>
         )}
@@ -274,11 +281,11 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
       {q && (
         <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
           {picked !== null ? (
-            <Button size="lg" variant={picked === q.ans ? "green" : "primary"} className="w-full" onClick={next} silent>
-              {i + 1 >= list.length ? "Ergebnis ansehen" : "Weiter"} →
+            <Button size="lg" variant={picked === q.ans ? "green" : "primary"} className="w-full justify-between" trailing onClick={next} silent>
+              {i + 1 >= list.length ? "Ergebnis ansehen" : "Weiter"}
             </Button>
           ) : (
-            <p className="py-3 text-center text-xs font-bold text-white/40">
+            <p className="py-3 text-center text-xs text-ink/45">
               <span className="hidden sm:inline">Tasten a–d oder 1–4 · danach Enter für weiter</span>
               <span className="sm:hidden">Antwort antippen · danach wischen oder „Weiter“</span>
             </p>

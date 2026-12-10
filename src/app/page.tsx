@@ -2,7 +2,7 @@
 import type { Session as AuthSession } from "@supabase/supabase-js";
 import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
-import { CityBackdrop } from "@/components/CityBackdrop";
+import { Atmosphere } from "@/components/Atmosphere";
 import { App } from "@/components/App";
 import { Login } from "@/components/Login";
 import { supabase } from "@/lib/supabase";
@@ -24,10 +24,14 @@ export default function Page() {
   if (loading) {
     return (
       <div className="grid min-h-dvh place-items-center">
-        <CityBackdrop />
-        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }} className="text-5xl">
-          🚀
-        </motion.div>
+        <Atmosphere />
+        <motion.div
+          aria-label="lädt"
+          role="status"
+          animate={{ scale: [1, 1.5, 1], opacity: [0.5, 1, 0.5] }}
+          transition={{ repeat: Infinity, duration: 1.8, ease: "easeInOut" }}
+          className="h-3 w-3 rounded-full bg-ink shadow-[0_0_30px_rgba(243,240,234,0.8)]"
+        />
       </div>
     );
   }

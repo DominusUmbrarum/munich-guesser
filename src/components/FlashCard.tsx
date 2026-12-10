@@ -3,13 +3,17 @@ import { animate, motion, useDragControls, useMotionValue, useTransform } from "
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DECK_BY_ID, deckLabel, type Card } from "@/lib/plan";
 import type { Rating } from "@/lib/srs";
+import { Icon } from "./ui";
+
+/** Jede Woche hat ihr eigenes Licht. */
+const WEEK_GLOW = ["#F0357F", "#9CC6AA", "#FF6B2C", "#3B5BFF", "#D3A9DE", "#F0357F", "#9CC6AA", "#FF6B2C"];
 
 /** Jede Ecke ist eine Bewertung: links = nicht gewusst, rechts = gewusst; oben = Extrem, unten = knapp. */
 export const CORNER: Record<Rating, { name: string; vec: [number, number]; color: string; arrow: string }> = {
-  1: { name: "Nochmal", vec: [-1, -1], color: "#FF4D6D", arrow: "↖" },
-  2: { name: "Schwer", vec: [-1, 1], color: "#FFA24D", arrow: "↙" },
-  3: { name: "Gut", vec: [1, 1], color: "#2ED8A3", arrow: "↘" },
-  4: { name: "Einfach", vec: [1, -1], color: "#1E6BFF", arrow: "↗" },
+  1: { name: "Nochmal", vec: [-1, -1], color: "#F0357F", arrow: "↖" },
+  2: { name: "Schwer", vec: [-1, 1], color: "#FF6B2C", arrow: "↙" },
+  3: { name: "Gut", vec: [1, 1], color: "#9CC6AA", arrow: "↘" },
+  4: { name: "Einfach", vec: [1, -1], color: "#3B5BFF", arrow: "↗" },
 };
 
 const THRESHOLD = 90;
@@ -95,6 +99,9 @@ export function FlashCard({
   }, [suggest, fling, x, y]);
 
   const ring = active ? CORNER[active].color : "transparent";
+  const glow = WEEK_GLOW[(deck.week - 1 + WEEK_GLOW.length) % WEEK_GLOW.length];
+  const frontAura = `radial-gradient(60% 55% at 88% 100%, ${glow}cc 0%, ${glow}55 45%, transparent 80%), radial-gradient(45% 40% at 5% 0%, rgba(255,255,255,0.08), transparent 70%)`;
+  const backAura = `radial-gradient(50% 40% at 100% 0%, ${glow}55 0%, transparent 75%)`;
 
   return (
     <motion.div
@@ -141,45 +148,55 @@ export function FlashCard({
       onTap={() => {
         if (!flipped && !disableFlip) onFlip();
       }}
-      initial={{ scale: 0.85, opacity: 0 }}
+      initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 380, damping: 26 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
     >
       <div
-        className="flip h-full w-full rounded-3xl transition-shadow duration-150"
-        style={{ boxShadow: active ? `0 0 0 5px ${ring}, 0 0 38px ${ring}` : undefined }}
+        className="flip h-full w-full rounded-squircle transition-shadow duration-300"
+        style={{ boxShadow: active ? `0 0 0 2px ${ring}, 0 0 60px ${ring}88` : undefined }}
       >
         <div className={`flip-inner ${flipped ? "is-flipped" : ""}`}>
           {/* Vorderseite */}
-          <div className="flip-face card flex flex-col p-6 sm:p-10">
+          <div className="flip-face tile flex flex-col p-6 sm:p-10 [&::before]:!filter-none" style={{ ["--aura" as string]: frontAura }}>
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`chip ${deck.guest ? "bg-hit/15 text-hit" : "bg-isar-pale text-isar"}`}>{deckLabel(deck)}</span>
+              <span className="rounded-full bg-black/35 px-3 py-1 text-sm text-ink/85 backdrop-blur">{deckLabel(deck)}</span>
+              {deck.guest && <span className="rounded-full bg-marker px-3 py-1 text-sm font-medium text-void">Gast</span>}
             </div>
-            <div className="mt-2 text-xs font-extrabold uppercase tracking-wider text-night/40">{card.topic}</div>
-            <div className="flex flex-1 items-center justify-center py-6">
-              <h2 className="text-center font-display text-2xl font-extrabold leading-tight sm:text-4xl" dangerouslySetInnerHTML={{ __html: card.front }} />
+            <div className="mt-3 pl-1 text-sm text-ink/55">{card.topic}</div>
+            <div className="flex flex-1 items-center py-6">
+              <h2 className="text-3xl font-light leading-[1.15] tracking-tight sm:text-5xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
-            <div className="text-center text-sm font-bold text-night/40">{disableFlip ? "Tippe unten deine Antwort ein" : "Tippen zum Umdrehen · Leertaste"}</div>
+            <div className="flex items-center justify-between gap-4 text-sm text-ink/70">
+              <span>{disableFlip ? "Tippe unten deine Antwort ein" : "Tippen zum Umdrehen, oder Leertaste"}</span>
+              {!disableFlip && (
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-void">
+                  <Icon name="plus" size={18} />
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Rückseite */}
-          <div className="flip-face flip-back card flex flex-col overflow-hidden">
-            <div className="border-b-2 border-isar-pale px-6 pb-3 pt-5 sm:px-10">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-night/40">{card.topic}</div>
-              <div className="font-display text-lg font-extrabold leading-snug text-night/70 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
+          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none" style={{ ["--aura" as string]: backAura, backgroundColor: "#121214" }}>
+            <div className="border-b border-white/10 px-6 pb-4 pt-6 sm:px-10">
+              <div className="text-sm text-ink/50">{card.topic}</div>
+              <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
             <div
               ref={scroller}
               data-scroll
               style={{ touchAction: scrollable ? "pan-y" : "none" }}
-              className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-4 text-base font-semibold sm:px-10 sm:text-lg"
+              className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-5 text-base sm:px-10 sm:text-lg"
             >
               <div dangerouslySetInnerHTML={{ __html: card.back }} />
               {card.exam && (
-                <div className="mt-4 rounded-2xl bg-brezn/25 p-3 text-sm font-bold text-night sm:text-base">
-                  <span className="mr-1">🎯</span>
-                  <span className="font-extrabold">Klausur-Tipp: </span>
-                  <span dangerouslySetInnerHTML={{ __html: card.exam }} />
+                <div className="mt-5 flex gap-3 rounded-3xl bg-white/[0.07] p-4 text-sm sm:text-base">
+                  <span className="mt-[0.5em] h-2 w-2 shrink-0 rounded-full bg-marker shadow-[0_0_10px_rgba(233,230,74,0.8)]" />
+                  <span>
+                    <span className="font-medium">Klausur-Tipp: </span>
+                    <span className="text-ink/85" dangerouslySetInnerHTML={{ __html: card.exam }} />
+                  </span>
                 </div>
               )}
             </div>
@@ -190,9 +207,10 @@ export function FlashCard({
       {/* Stempel der Ecke, in die gerade gezogen wird */}
       {flipped && hover && (
         <div
-          className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-2xl border-4 bg-white/95 px-5 py-1 font-display text-3xl font-extrabold"
-          style={{ borderColor: CORNER[hover].color, color: CORNER[hover].color }}
+          className="pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-3 rounded-full bg-void/80 py-2 pl-3 pr-6 text-2xl font-light tracking-tight backdrop-blur-md"
+          style={{ boxShadow: `inset 0 0 0 1.5px ${CORNER[hover].color}, 0 0 40px ${CORNER[hover].color}66` }}
         >
+          <span className="h-3 w-3 rounded-full" style={{ background: CORNER[hover].color }} />
           {CORNER[hover].name}
         </div>
       )}
