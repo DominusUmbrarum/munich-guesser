@@ -34,7 +34,7 @@ export function DotPlot({
   onRow?: (r: DotRow) => void;
 }) {
   const legend = kind === "cards" ? LEGEND_CARDS : LEGEND_QUESTIONS;
-  const examLegend = kind === "cards" ? "Klausurhinweis auf der Karte" : "echte Klausurfrage";
+  const examLegend = kind === "cards" ? "so ähnlich schon in Klausuren gefragt" : "echte Klausurfrage (gelb umrandet)";
   let lastGroup: string | undefined;
   // Balkenlänge: längste Zeile = volle Breite, Klausur- und Übungsfragen hintereinander
   const scale = Math.max(1, ...rows.map((r) => (r.weight?.exam ?? 0) + (r.weight?.practice ?? 0)));
@@ -77,7 +77,7 @@ export function DotPlot({
                 </button>
                 <div className="flex flex-wrap gap-1 pt-1" role="img" aria-label={`${r.label}: ${r.done} von ${r.dots.length}`}>
                   {r.dots.map((d) => (
-                    <span key={d.key} title={d.label} className={`h-2.5 w-2.5 rounded-full ${skin.dot[d.status]} ${d.exam ? `${skin.examRing} m-[1.5px]` : ""}`} />
+                    <span key={d.key} title={d.label} className={`h-2.5 w-2.5 rounded-full ${skin.dot[d.status]} ${d.exam ? `${skin.examRing} m-[2px]` : ""}`} />
                   ))}
                 </div>
                 {w ? (

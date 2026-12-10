@@ -6,12 +6,14 @@ import type { CardState } from "@/lib/srs";
 import type { Daily } from "@/lib/store";
 import { DaysChart } from "./charts/DaysChart";
 import { DotPlot } from "./charts/DotPlot";
+import { ScatterPlot } from "./charts/ScatterPlot";
 import { AURA, CLASSIC, type Skin } from "./charts/skin";
 import { Tabs } from "./charts/Tabs";
 
-type ViewId = "days" | "sets" | "topics" | "questions";
+type ViewId = "days" | "sets" | "topics" | "questions" | "graph";
+type GraphBy = "topics" | "sets" | "questions";
 type Data = { states: Record<string, CardState>; quiz: Record<string, QStat>; daily: Record<string, Daily>; today: string };
-type Ctx = Data & { skin: Skin; onCram?: (title: string, ids: string[]) => void; order: "relevance" | "gap" };
+type Ctx = Data & { skin: Skin; onCram?: (title: string, ids: string[]) => void; order: "relevance" | "gap"; graphBy: GraphBy };
 
 /**
  * Diagramme sind Module: jedes ist eine Ansicht mit Titel, Zusammenfassung und Zeichnung, alle bekommen dieselben Daten
@@ -86,6 +88,43 @@ const VIEWS: { id: ViewId; label: string; intro: (c: Ctx) => string; render: (c:
       />
     ),
   },
+  {
+    id: "graph",
+    label: "Graph",
+    intro: ({ graphBy }) =>
+      graphBy === "questions"
+        ? "Jeder Punkt ist eine Prüfungsfrage: je höher, desto öfter hast du sie richtig beantwortet. Unten liegen die, die du noch nie gemacht hast."
+        : "Jeder Punkt ist eine Karte: je höher, desto sicherer sitzt sie. Unten liegen die, die du noch nie geübt hast. Gelb umrandet sind Karten, deren Inhalt so ähnlich schon in Klausuren gefragt wurde.",
+    render: ({ states, quiz, skin, onCram, graphBy }) => {
+      const cram = onCram && ((r: DotRow) => onCram(r.sub ?? r.label, r.ids));
+      if (graphBy === "questions")
+        return (
+          <ScatterPlot
+            columns={questionRows(quiz)}
+            skin={skin}
+            kind="questions"
+            yLabel="Trefferquote"
+            note="Höhe: Anteil deiner richtigen Antworten auf diese Frage. Farbe: letzte Antwort. Balken oben: Fragen der bisherigen Klausuren zu den Themen dieser Woche."
+            groupNotes={{ Gastvorträge: `${GUEST_EXAM_WEIGHT} Klausurfragen zu Gästen insgesamt` }}
+          />
+        );
+      return (
+        <ScatterPlot
+          columns={graphBy === "sets" ? setRows(states) : topicRows(states, "relevance")}
+          skin={skin}
+          kind="cards"
+          yLabel="Sicherheit"
+          note={
+            graphBy === "sets"
+              ? "Balken oben: Fragen der bisherigen Klausuren zu den Themen dieser Woche. Spaltenname antippen startet eine Extra-Runde."
+              : "Balken oben: Fragen aus echten Klausuren und Übungssets zu diesem Thema, links die wichtigsten. Themenname antippen startet eine Extra-Runde."
+          }
+          groupNotes={graphBy === "sets" ? { Gastvorträge: `${GUEST_EXAM_WEIGHT} Klausurfragen zu Gästen insgesamt, nicht auf einzelne Vorträge aufteilbar` } : undefined}
+          onColumn={cram}
+        />
+      );
+    },
+  },
 ];
 
 /** Diagramm-Bereich im Fortschritts-Widget mit Umschalter und der „Nicht vergessen“-Liste. */
@@ -93,14 +132,29 @@ export function ProgressCharts({ states, quiz, daily, today, classic = false, on
   const skin = classic ? CLASSIC : AURA;
   const [view, setView] = useState<ViewId>("days");
   const [order, setOrder] = useState<"relevance" | "gap">("relevance");
+  const [graphBy, setGraphBy] = useState<GraphBy>("topics");
   const open = gaps(states);
-  const ctx: Ctx = { states, quiz, daily, today, skin, onCram, order };
+  const ctx: Ctx = { states, quiz, daily, today, skin, onCram, order, graphBy };
   const v = VIEWS.find((x) => x.id === view)!;
 
   return (
     <div className="mt-6 border-t border-fg/10 pt-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={view} onChange={setView} options={VIEWS.map((x) => ({ v: x.id, label: x.label }))} skin={skin} label="Diagramm wählen" className="w-full sm:w-80" />
+        <Tabs value={view} onChange={setView} options={VIEWS.map((x) => ({ v: x.id, label: x.label }))} skin={skin} label="Diagramm wählen" className="w-full sm:w-[26rem]" />
+        {view === "graph" && (
+          <Tabs
+            value={graphBy}
+            onChange={setGraphBy}
+            options={[
+              { v: "topics", label: "Themen" },
+              { v: "sets", label: "Sets" },
+              { v: "questions", label: "Fragen" },
+            ]}
+            skin={skin}
+            label="Daten im Graph"
+            className="w-full sm:w-72"
+          />
+        )}
         {view === "topics" && (
           <Tabs
             value={order}

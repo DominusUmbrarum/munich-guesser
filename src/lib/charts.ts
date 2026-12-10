@@ -8,7 +8,15 @@ import { TOPICS, topicOfCard, weekWeight, type Priority } from "./topics";
 
 /* ---------- Punkt-Diagramm: jede Karte / jede Prüfungsfrage ist ein Punkt ---------- */
 export type DotStatus = "solid" | "learning" | "fresh" | "right" | "wrong" | "open";
-export type Dot = { key: string; status: DotStatus; /** Klausur-relevant (Karte mit Klausurhinweis, echte Klausurfrage) */ exam: boolean; label: string };
+export type Dot = {
+  key: string;
+  status: DotStatus;
+  /** Klausur-relevant (Karte mit Klausurhinweis, echte Klausurfrage) */
+  exam: boolean;
+  label: string;
+  /** Höhe im Streudiagramm, 0 bis 1. null = noch nicht geübt (liegt im unteren Streifen). */
+  y: number | null;
+};
 export type Weight = { exam: number; practice: number; priority?: Priority };
 export type DotRow = {
   key: string;
@@ -39,10 +47,23 @@ export function plain(html: string, max = 110): string {
 
 const alive = (s: CardState | undefined) => !s?.deleted;
 const cardStatus = (s: CardState | undefined): DotStatus => (!s || s.phase === "new" ? "fresh" : s.phase === "review" ? "solid" : "learning");
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
+/**
+ * Wie sicher eine Karte sitzt, 0 bis 1 (null = noch nicht geübt). Im Lernen liegt sie unten, wiederholte Karten steigen mit
+ * Leichtigkeit (ease) und Zahl der Wiederholungen und sinken mit jedem Vergessen. Eine Faustregel, kein exakter Messwert.
+ */
+export function cardScore(s: CardState | undefined): number | null {
+  if (!s || s.phase === "new") return null;
+  if (s.phase === "learn") return 0.12;
+  if (s.phase === "relearn") return 0.08;
+  const growth = 0.5 * clamp01((s.ease - 1.3) / 1.5) + 0.5 * clamp01(s.reps / 6);
+  return Math.max(0.2, clamp01(0.4 + 0.6 * growth - 0.1 * Math.min(s.lapses, 3)));
+}
 
 function cardRow(key: string, label: string, cards: typeof CARDS, states: Record<string, CardState>, extra: Partial<DotRow> = {}): DotRow {
   const live = cards.filter((c) => alive(states[c.id]));
-  const dots = live.map<Dot>((c) => ({ key: c.id, status: cardStatus(states[c.id]), exam: !!c.exam, label: plain(c.front) }));
+  const dots = live.map<Dot>((c) => ({ key: c.id, status: cardStatus(states[c.id]), exam: !!c.exam, label: plain(c.front), y: cardScore(states[c.id]) }));
   return {
     key,
     label,
@@ -91,7 +112,7 @@ export function questionRows(quiz: Record<string, QStat>): DotRow[] {
   return defs.map((def) => {
     const dots = QUESTIONS.filter((q) => setOf(q) === def.key).map<Dot>((q) => {
       const s = quiz[q.id];
-      return { key: q.id, status: !s ? "open" : s.last ? "right" : "wrong", exam: q.kind === "exam", label: plain(q.q) };
+      return { key: q.id, status: !s ? "open" : s.last ? "right" : "wrong", exam: q.kind === "exam", label: plain(q.q), y: s ? s.ok / Math.max(1, s.ok + s.bad) : null };
     });
     return { ...def, dots, done: dots.filter((d) => d.status === "right").length, started: dots.filter((d) => d.status !== "open").length, ids: [] };
   });

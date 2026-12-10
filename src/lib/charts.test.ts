@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { dayBars, gaps, plain, questionRows, setRows, topicRows } from "./charts";
+import { cardScore, dayBars, gaps, plain, questionRows, setRows, topicRows } from "./charts";
 import { CARDS, PLAN } from "./plan";
 import { QUESTIONS } from "./questions";
 import { newState, type CardState } from "./srs";
@@ -58,4 +58,23 @@ test("Tage: ein Balken je Plantag, Neu-Zähler", () => {
 test("plain: HTML und Entities", () => {
   assert.equal(plain("<b>What&#x27;s</b> up &amp; down"), "What's up & down");
   assert.equal(plain("x".repeat(200), 10).length, 10);
+});
+
+test("cardScore: neu = ungeübt, Lernen unten, Wiederholen steigt, Vergessen senkt", () => {
+  assert.equal(cardScore(undefined), null);
+  assert.equal(cardScore(st({})), null);
+  const learn = cardScore(st({ phase: "learn" }))!;
+  const young = cardScore(st({ phase: "review", ease: 2.5, reps: 1 }))!;
+  const old = cardScore(st({ phase: "review", ease: 2.8, reps: 6 }))!;
+  const lapsed = cardScore(st({ phase: "review", ease: 2.8, reps: 6, lapses: 3 }))!;
+  assert.ok(learn < young && young < old && lapsed < old);
+  assert.ok([learn, young, old, lapsed].every((v) => v >= 0 && v <= 1));
+});
+
+test("Fragen-Punkte: Höhe = Trefferquote", () => {
+  const q = QUESTIONS[0].id;
+  const dot = questionRows({ [q]: { ok: 3, bad: 1, last: false, updated: 1 } }).flatMap((r) => r.dots).find((d) => d.key === q)!;
+  assert.equal(dot.y, 0.75);
+  assert.equal(dot.status, "wrong");
+  assert.equal(questionRows({}).flatMap((r) => r.dots)[0].y, null);
 });
