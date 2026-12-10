@@ -5,7 +5,7 @@ import type { Counts } from "@/lib/queue";
 
 /**
  * Leiste oben im Lernmodus: zeigt, in welchem Bereich man gerade ist.
- * Reihenfolge: Wackelkandidaten → Klausur-Hits → Knackpunkte → Routine, danach die neuen Karten.
+ * Reihenfolge: Schwach → Klausurrelevant → Anspruchsvoll → Gefestigt, danach die neuen Karten.
  */
 export function SectionBar({ current, counts, classic = false }: { current: Section; counts: Counts; classic?: boolean }) {
   const items: { key: Section; n: number }[] = [...LANES.map((l) => ({ key: l as Section, n: counts.lanes[l] })), { key: "new" as Section, n: counts.newLeft + counts.learn }];

@@ -1171,7 +1171,7 @@
 {
 "id": "1796295033508",
 "deck": "w4",
-"front": "What are the five implications of this definition?",
+"front": "What are the five implications of this definition: a business model describes the rationale of how an organization creates, delivers and captures value (Osterwalder & Pigneur, 2010)?",
 "back": "<ul><li>A business model is <b>not the product</b>; the product is one part of it</li><li>It rests on <b>assumptions/hypotheses</b> that are tested and adjusted</li><li>It is <b>not the strategy</b>: strategy = positioning in the market; changing the business model can be a strategy</li><li>It can be a source of <b>disruptive innovation</b> even with a known product: TomTom sold navigation software, Google Maps was free (earns via data and ads)</li><li>The <b>right</b> business model is key to performance: a great product with the wrong model (too expensive, wrong customers) can fail</li></ul>",
 "exam": "2020 NOT true: \"A business model is an innovative idea.\" True: rationale of creating/delivering/capturing value; designed around customer understanding; continuously adapted.",
 "topic": "Business model"

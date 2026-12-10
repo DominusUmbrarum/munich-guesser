@@ -67,7 +67,7 @@ export function counts(states: Record<string, CardState>, now: number, extra: nu
 }
 
 /**
- * Nächste Karte: fällige Lernkarten > fällige Wiederholungen (Wackelkandidaten > Klausur-Hits > Knackpunkte > Routine) > neue Karten > Lernkarten vorziehen.
+ * Nächste Karte: fällige Lernkarten > fällige Wiederholungen (Schwach > Klausurrelevant > Anspruchsvoll > Gefestigt) > neue Karten > Lernkarten vorziehen.
  * Mit `focus` (Start bei einem anderen Plan-Tag) kommen die neuen Karten aus dem Bereich dieses Tages,
  * unabhängig vom heutigen Tagesziel.
  */
