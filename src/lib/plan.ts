@@ -13,91 +13,97 @@ export function deckLabel(d: Deck): string {
 }
 export const DECK_BY_ID = new Map(DECKS.map((d) => [d.id, d]));
 
-/** Drei Lichtfarben je Stapel. Jeder Stapel hat seine eigene Stimmung, damit man ihn an der Farbe erkennt. */
-const DECK_LIGHTS: [string, string, string][] = [
-  ["#FF2E7E", "#FF7A3D", "#B46BFF"], // W1 Intro: Magenta · Orange · Flieder
-  ["#8B5CFF", "#FF4FA3", "#4C6BFF"], // Gast: Violett · Pink · Blau
-  ["#FF5A1F", "#FFC02E", "#FF2E5B"], // W2: Orange · Gold · Rot
-  ["#F5D90A", "#9BE04A", "#FF9F1C"], // Gast: Gelb · Limette · Bernstein
-  ["#2FD27A", "#1FD1C1", "#B6F23C"], // W3: Grün · Türkis · Limette
-  ["#14C8E8", "#3A8DFF", "#3AF0B3"], // Gast: Cyan · Blau · Mint
-  ["#2F6BFF", "#18D0FF", "#8B5CFF"], // W4: Kobalt · Cyan · Violett
-  ["#5B3CFF", "#C86BFF", "#2FC4E0"], // Gast: Indigo · Orchidee · Türkis
-  ["#B13CFF", "#FF3FA0", "#FF8A3D"], // W5: Purpur · Pink · Orange
-  ["#FF3B3B", "#FF8A3D", "#FFD43B"], // Gast: Rot · Orange · Gelb
-  ["#18D6A0", "#FFD43B", "#4C8DFF"], // W6: Smaragd · Gelb · Blau
-  ["#4FB8FF", "#B58BFF", "#FF7BC8"], // Gast: Himmel · Flieder · Rosa
-  ["#7DE04A", "#14C8B0", "#F2D13A"], // W7: Grün · Türkis · Gelb
+/** Gedämpfte Lichtfarben, links nach rechts verlaufend (wie die Vorlage: Flieder, Rosa, Bernstein, Grün, Türkis). */
+const RAINBOWS: string[][] = [
+  ["#B58BFF", "#FF7BB0", "#FFC247", "#6FD66B", "#35C9C0"], // Flieder bis Türkis
+  ["#8F6BFF", "#E86AC9", "#FF5E6C", "#FF9A4D", "#FFD166"], // Glut
+  ["#FFB347", "#FF6F61", "#D45BB8", "#7A5CFF", "#3E8BFF"], // Abendrot
+  ["#5CE1A8", "#2FB8D8", "#5B7CFF", "#B07CFF", "#FF8AC6"], // Polarlicht
+  ["#D6F25B", "#5FD38D", "#2CC5C9", "#4F8BFF", "#9B7BFF"], // Frühling
 ];
-export function deckLights(id: string): [string, string, string] {
-  const i = DECKS.findIndex((d) => d.id === id);
-  return i < 0 ? ["#B9B6AE", "#B9B6AE", "#B9B6AE"] : DECK_LIGHTS[i % DECK_LIGHTS.length];
-}
-type AuraKind = "mono" | "rainbow";
-type AuraEdge = "bottom" | "top" | "left" | "right";
-/** Stil, Kante und Lage des Hügels je Stapel: gleiche Bildsprache, aber nicht überall gleich ausgerichtet. */
-const DECK_AURA: [AuraKind, AuraEdge, number][] = [
-  ["rainbow", "bottom", 62],
-  ["mono", "bottom", 40],
-  ["rainbow", "right", 55],
-  ["mono", "left", 45],
-  ["rainbow", "bottom", 30],
-  ["mono", "top", 60],
-  ["mono", "bottom", 55],
-  ["rainbow", "left", 40],
-  ["rainbow", "bottom", 72],
-  ["mono", "right", 38],
-  ["rainbow", "top", 35],
-  ["mono", "bottom", 66],
-  ["rainbow", "left", 60],
+/** Ein Farbton von tiefem Dunkel nach oben auslaufend: [Kern, Glanz]. */
+const MONOS: [string, string][] = [
+  ["#2F5BFF", "#9DB8FF"], // Kobalt
+  ["#8250FF", "#C9B0FF"], // Violett
+  ["#14C58A", "#9AF0CF"], // Smaragd
+  ["#E43E9D", "#FFA8D6"], // Magenta
+  ["#FF9A2E", "#FFD9A0"], // Bernstein
+  ["#1BB6D3", "#A2EBFA"], // Türkis
+];
+type AuraSpec = { kind: "rainbow" | "mono"; pal: number; u: number; top?: boolean; mirror?: boolean };
+/** Stil, Palette, Lage des Hügels (0 bis 100 von links) und Spiegelung je Stapel: gleiche Bildsprache, nicht überall gleich ausgerichtet. */
+const DECK_AURA: AuraSpec[] = [
+  { kind: "rainbow", pal: 0, u: 64 }, // W1
+  { kind: "mono", pal: 1, u: 40 }, // W1 Gast
+  { kind: "rainbow", pal: 2, u: 36, mirror: true }, // W2
+  { kind: "mono", pal: 4, u: 60 }, // W2 Gast
+  { kind: "rainbow", pal: 4, u: 70 }, // W3
+  { kind: "mono", pal: 2, u: 45, top: true }, // W3 Gast
+  { kind: "mono", pal: 0, u: 50 }, // W4
+  { kind: "rainbow", pal: 3, u: 30, top: true }, // W4 Gast
+  { kind: "rainbow", pal: 1, u: 56 }, // W5
+  { kind: "mono", pal: 3, u: 62 }, // W5 Gast
+  { kind: "rainbow", pal: 0, u: 36, mirror: true }, // W6
+  { kind: "mono", pal: 5, u: 46 }, // W6 Gast
+  { kind: "rainbow", pal: 4, u: 28, mirror: true, top: true }, // W7
 ];
 
-/** Stil und Kante eines Stapels (für Tests und Anzeige). */
-export function deckAuraSpec(id: string): { kind: AuraKind; edge: AuraEdge } {
+/** Hauptfarbe eines Stapels (für Punkte und Akzente). */
+export function deckColor(id: string): string {
   const i = DECKS.findIndex((d) => d.id === id);
-  const [kind, edge] = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
-  return { kind, edge };
+  const sp = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
+  return sp.kind === "rainbow" ? RAINBOWS[sp.pal][2] : MONOS[sp.pal][0];
 }
 
 /**
- * Licht-Verlauf nach der Vorlage, als SVG: tiefdunkler Grund, ein weicher dunkler Hügel mit hellem Saum,
- * darüber ein stark verwischtes Farblicht, das an der Hügelkante entlangläuft, und leichtes Korn.
- * `rainbow` läuft durch drei Farben, `mono` ist ein Farbton mit feinem hellem Horizont.
- * Wird als `background-image` gesetzt, mit `background-size: 100% 100%`. Die Kante wechselt je Stapel. `k` skaliert die Stärke.
+ * Licht-Verlauf nach der Vorlage, als SVG: sehr dunkler Grund, ein weicher halbtransparenter Hügel, dessen Kante vom Licht
+ * umflossen wird, große stark verwischte Farbflächen dahinter, dunkle Ecken und leichtes Korn.
+ * `rainbow` läuft durch fünf gedämpfte Farben, `mono` ist ein Farbton, der nach oben ausläuft, mit feinem Horizont-Glanz.
+ * Wird als `background-image` mit `background-size: 100% 100%` gesetzt. `k` skaliert die Stärke, `small` verringert den Blur für Chips.
  */
-export function deckAura(id: string, k = 1): string {
+export function deckAura(id: string, k = 1, small = false): string {
   const i = DECKS.findIndex((d) => d.id === id);
-  const [c0, c1, c2] = deckLights(id);
-  const [kind, edge, u] = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
-  const rot = { bottom: 0, top: 180, left: 90, right: -90 }[edge];
-  const align = { bottom: "xMidYMax", top: "xMidYMin", left: "xMinYMid", right: "xMaxYMid" }[edge];
+  const sp = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
   const o = (x: number) => Math.max(0, Math.min(1, x * k)).toFixed(2);
-  const cx = Math.round(60 + (u / 100) * 280); // Lage des Hügels entlang der Kante
-  const rainbow = kind === "rainbow";
-  const side = edge === "left" || edge === "right"; // an den Seiten ist die Kachel schmal: Hügel flacher
-  const y0 = (rainbow ? 332 : 352) + (side ? 22 : 0); // Höhe der Hügelkante
-  const h = (rainbow ? 62 : 14) * (side ? 0.55 : 1); // Höhe des Hügels
-  const w = rainbow ? 120 : 190;
-  const hill = `M-40 ${y0 + 34} C ${cx - w - 90} ${y0 + 30} ${cx - w} ${y0 - h} ${cx} ${y0 - h} C ${cx + w} ${y0 - h} ${cx + w + 60} ${y0 + 18} 460 ${y0 + 22} L 460 460 L -40 460 Z`;
-  const edgePath = `M-40 ${y0 + 34} C ${cx - w - 90} ${y0 + 30} ${cx - w} ${y0 - h} ${cx} ${y0 - h} C ${cx + w} ${y0 - h} ${cx + w + 60} ${y0 + 18} 460 ${y0 + 22}`;
-  const stops = rainbow
-    ? `<stop offset="0" stop-color="${c0}"/><stop offset=".3" stop-color="${c1}"/><stop offset=".62" stop-color="${c2}"/><stop offset="1" stop-color="${c0}"/>`
-    : `<stop offset="0" stop-color="${c0}"/><stop offset=".5" stop-color="${c1}"/><stop offset="1" stop-color="${c0}"/>`;
+  const cx = Math.round(70 + (sp.u / 100) * 260); // Lage des Hügels entlang des Horizonts
+  const bl = small ? 0.55 : 1; // Blur-Faktor
+  const rainbow = sp.kind === "rainbow";
+  const y0 = rainbow ? 336 : 366; // Höhe der Hügelkante
+  const hh = rainbow ? 46 : 10; // Höhe des Hügels
+  // Hügelkante: Welle mit Delle rechts vom Gipfel (Rainbow) oder flache Kuppe (Mono)
+  const crest = rainbow
+    ? `M-40 ${y0 + 28} C ${cx - 130} ${y0 + 26} ${cx - 90} ${y0 - hh} ${cx} ${y0 - hh} C ${cx + 55} ${y0 - hh} ${cx + 70} ${y0 + 14} ${cx + 125} ${y0 + 12} C ${cx + 190} ${y0 + 10} ${cx + 205} ${y0 - 14} 460 ${y0 - 4}`
+    : `M-40 ${y0 + 12} C ${cx - 150} ${y0 + 10} ${cx - 120} ${y0 - hh} ${cx} ${y0 - hh} C ${cx + 120} ${y0 - hh} ${cx + 150} ${y0 + 10} 460 ${y0 + 12}`;
+  const hill = `${crest} L 460 460 L -40 460 Z`;
+  const pal = rainbow ? RAINBOWS[sp.pal] : [];
+  const [m0, m1] = rainbow ? ["", ""] : MONOS[sp.pal];
+  const blobs = rainbow
+    ? pal.map((c, n) => `<ellipse cx="${30 + n * 85}" cy="${y0 - (n === 2 ? 4 : 14)}" rx="${n === 2 ? 110 : 92}" ry="${n === 2 ? 80 : 70}" fill="${c}" opacity="${o(n === 2 ? 0.95 : 0.8)}"/>`).join("") +
+      `<ellipse cx="${cx}" cy="${y0 - 20}" rx="150" ry="95" fill="${pal[1]}" opacity="${o(0.28)}"/>`
+    : `<ellipse cx="200" cy="${y0 + 70}" rx="300" ry="160" fill="${m0}" opacity="${o(1)}"/>` + `<ellipse cx="${cx}" cy="${y0 + 30}" rx="200" ry="55" fill="${m1}" opacity="${o(0.3)}"/>`;
+  const rimStops = rainbow
+    ? pal.map((c, n) => `<stop offset="${n / 4}" stop-color="${c}"/>`).join("")
+    : `<stop offset="0" stop-color="${m0}"/><stop offset=".5" stop-color="${m1}"/><stop offset="1" stop-color="${m0}"/>`;
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="${align} slice">` +
-    `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="440" y2="0">${stops}</linearGradient>` +
-    `<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="${c0}" stop-opacity="0"/><stop offset="1" stop-color="${c0}" stop-opacity="${o(rainbow ? 0.1 : 0.55)}"/></linearGradient>` +
-    `<filter id="b1" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1000" height="1000"><feGaussianBlur stdDeviation="${rainbow ? 34 : 40}"/></filter>` +
-    `<filter id="b2" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1000" height="1000"><feGaussianBlur stdDeviation="11"/></filter>` +
-    `<filter id="b3" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1000" height="1000"><feGaussianBlur stdDeviation="1.4"/></filter>` +
-    `<filter id="n" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${i + 3}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .045 0"/></filter></defs>` +
-    `<g transform="rotate(${rot} 200 200)">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="${sp.top ? "xMidYMin" : "xMidYMax"} slice">` +
+    `<defs>` +
+    `<linearGradient id="r" gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="440" y2="0">${rimStops}</linearGradient>` +
+    `<linearGradient id="h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3648" stop-opacity=".9"/><stop offset=".6" stop-color="#16151E" stop-opacity=".92"/></linearGradient>` +
+    `<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="${rainbow ? pal[1] : m0}" stop-opacity="0"/><stop offset="1" stop-color="${rainbow ? pal[1] : m0}" stop-opacity="${o(rainbow ? 0.12 : 0.22)}"/></linearGradient>` +
+    `<radialGradient id="v" cx="50%" cy="62%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".7"/></radialGradient>` +
+    `<filter id="b1" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200"><feGaussianBlur stdDeviation="${Math.round(52 * bl)}"/></filter>` +
+    `<filter id="b2" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200"><feGaussianBlur stdDeviation="${Math.round(9 * bl)}"/></filter>` +
+    `<filter id="b3" filterUnits="userSpaceOnUse" x="-400" y="-400" width="1200" height="1200"><feGaussianBlur stdDeviation="${(2.4 * bl).toFixed(1)}"/></filter>` +
+    `<filter id="n" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${i + 3}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/></filter>` +
+    `</defs>` +
+    `<g transform="${sp.top ? "translate(0 400) scale(1 -1)" : ""}${sp.mirror ? ` translate(400 0) scale(-1 1)` : ""}">` +
     `<rect width="400" height="400" fill="url(#t)"/>` +
-    `<path d="${edgePath}" fill="none" stroke="url(#g)" stroke-width="${rainbow ? 130 : 150}" opacity="${o(rainbow ? 0.75 : 0.9)}" filter="url(#b1)"/>` +
-    `<path d="${edgePath}" fill="none" stroke="url(#g)" stroke-width="${rainbow ? 34 : 26}" opacity="${o(0.95)}" filter="url(#b2)"/>` +
-    `<path d="${hill}" fill="#07080D" opacity=".97" filter="url(#b3)"/>` +
-    `<path d="${edgePath}" fill="none" stroke="${rainbow ? "url(#g)" : "#FFFFFF"}" stroke-width="${rainbow ? 3 : 1.6}" opacity="${o(rainbow ? 0.9 : 0.95)}" filter="url(#b3)"/>` +
-    (rainbow ? `<path d="${edgePath}" fill="none" stroke="#FFF1DD" stroke-width="1" opacity="${o(0.5)}" filter="url(#b3)"/>` : "") +
+    `<g filter="url(#b1)">${blobs}</g>` +
+    `<path d="${crest}" fill="none" stroke="url(#r)" stroke-width="${rainbow ? 26 : 16}" opacity="${o(0.85)}" filter="url(#b2)"/>` +
+    `<path d="${hill}" fill="url(#h)"/>` +
+    `<path d="${crest}" fill="none" stroke="url(#r)" stroke-width="${rainbow ? 5 : 2}" opacity="${o(rainbow ? 0.7 : 0.55)}" filter="url(#b3)"/>` +
+    (rainbow ? "" : `<ellipse cx="${cx}" cy="${y0 - hh - 3}" rx="80" ry="1.6" fill="#FFFFFF" opacity="${o(0.95)}" filter="url(#b3)"/><ellipse cx="${cx}" cy="${y0 - hh - 2}" rx="150" ry="6" fill="${m1}" opacity="${o(0.45)}" filter="url(#b2)"/>`) +
+    `<rect width="400" height="400" fill="url(#v)"/>` +
     `<rect width="400" height="400" filter="url(#n)"/>` +
     `</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

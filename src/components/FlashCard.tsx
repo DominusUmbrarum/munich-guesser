@@ -118,7 +118,7 @@ export function FlashCard({
   const day = dayOfCard(card.id);
   const glow = day?.color ?? "#B9B6AE";
   const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
-  const frontAura = deckAura(card.deck, 1);
+  const frontAura = deckAura(card.deck, 0.8);
   const backAura = deckAura(card.deck, 0.35);
 
   return (

@@ -316,7 +316,7 @@ function PlanCalendar({ deckDays, pool, today, examDay, onMove, t }: { deckDays:
       onPointerDown={locked ? undefined : (e) => onDown(e, id)}
       onClick={(e) => e.stopPropagation()}
       title={deckLabel(DECKS.find((d) => d.id === id)!)}
-      style={{ touchAction: "none", backgroundColor: "#0B0C12", backgroundImage: deckAura(id, 0.9), backgroundSize: "100% 100%" }}
+      style={{ touchAction: "none", backgroundColor: "#0B0C12", backgroundImage: deckAura(id, 1, true), backgroundSize: "100% 100%", textShadow: "0 1px 3px rgba(0,0,0,.7)" }}
       className={`truncate rounded-xl font-medium text-white shadow-sm ring-1 ring-white/10 ${big ? "px-3 pb-3 pt-2 text-sm" : "px-1.5 pb-2.5 pt-1.5 text-xs"} ${locked ? "" : "cursor-grab active:cursor-grabbing"} ${sel === id ? "ring-2 ring-white" : ""} ${dragging?.id === id ? "opacity-30" : ""}`}
     >
       {chipLabel(id)}
@@ -368,7 +368,7 @@ function PlanCalendar({ deckDays, pool, today, examDay, onMove, t }: { deckDays:
         </div>
       )}
       {dragging && (
-        <div className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-xl" style={{ left: dragging.x, top: dragging.y, backgroundColor: "#0B0C12", backgroundImage: deckAura(dragging.id, 0.9), backgroundSize: "100% 100%" }}>
+        <div className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-xl" style={{ left: dragging.x, top: dragging.y, backgroundColor: "#0B0C12", backgroundImage: deckAura(dragging.id, 1, true), backgroundSize: "100% 100%", textShadow: "0 1px 3px rgba(0,0,0,.7)" }}>
           {chipLabel(dragging.id)}
         </div>
       )}
