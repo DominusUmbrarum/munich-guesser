@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CARDS, DECKS, DEFAULT_PLAN_CONFIG, deckLabel, effectiveDeckDays, deckRange, NEW_CUTOFF_DAYS, buildPlan, normalizeConfig, shiftDay, type PlanConfig, type PlanMode } from "@/lib/plan";
 import { dayKey, parseDay } from "@/lib/srs";
 import { Button as ClassicButton } from "./classic/ui";
@@ -38,14 +38,6 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
   }, [onClose]);
 
   const deckDays = useMemo(() => effectiveDeckDays(draft, regDay), [draft, regDay]);
-  const dayOptions = useMemo(() => {
-    const last = shiftDay(draft.examDay, -NEW_CUTOFF_DAYS);
-    let first = draft.startDay ?? (regDay && regDay > today ? regDay : today);
-    if (first < today) first = today;
-    const all: string[] = [];
-    for (let d = first; d <= last && all.length < 120; d = shiftDay(d, 1)) all.push(d);
-    return all.length ? all : [last];
-  }, [draft.examDay, draft.startDay, regDay, today]);
   /** Stapel auf einen Tag legen. Die Reihenfolge der Stapel bleibt erhalten: frühere rücken mit nach vorn, spätere nach hinten. */
   const moveDeck = (idx: number, day: string) => {
     const arr = DECKS.map((d) => deckDays[d.id]);
@@ -100,7 +92,7 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 p-0 sm:items-center sm:p-6" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label="Lernplan anpassen" onClick={(e) => e.stopPropagation()} className={`${t.panel} max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-b-none sm:rounded-b-[1.75rem]`}>
+      <div role="dialog" aria-modal="true" aria-label="Lernplan anpassen" onClick={(e) => e.stopPropagation()} className={`${t.panel} max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-b-none sm:rounded-b-[1.75rem]`}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 className={t.h}>Lernplan anpassen</h2>
@@ -193,39 +185,15 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
 
           <div>
             <div className="flex items-baseline justify-between gap-3">
-              <span className={t.label}>Sets auf Tage verteilen</span>
+              <span className={t.label}>Kalender: Sets auf Tage ziehen</span>
               {draft.deckDays && (
                 <button onClick={() => set({ deckDays: null })} className={`text-xs underline ${t.sub}`}>
                   auf Plan zurücksetzen
                 </button>
               )}
             </div>
-            <p className={`mt-1 text-xs ${t.sub}`}>Wähle für jedes Set den Tag, an dem es neu dazukommt. Die Reihenfolge der Sets bleibt erhalten, benachbarte Sets rücken mit.</p>
-            <div className="mt-2 space-y-1.5">
-              {DECKS.map((d, i) => {
-                const r = deckRange(d.id);
-                return (
-                  <div key={d.id} className="flex items-center justify-between gap-3">
-                    <span className="min-w-0 truncate text-sm" title={deckLabel(d)}>
-                      {deckLabel(d)} <span className={`text-xs tabular-nums ${t.sub}`}>· {r ? r.to - r.from : 0}</span>
-                    </span>
-                    <select
-                      aria-label={`Tag für ${deckLabel(d)}`}
-                      value={deckDays[d.id]}
-                      onChange={(e) => moveDeck(i, e.target.value)}
-                      className={`${t.input} !w-auto shrink-0 !py-1.5 !text-sm`}
-                    >
-                      {!dayOptions.includes(deckDays[d.id]) && <option value={deckDays[d.id]}>{SHORT.format(new Date(parseDay(deckDays[d.id])))}</option>}
-                      {dayOptions.map((o) => (
-                        <option key={o} value={o}>
-                          {SHORT.format(new Date(parseDay(o)))}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                );
-              })}
-            </div>
+            <p className={`mt-1 text-xs ${t.sub}`}>Zieh ein Set auf einen Tag (oder tippe das Set und dann den Tag). Die Reihenfolge der Sets bleibt erhalten, benachbarte Sets rücken mit.</p>
+            <PlanCalendar deckDays={deckDays} today={today} examDay={draft.examDay} onMove={moveDeck} t={t} />
           </div>
 
           {warn.map((w) => (
@@ -256,6 +224,134 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+type Skin = { on: string; off: string; sub: string };
+
+/** Kalender von der ersten Lernphase bis zur Klausur. Sets sind Chips, die man per Drag & Drop (oder Tippen) auf Tage legt. */
+function PlanCalendar({ deckDays, today, examDay, onMove, t }: { deckDays: Record<string, string>; today: string; examDay: string; onMove: (idx: number, day: string) => void; t: Skin }) {
+  const [sel, setSel] = useState<string | null>(null);
+  const [drag, setDrag] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [over, setOver] = useState<string | null>(null);
+  const start = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+
+  const first = useMemo(() => {
+    const min = Object.values(deckDays).reduce((a, b) => (a < b ? a : b), today);
+    return min < today ? min : today;
+  }, [deckDays, today]);
+  const weeks = useMemo(() => {
+    const lead = (new Date(parseDay(first)).getDay() + 6) % 7; // Montag zuerst
+    const cells: (string | null)[] = Array(lead).fill(null);
+    for (let d = first; d <= examDay; d = shiftDay(d, 1)) cells.push(d);
+    while (cells.length % 7) cells.push(null);
+    return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+  }, [first, examDay]);
+
+  const dayAt = (x: number, y: number) => (document.elementFromPoint(x, y) as HTMLElement | null)?.closest<HTMLElement>("[data-day]")?.dataset.day ?? null;
+  const drop = (id: string, day: string | null) => {
+    const idx = DECKS.findIndex((d) => d.id === id);
+    if (day && day >= today && day < examDay && idx >= 0) onMove(idx, day);
+  };
+
+  const onDown = (e: React.PointerEvent, id: string) => {
+    if (e.button !== 0) return;
+    start.current = { x: e.clientX, y: e.clientY, moved: false };
+    setDrag({ id, x: e.clientX, y: e.clientY });
+    const move = (ev: PointerEvent) => {
+      const st = start.current;
+      if (!st) return;
+      if (Math.hypot(ev.clientX - st.x, ev.clientY - st.y) > 6) st.moved = true;
+      setDrag({ id, x: ev.clientX, y: ev.clientY });
+      setOver(dayAt(ev.clientX, ev.clientY));
+    };
+    const up = (ev: PointerEvent) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+      const moved = start.current?.moved;
+      start.current = null;
+      setDrag(null);
+      setOver(null);
+      if (moved) {
+        drop(id, dayAt(ev.clientX, ev.clientY));
+        setSel(null);
+      } else setSel((c) => (c === id ? null : id));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  };
+
+  const byDay = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const d of DECKS) m.set(deckDays[d.id], [...(m.get(deckDays[d.id]) ?? []), d.id]);
+    return m;
+  }, [deckDays]);
+  const chipLabel = (id: string) => {
+    const d = DECKS.find((x) => x.id === id)!;
+    const r = deckRange(id);
+    return `W${d.week}${d.guest ? " Gast" : ""} · ${r ? r.to - r.from : 0}`;
+  };
+  const dragging = drag && start.current?.moved ? drag : null;
+
+  return (
+    <div className="mt-2 select-none">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px]">
+        {WD.map((w) => (
+          <div key={w} className={t.sub}>
+            {w}
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 space-y-1">
+        {weeks.map((w, i) => (
+          <div key={i} className="grid grid-cols-7 gap-1">
+            {w.map((day, k) => {
+              if (!day) return <div key={k} />;
+              const past = day < today;
+              const isExam = day === examDay;
+              const label = day === shiftDay(examDay, -2) ? "Fokus" : day === shiftDay(examDay, -1) ? "Probe" : isExam ? "Klausur" : "";
+              const droppable = !past && !isExam;
+              const hot = over === day && droppable;
+              return (
+                <div
+                  key={k}
+                  data-day={day}
+                  onClick={() => sel && droppable && (drop(sel, day), setSel(null))}
+                  className={`min-h-[4.5rem] rounded-xl p-1 text-left transition ${isExam ? "ring-1 ring-current" : ""} ${hot ? t.on : "bg-black/10"} ${past ? "opacity-50" : ""} ${sel && droppable ? "cursor-pointer outline-dashed outline-1 outline-current/40" : ""}`}
+                >
+                  <div className={`flex justify-between text-[10px] tabular-nums ${hot ? "" : t.sub}`}>
+                    <span>{Number(day.slice(8))}.{Number(day.slice(5, 7))}.</span>
+                    <span>{label}</span>
+                  </div>
+                  <div className="mt-0.5 space-y-0.5">
+                    {(byDay.get(day) ?? []).map((id) => (
+                      <div
+                        key={id}
+                        onPointerDown={past ? undefined : (e) => onDown(e, id)}
+                        onClick={(e) => e.stopPropagation()}
+                        title={deckLabel(DECKS.find((d) => d.id === id)!)}
+                        style={{ touchAction: "none" }}
+                        className={`truncate rounded-md px-1 py-0.5 text-[10px] font-medium ${past ? "" : "cursor-grab"} ${sel === id ? t.on : t.off} ${dragging?.id === id ? "opacity-30" : ""}`}
+                      >
+                        {chipLabel(id)}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {dragging && (
+        <div className={`pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium shadow-xl ${t.on}`} style={{ left: dragging.x, top: dragging.y }}>
+          {chipLabel(dragging.id)}
+        </div>
+      )}
     </div>
   );
 }
