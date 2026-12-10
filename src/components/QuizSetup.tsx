@@ -115,7 +115,30 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
         <div className="grid grid-cols-2 gap-3">
           <div>
             <div className="mb-1 text-xs font-extrabold uppercase tracking-wider text-isar-light">Umfang</div>
-            <Seg value={cfg.count} onChange={(count) => set({ count })} options={[{ v: 10, label: "10" }, { v: 20, label: "20" }, { v: 40, label: "40" }, { v: 0, label: "Alle" }]} />
+            {(() => {
+              const max = Math.max(n, 5);
+              const isAll = cfg.count === 0 || cfg.count >= max;
+              const value = isAll ? max : Math.max(5, cfg.count);
+              return (
+                <div className="rounded-2xl bg-white/10 px-4 py-2.5">
+                  <div className="mb-1 text-center font-display text-lg font-extrabold">{isAll ? `Alle (${n})` : cfg.count}</div>
+                  <input
+                    type="range"
+                    min={5}
+                    max={max}
+                    step={1}
+                    value={value}
+                    aria-label="Anzahl der Fragen"
+                    onChange={(e) => {
+                      const v = Number(e.target.value);
+                      // ganz rechts = Alle, sonst auf 5er-Schritte runden
+                      set({ count: v >= max - 2 ? 0 : Math.max(5, Math.round(v / 5) * 5) });
+                    }}
+                    className="w-full accent-brezn"
+                  />
+                </div>
+              );
+            })()}
           </div>
           <div>
             <div className="mb-1 text-xs font-extrabold uppercase tracking-wider text-isar-light">Fokus</div>
