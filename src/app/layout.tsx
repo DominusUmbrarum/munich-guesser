@@ -4,6 +4,7 @@ import "@fontsource-variable/baloo-2";
 import "@fontsource-variable/nunito";
 import "./globals.css";
 import { DESIGN_BOOT } from "@/lib/designBoot";
+import { Analytics } from "@vercel/analytics/next";
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
@@ -27,7 +28,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: DESIGN_BOOT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Analytics />
+      </body>
     </html>
   );
 }
