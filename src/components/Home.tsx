@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { isWeak } from "@/lib/tags";
 import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type Deck, type PlanConfig } from "@/lib/plan";
 import { counts, dueInfo, dueLabel, unseenIn } from "@/lib/queue";
 import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
@@ -62,10 +63,7 @@ export function cramIds(kind: CramKind | `deck:${string}`, states: Record<string
   }
   if (kind === "weak") {
     return seen
-      .filter((c) => {
-        const s = states[c.id];
-        return s.lapses > 0 || s.ease < 2.5 || s.phase === "learn" || s.phase === "relearn";
-      })
+      .filter((c) => isWeak(states[c.id]))
       .map((c) => c.id);
   }
   const deck = kind.slice(5);
