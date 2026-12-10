@@ -53,7 +53,7 @@ export function FlashCard({
   onCommit: (r: Rating) => void;
   onHover: (r: Rating | null) => void;
   onGrab: () => void;
-  /** Rechtsklick (Mac/Laptop): Karte löschen */
+  /** Rechtsklick (Mac/Laptop) oder langes Drücken (Touch): Karte löschen */
   onDelete: () => void;
   /** Von außen (Tasten/Buttons/Auto) ausgelöstes Wegfliegen in eine Ecke */
   fling: { rating: Rating; n: number } | null;
@@ -66,6 +66,15 @@ export function FlashCard({
   const [hover, setHover] = useState<Rating | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
+  // Touch (Handy/Tablet, iOS kennt kein Kontextmenü): Karte lange gedrückt halten = löschen
+  const press = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const pressed = useRef(false);
+  const touchLast = useRef(false);
+  const cancelPress = () => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
+  };
+  useEffect(() => cancelPress, []);
   const deck = DECK_BY_ID.get(card.deck)!;
   const active = hover ?? suggest ?? null;
 
@@ -118,6 +127,20 @@ export function FlashCard({
       dragMomentum={false}
       dragElastic={1}
       onPointerDown={(e) => {
+        touchLast.current = e.pointerType !== "mouse";
+        pressed.current = false;
+        cancelPress();
+        if (e.pointerType !== "mouse") {
+          press.current = {
+            x: e.clientX,
+            y: e.clientY,
+            timer: setTimeout(() => {
+              press.current = null;
+              pressed.current = true;
+              onDelete();
+            }, 700),
+          };
+        }
         if (!flipped && disableFlip) return;
         // Scrollbare Antwort: dort bleibt Scrollen, gezogen wird an den übrigen Stellen
         // Maus/Trackpad (Mac): Scrollen geht per Rad/Zwei-Finger-Geste, also darf überall gezogen werden
@@ -126,9 +149,15 @@ export function FlashCard({
         if (e.pointerType === "mouse") e.preventDefault(); // kein Text markieren / natives Ziehen beim Mausziehen
         controls.start(e);
       }}
+      onPointerMove={(e) => {
+        if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress();
+      }}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
       onContextMenu={(e) => {
         e.preventDefault();
-        onDelete();
+        // Touch: das lange Drücken oben übernimmt (sonst käme die Rückfrage doppelt)
+        if (!touchLast.current) onDelete();
       }}
       onDragStart={onGrab}
       onDrag={(_, info) => {
@@ -151,6 +180,7 @@ export function FlashCard({
         animate(y, 0, { type: "spring", stiffness: 400, damping: 28 });
       }}
       onTap={() => {
+        if (pressed.current) return;
         if (!flipped && !disableFlip) onFlip();
       }}
       initial={{ scale: 0.9, opacity: 0 }}

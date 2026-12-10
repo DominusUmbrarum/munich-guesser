@@ -118,7 +118,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
                         )}
                       </div>
                       <div className={`text-xs leading-snug ${t.muted}`}>
-                        {r.is_me && r.hidden ? "nur für dich sichtbar" : activityText(r, now)} · {r.cards_started} Karten gesehen
+                        {r.is_me && r.hidden ? "nur für dich sichtbar" : activityText(r, now)} · {tab === "today" ? `${r.cards_seen_today} Karten heute` : `${r.cards_started} Karten`} gesehen
                       </div>
                     </div>
                     <span className="shrink-0 text-right text-lg font-light tabular-nums leading-none">

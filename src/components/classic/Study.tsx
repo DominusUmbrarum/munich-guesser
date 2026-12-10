@@ -7,6 +7,7 @@ import { counts, dueInfo, nextCard, nextDueText, stateOf, type Focus } from "@/l
 import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
+import { DeleteHint } from "@/components/DeleteHint";
 import { CORNER, FlashCard } from "./FlashCard";
 import { Button } from "./ui";
 
@@ -284,6 +285,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
         )}
       </div>
       {session.title && <div className="relative mt-1 text-center text-sm font-bold text-isar-light">{session.title}</div>}
+      {card && !preview && <DeleteHint classic />}
 
       {/* Ecken oben: Nochmal ↖ · Einfach ↗ */}
       {card && (

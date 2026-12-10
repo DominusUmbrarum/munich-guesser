@@ -121,7 +121,7 @@ export function Home({
   const left = c.newLeft + c.learn + c.review;
   const streak = streakOf(daily, now);
   const solid = CARDS.filter((x) => isSolid(states[x.id])).length;
-  const introduced = CARDS.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
+  const introduced = CARDS.filter((x) => states[x.id] && states[x.id].phase !== "new" && !states[x.id].deleted).length;
   const readiness = Math.round((solid / CARDS.length) * 100);
   const [pep, setPep] = useState(PEP[0]);
   useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
@@ -432,7 +432,7 @@ export function Home({
                 </div>
               )}
               {peekToggle}
-              <div className="flex flex-wrap gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {planDay.newCards > 0 && (
                   <Button variant="white" size="sm" trailing onClick={startPlanDay}>
                     {peek ? `Tag ${planNo} ansehen` : planUnseen > 0 ? `Mit Tag ${planNo} starten · ${planUnseen} neu` : `Tag ${planNo} wiederholen`}

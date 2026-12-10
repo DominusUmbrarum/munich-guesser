@@ -1036,7 +1036,7 @@
 "id": "1796295033474",
 "deck": "w3",
 "front": "What are the three stages of prototyping?",
-"back": "<ul><li><b>1:</b> many different, <b>low-resolution</b> prototypes and sketches for inspiration; often fail with customers</li><li><b>2:</b> narrow down: <b>two or three</b> prototypes, see how things work technically; changes less radical</li><li><b>3: validate</b>: marginal changes, converge on one solution that often integrates the earlier ones</li></ul>",
+"back": "<ul><li><b>1: Inspire</b> – many different, <b>low-resolution</b> prototypes and sketches (build to think); embrace failure, they often fail with customers</li><li><b>2: Evolve</b> – narrow down to <b>two or three</b> prototypes; experiment with targeted models to see how things work technically; expect changes, but less radical ones</li><li><b>3: Validate</b> – manage changes (only marginal ones); build to spec and converge on one solution with integrated models that often combines the earlier ones</li></ul>",
 "exam": "",
 "topic": "Prototyping"
 },
