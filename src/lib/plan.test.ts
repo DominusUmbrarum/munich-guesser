@@ -15,7 +15,7 @@ test("Tagesbereiche schließen lückenlos aneinander an", () => {
   assert.equal(days[0].from, 0);
   for (let i = 1; i < days.length; i++) assert.equal(days[i].from, days[i - 1].to);
   assert.equal(days[days.length - 1].to, CARDS.length);
-  assert.equal(new Set(days.map((d) => d.color)).size, days.length);
+  for (let i = 1; i < days.length; i++) assert.notEqual(days[i].color, days[i - 1].color); // benachbarte Tage haben verschiedene Farben
 });
 
 import { DEFAULT_PLAN_CONFIG, NEW_CUTOFF_DAYS, applyPlanConfig, buildPlan, deckRange, newDaysFrom, normalizeConfig, plannedNewUntil, shiftDay, type PlanConfig } from "./plan";
@@ -47,17 +47,29 @@ test("Später registriert: Start am Registrierungstag, mehr Karten pro Tag, alle
   const early = newDays(buildPlan(DEFAULT_PLAN_CONFIG));
   const late = newDays(buildPlan(DEFAULT_PLAN_CONFIG, "2026-12-11"));
   assert.equal(late[0].day, "2026-12-11");
-  assert.equal(late.length, 3); // 11., 12., 13.
+  assert.equal(late.length, 5); // 11. bis 15.
   assert.ok(late[0].newCards > early[0].newCards);
   assert.equal(late.reduce((n, p) => n + p.newCards, 0), CARDS.length);
 });
 
-test("Registrierung nach dem letzten Neu-Tag: ein Tag am Stichtag E-3, nichts geht verloren", () => {
+test("Registrierung nach dem letzten Neu-Tag: ein Tag am Stichtag E-1, nichts geht verloren", () => {
   const plan = buildPlan(DEFAULT_PLAN_CONFIG, "2026-12-15");
   const nd = newDays(plan);
   assert.equal(nd.length, 1);
-  assert.equal(nd[0].day, "2026-12-13");
+  assert.equal(nd[0].day, "2026-12-15");
   assert.equal(nd[0].newCards, CARDS.length);
+});
+
+test("Klausur-Fokus und Generalprobe liegen auf Neu-Karten-Tagen, kein Tag doppelt", () => {
+  const days = PLAN.map((p) => p.day);
+  assert.equal(new Set(days).size, days.length);
+  const e = EXAM_DAY;
+  const focus = PLAN.find((p) => p.day === shiftDay(e, -2))!;
+  const rehearsal = PLAN.find((p) => p.day === shiftDay(e, -1))!;
+  assert.equal(focus.cram, "exam");
+  assert.equal(rehearsal.cram, "all");
+  assert.ok(focus.newCards > 0 && rehearsal.newCards > 0);
+  assert.equal(PLAN[PLAN.length - 1].day, e);
 });
 
 test("Wochenweise: Tagesgrenzen liegen an Stapelgrenzen", () => {
@@ -83,14 +95,14 @@ test("applyPlanConfig setzt Plan und Prüfungstag, der Standard stellt alles zur
   try {
     applyPlanConfig(cfg({ examDay: "2026-12-24" }));
     assert.equal(EXAM_DAY, "2026-12-24");
-    assert.equal(plannedNewUntil("2026-12-21"), CARDS.length);
+    assert.equal(plannedNewUntil("2026-12-23"), CARDS.length);
     assert.equal(daysUntilExam(new Date(2026, 11, 20, 12).getTime()), 4);
     assert.ok(newDaysFrom("2026-12-07") > 7);
   } finally {
     applyPlanConfig(DEFAULT_PLAN_CONFIG);
   }
   assert.equal(EXAM_DAY, "2026-12-16");
-  assert.equal(newDaysFrom("2026-12-07"), 7);
+  assert.equal(newDaysFrom("2026-12-07"), 9);
 });
 
 test("normalizeConfig: Unbrauchbares fällt auf den Standard zurück", () => {
