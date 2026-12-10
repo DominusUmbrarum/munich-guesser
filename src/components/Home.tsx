@@ -8,6 +8,7 @@ import type { Daily, SyncStatus } from "@/lib/store";
 import { Atmosphere } from "./Atmosphere";
 import { Logo } from "./Login";
 import { Leaderboard } from "./Leaderboard";
+import { Progress } from "./Progress";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
@@ -337,6 +338,8 @@ export function Home({
             )}
           </section>
         </div>
+
+        <Progress states={states} quiz={quiz} daily={daily} today={today} className="lg:col-span-12" />
 
         {/* Lernplan */}
         <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-5">
