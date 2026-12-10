@@ -1,7 +1,7 @@
 "use client";
 import { animate, motion, useDragControls, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DECK_BY_ID, dayOfCard, deckLabel, type Card } from "@/lib/plan";
+import { DECK_BY_ID, dayOfCard, deckAura, deckLabel, type Card } from "@/lib/plan";
 import { parseDay } from "@/lib/srs";
 import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
@@ -118,8 +118,8 @@ export function FlashCard({
   const day = dayOfCard(card.id);
   const glow = day?.color ?? "#B9B6AE";
   const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
-  const frontAura = `radial-gradient(60% 55% at 88% 100%, ${glow}cc 0%, ${glow}55 45%, transparent 80%), radial-gradient(45% 40% at 5% 0%, ${glow}33, transparent 70%)`;
-  const backAura = `radial-gradient(50% 40% at 100% 0%, ${glow}55 0%, transparent 75%)`;
+  const frontAura = deckAura(card.deck, 1);
+  const backAura = deckAura(card.deck, 0.35);
 
   return (
     <motion.div

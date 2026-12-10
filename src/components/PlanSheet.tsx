@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CARDS, DECKS, DEFAULT_PLAN_CONFIG, deckLabel, effectiveDeckDays, deckRange, NEW_CUTOFF_DAYS, buildPlan, normalizeConfig, shiftDay, type PlanConfig, type PlanMode } from "@/lib/plan";
+import { CARDS, DECKS, DEFAULT_PLAN_CONFIG, deckAura, deckLabel, effectiveDeckDays, deckRange, NEW_CUTOFF_DAYS, buildPlan, normalizeConfig, shiftDay, type PlanConfig, type PlanMode } from "@/lib/plan";
 import { dayKey, parseDay } from "@/lib/srs";
 import { Button as ClassicButton } from "./classic/ui";
 import { Button } from "./ui";
@@ -233,22 +233,6 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
 const WD = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 type Skin = { on: string; off: string; sub: string; box: string };
 
-/** Farbverlauf je Vorlesungswoche (dieselbe Palette wie die Tagesfarben), Gast-Vorträge umgekehrt. */
-const WEEK_GRAD: [string, string][] = [
-  ["#F0357F", "#FF6B2C"],
-  ["#FF6B2C", "#F2B01E"],
-  ["#F2B01E", "#4FC98F"],
-  ["#4FC98F", "#2FC4E0"],
-  ["#2FC4E0", "#4C6BFF"],
-  ["#4C6BFF", "#A56BFF"],
-  ["#A56BFF", "#F0357F"],
-];
-const gradOf = (id: string) => {
-  const d = DECKS.find((x) => x.id === id)!;
-  const [a, b] = WEEK_GRAD[(d.week - 1) % WEEK_GRAD.length];
-  return d.guest ? `linear-gradient(135deg, ${b}, ${a})` : `linear-gradient(135deg, ${a}, ${b})`;
-};
-
 /**
  * Kalender von der ersten Lernphase bis zur Klausur. Sets sind farbige Chips, die man per Drag & Drop (oder Tippen) auf Tage legt.
  * Im Eigenen Plan liegen noch nicht gesetzte Sets im Vorrat unter dem Kalender; zurück in den Vorrat ziehen nimmt sie wieder heraus.
@@ -332,8 +316,8 @@ function PlanCalendar({ deckDays, pool, today, examDay, onMove, t }: { deckDays:
       onPointerDown={locked ? undefined : (e) => onDown(e, id)}
       onClick={(e) => e.stopPropagation()}
       title={deckLabel(DECKS.find((d) => d.id === id)!)}
-      style={{ touchAction: "none", backgroundImage: gradOf(id), textShadow: "0 1px 2px rgba(0,0,0,.4)" }}
-      className={`truncate rounded-lg font-semibold text-white shadow-sm ${big ? "px-3 py-1.5 text-sm" : "px-1.5 py-1 text-xs"} ${locked ? "" : "cursor-grab active:cursor-grabbing"} ${sel === id ? "ring-2 ring-white" : ""} ${dragging?.id === id ? "opacity-30" : ""}`}
+      style={{ touchAction: "none", backgroundColor: "#12141C", backgroundImage: deckAura(id, 0.9) }}
+      className={`truncate rounded-xl font-medium text-white shadow-sm ring-1 ring-white/10 ${big ? "px-3 pb-3 pt-2 text-sm" : "px-1.5 pb-2.5 pt-1.5 text-xs"} ${locked ? "" : "cursor-grab active:cursor-grabbing"} ${sel === id ? "ring-2 ring-white" : ""} ${dragging?.id === id ? "opacity-30" : ""}`}
     >
       {chipLabel(id)}
     </div>
@@ -384,7 +368,7 @@ function PlanCalendar({ deckDays, pool, today, examDay, onMove, t }: { deckDays:
         </div>
       )}
       {dragging && (
-        <div className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-xl" style={{ left: dragging.x, top: dragging.y, backgroundImage: gradOf(dragging.id), textShadow: "0 1px 2px rgba(0,0,0,.4)" }}>
+        <div className="pointer-events-none fixed z-[70] -translate-x-1/2 -translate-y-1/2 rounded-lg px-3 py-1.5 text-sm font-semibold text-white shadow-xl" style={{ left: dragging.x, top: dragging.y, backgroundColor: "#12141C", backgroundImage: deckAura(dragging.id, 0.9) }}>
           {chipLabel(dragging.id)}
         </div>
       )}

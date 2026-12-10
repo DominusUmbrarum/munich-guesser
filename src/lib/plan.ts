@@ -13,6 +13,37 @@ export function deckLabel(d: Deck): string {
 }
 export const DECK_BY_ID = new Map(DECKS.map((d) => [d.id, d]));
 
+/** Drei Lichtfarben je Stapel. Jeder Stapel hat seine eigene Stimmung, damit man ihn an der Farbe erkennt. */
+const DECK_LIGHTS: [string, string, string][] = [
+  ["#FF2E7E", "#FF7A3D", "#B46BFF"], // W1 Intro: Magenta · Orange · Flieder
+  ["#8B5CFF", "#FF4FA3", "#4C6BFF"], // Gast: Violett · Pink · Blau
+  ["#FF5A1F", "#FFC02E", "#FF2E5B"], // W2: Orange · Gold · Rot
+  ["#F5D90A", "#9BE04A", "#FF9F1C"], // Gast: Gelb · Limette · Bernstein
+  ["#2FD27A", "#1FD1C1", "#B6F23C"], // W3: Grün · Türkis · Limette
+  ["#14C8E8", "#3A8DFF", "#3AF0B3"], // Gast: Cyan · Blau · Mint
+  ["#2F6BFF", "#18D0FF", "#8B5CFF"], // W4: Kobalt · Cyan · Violett
+  ["#5B3CFF", "#C86BFF", "#2FC4E0"], // Gast: Indigo · Orchidee · Türkis
+  ["#B13CFF", "#FF3FA0", "#FF8A3D"], // W5: Purpur · Pink · Orange
+  ["#FF3B3B", "#FF8A3D", "#FFD43B"], // Gast: Rot · Orange · Gelb
+  ["#18D6A0", "#FFD43B", "#4C8DFF"], // W6: Smaragd · Gelb · Blau
+  ["#4FB8FF", "#B58BFF", "#FF7BC8"], // Gast: Himmel · Flieder · Rosa
+  ["#7DE04A", "#14C8B0", "#F2D13A"], // W7: Grün · Türkis · Gelb
+];
+export function deckLights(id: string): [string, string, string] {
+  const i = DECKS.findIndex((d) => d.id === id);
+  return i < 0 ? ["#B9B6AE", "#B9B6AE", "#B9B6AE"] : DECK_LIGHTS[i % DECK_LIGHTS.length];
+}
+/** Weiches Licht an der Unterkante in den Farben des Stapels (für Karten und Kalender-Chips). `k` skaliert die Stärke. */
+export function deckAura(id: string, k = 1): string {
+  const [a, b, c] = deckLights(id);
+  const al = (x: number) => Math.round(Math.min(1, x * k) * 255).toString(16).padStart(2, "0");
+  return [
+    `radial-gradient(80% 95% at 8% 115%, ${a}${al(1)} 0%, ${a}${al(0.55)} 40%, transparent 78%)`,
+    `radial-gradient(70% 85% at 50% 120%, ${b}${al(1)} 0%, ${b}${al(0.55)} 40%, transparent 78%)`,
+    `radial-gradient(80% 95% at 92% 115%, ${c}${al(1)} 0%, ${c}${al(0.55)} 40%, transparent 78%)`,
+  ].join(", ");
+}
+
 export type CramKind = "exam" | "weak" | "all";
 export type PlanDay = {
   day: string; // YYYY-MM-DD
