@@ -197,7 +197,7 @@ export function FlashCard({
       >
         <div className={`flip-inner ${flipped ? "is-flipped" : ""}`}>
           {/* Vorderseite */}
-          <div className="flip-face tile flex flex-col p-6 sm:p-10 [&::before]:!filter-none" style={{ ["--aura" as string]: frontAura }}>
+          <div className="flip-face tile flex flex-col p-6 sm:p-10 [&::before]:!filter-none [&::before]:!inset-0" style={{ ["--aura" as string]: frontAura }}>
             <div className="flex flex-wrap items-center gap-2">
               {day && (
                 <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
@@ -231,7 +231,7 @@ export function FlashCard({
           </div>
 
           {/* Rückseite */}
-          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none" style={{ ["--aura" as string]: backAura, backgroundColor: "rgb(var(--void2))" }}>
+          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none [&::before]:!inset-0" style={{ ["--aura" as string]: backAura, backgroundColor: "rgb(var(--void2))" }}>
             <div className="border-b border-fg/10 px-6 pb-4 pt-6 sm:px-10">
               <div className="text-sm text-ink/50">{card.topic}</div>
               <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />

@@ -52,38 +52,55 @@ const DECK_AURA: [AuraKind, AuraEdge, number][] = [
   ["rainbow", "left", 60],
 ];
 
+/** Stil und Kante eines Stapels (für Tests und Anzeige). */
+export function deckAuraSpec(id: string): { kind: AuraKind; edge: AuraEdge } {
+  const i = DECKS.findIndex((d) => d.id === id);
+  const [kind, edge] = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
+  return { kind, edge };
+}
+
 /**
- * Licht-Verlauf wie in der Vorlage: dunkler Hügel am Rand mit hellem Saum und Farblicht dahinter.
- * `rainbow` mischt drei Farben, `mono` ist eine Farbe mit feinem Horizont. Die Kante variiert je Stapel. `k` skaliert die Stärke.
+ * Licht-Verlauf nach der Vorlage, als SVG: tiefdunkler Grund, ein weicher dunkler Hügel mit hellem Saum,
+ * darüber ein stark verwischtes Farblicht, das an der Hügelkante entlangläuft, und leichtes Korn.
+ * `rainbow` läuft durch drei Farben, `mono` ist ein Farbton mit feinem hellem Horizont.
+ * Wird als `background-image` gesetzt, mit `background-size: 100% 100%`. Die Kante wechselt je Stapel. `k` skaliert die Stärke.
  */
 export function deckAura(id: string, k = 1): string {
   const i = DECKS.findIndex((d) => d.id === id);
   const [c0, c1, c2] = deckLights(id);
   const [kind, edge, u] = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
-  const al = (x: number) => Math.round(Math.max(0, Math.min(1, x * k)) * 255).toString(16).padStart(2, "0");
-  const at = (along: number, depth: number) => {
-    const pt = { bottom: [along, 100 - depth], top: [along, depth], left: [depth, along], right: [100 - depth, along] }[edge];
-    return `${pt[0]}% ${pt[1]}%`;
-  };
-  const size = (a: number, b: number) => (edge === "bottom" || edge === "top" ? `${a}% ${b}%` : `${b}% ${a}%`);
-  const g = (a: number, b: number, along: number, depth: number, stops: string) => `radial-gradient(${size(a, b)} at ${at(along, depth)}, ${stops})`;
-  const hillB = kind === "rainbow" ? 11 : 8;
-  const hillA = kind === "rainbow" ? 40 : 46;
-  const layers: string[] = [];
-  // heller Saum auf dem Hügel, dann der dunkle Hügel selbst
-  layers.push(g(hillA, hillB, u, -1, `transparent 95%, ${kind === "rainbow" ? "#FFF3E0" : c1}${al(0.55)} 98%, transparent 100%`));
-  if (kind === "mono") layers.push(g(44, 1.1, u, 7, `#FFFFFF${al(0.95)} 0%, ${c1}${al(0.7)} 45%, transparent 100%`));
-  layers.push(g(hillA, hillB, u, -1, `#08090E 0%, #0B0C12 92%, transparent 100%`));
-  if (kind === "rainbow") {
-    const x = (d: number) => Math.max(8, Math.min(92, u + d));
-    layers.push(g(55, 92, x(-28), 0, `${c0}${al(1)} 0%, ${c0}${al(0.42)} 36%, transparent 78%`));
-    layers.push(g(50, 88, x(0), 2, `${c1}${al(1)} 0%, ${c1}${al(0.42)} 36%, transparent 78%`));
-    layers.push(g(55, 92, x(28), 0, `${c2}${al(1)} 0%, ${c2}${al(0.42)} 36%, transparent 78%`));
-  } else {
-    layers.push(g(95, 80, u, 0, `${c0}${al(1)} 0%, ${c0}${al(0.55)} 40%, transparent 78%`));
-    layers.push(g(70, 55, u, 0, `${c1}${al(0.6)} 0%, transparent 70%`));
-  }
-  return layers.join(", ");
+  const rot = { bottom: 0, top: 180, left: 90, right: -90 }[edge];
+  const align = { bottom: "xMidYMax", top: "xMidYMin", left: "xMinYMid", right: "xMaxYMid" }[edge];
+  const o = (x: number) => Math.max(0, Math.min(1, x * k)).toFixed(2);
+  const cx = Math.round(60 + (u / 100) * 280); // Lage des Hügels entlang der Kante
+  const rainbow = kind === "rainbow";
+  const side = edge === "left" || edge === "right"; // an den Seiten ist die Kachel schmal: Hügel flacher
+  const y0 = (rainbow ? 332 : 352) + (side ? 22 : 0); // Höhe der Hügelkante
+  const h = (rainbow ? 62 : 14) * (side ? 0.55 : 1); // Höhe des Hügels
+  const w = rainbow ? 120 : 190;
+  const hill = `M-40 ${y0 + 34} C ${cx - w - 90} ${y0 + 30} ${cx - w} ${y0 - h} ${cx} ${y0 - h} C ${cx + w} ${y0 - h} ${cx + w + 60} ${y0 + 18} 460 ${y0 + 22} L 460 460 L -40 460 Z`;
+  const edgePath = `M-40 ${y0 + 34} C ${cx - w - 90} ${y0 + 30} ${cx - w} ${y0 - h} ${cx} ${y0 - h} C ${cx + w} ${y0 - h} ${cx + w + 60} ${y0 + 18} 460 ${y0 + 22}`;
+  const stops = rainbow
+    ? `<stop offset="0" stop-color="${c0}"/><stop offset=".3" stop-color="${c1}"/><stop offset=".62" stop-color="${c2}"/><stop offset="1" stop-color="${c0}"/>`
+    : `<stop offset="0" stop-color="${c0}"/><stop offset=".5" stop-color="${c1}"/><stop offset="1" stop-color="${c0}"/>`;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" preserveAspectRatio="${align} slice">` +
+    `<defs><linearGradient id="g" gradientUnits="userSpaceOnUse" x1="-40" y1="0" x2="440" y2="0">${stops}</linearGradient>` +
+    `<linearGradient id="t" x1="0" y1="0" x2="0" y2="1"><stop offset=".35" stop-color="${c0}" stop-opacity="0"/><stop offset="1" stop-color="${c0}" stop-opacity="${o(rainbow ? 0.1 : 0.55)}"/></linearGradient>` +
+    `<filter id="b1" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1000" height="1000"><feGaussianBlur stdDeviation="${rainbow ? 34 : 40}"/></filter>` +
+    `<filter id="b2" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1000" height="1000"><feGaussianBlur stdDeviation="11"/></filter>` +
+    `<filter id="b3" filterUnits="userSpaceOnUse" x="-300" y="-300" width="1000" height="1000"><feGaussianBlur stdDeviation="1.4"/></filter>` +
+    `<filter id="n" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="400"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${i + 3}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .045 0"/></filter></defs>` +
+    `<g transform="rotate(${rot} 200 200)">` +
+    `<rect width="400" height="400" fill="url(#t)"/>` +
+    `<path d="${edgePath}" fill="none" stroke="url(#g)" stroke-width="${rainbow ? 130 : 150}" opacity="${o(rainbow ? 0.75 : 0.9)}" filter="url(#b1)"/>` +
+    `<path d="${edgePath}" fill="none" stroke="url(#g)" stroke-width="${rainbow ? 34 : 26}" opacity="${o(0.95)}" filter="url(#b2)"/>` +
+    `<path d="${hill}" fill="#07080D" opacity=".97" filter="url(#b3)"/>` +
+    `<path d="${edgePath}" fill="none" stroke="${rainbow ? "url(#g)" : "#FFFFFF"}" stroke-width="${rainbow ? 3 : 1.6}" opacity="${o(rainbow ? 0.9 : 0.95)}" filter="url(#b3)"/>` +
+    (rainbow ? `<path d="${edgePath}" fill="none" stroke="#FFF1DD" stroke-width="1" opacity="${o(0.5)}" filter="url(#b3)"/>` : "") +
+    `<rect width="400" height="400" filter="url(#n)"/>` +
+    `</g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
 
 export type CramKind = "exam" | "weak" | "all";
