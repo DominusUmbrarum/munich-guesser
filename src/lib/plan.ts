@@ -158,7 +158,7 @@ function monotoneDeckDays(deckDays: Record<string, string>, first: string, last:
 
 /** Aktuelle Zuordnung Stapel → Tag (gespeichert oder aus dem automatischen Plan abgeleitet). */
 export function effectiveDeckDays(cfg: PlanConfig, regDay?: string): Record<string, string> {
-  const plan = buildPlan({ ...cfg, mode: cfg.mode === "custom" ? "custom" : cfg.mode, deckDays: cfg.mode === "custom" ? cfg.deckDays : null }, regDay);
+  const plan = buildPlan(cfg, regDay);
   return Object.fromEntries(
     DECKS.map((d) => {
       const r = DECK_RANGES.get(d.id);
