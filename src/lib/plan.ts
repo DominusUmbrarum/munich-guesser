@@ -1,4 +1,5 @@
 import data from "./cards.json";
+import { DEFAULT_EXAM_DAY, parseDay, setExamDay } from "./srs";
 
 export type Deck = { id: string; week: number; guest: boolean; title: string };
 export type Card = { id: string; deck: string; front: string; back: string; exam: string; topic: string };
@@ -25,53 +26,154 @@ export type PlanDay = {
   to: number; // hinter der letzten
 };
 
-// Neue Karten: gleichmäßig auf 7.–13.12. verteilt, in Lernreihenfolge (Vorlesung, dann Gastvortrag).
 /** Jeder Lerntag hat seine Farbe, damit man einer Karte ansieht, an welchem Tag sie dran war. */
 const DAY_COLORS = ["#F0357F", "#FF6B2C", "#F2B01E", "#4FC98F", "#2FC4E0", "#4C6BFF", "#A56BFF"];
 const QUIET_COLOR = "#B9B6AE";
 
-const NEW_DAYS = ["2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"];
+/** Frühester Start des Lernplans (Beginn der Vorbereitung). Wer sich später registriert, startet erst an seinem Registrierungstag. */
+export const PLAN_START = "2026-12-07";
+/** Neue Karten kommen nur bis zu diesem Abstand vor dem Prüfungstag dazu: danach bleibt Zeit für Wiederholungen. */
+export const NEW_CUTOFF_DAYS = 3;
+
+/**
+ * Persönlicher Lernplan. Alles richtet sich nach `examDay`: rückwärts davon kommen Klausur-Fokus (E-2), Generalprobe (E-1),
+ * davor der letzte Tag mit neuen Karten (E-3). Die neuen Karten verteilen sich auf die Lerntage dazwischen.
+ * - auto: ab Registrierung (frühestens PLAN_START) gleichmäßig bis E-3
+ * - weekly: Stapel für Stapel (Vorlesungswochen bleiben zusammen)
+ * - custom: eigener Start, eigene Lerntage, optional Karten pro Tag
+ */
+export type PlanMode = "auto" | "weekly" | "custom";
+export type PlanConfig = {
+  mode: PlanMode;
+  examDay: string; // YYYY-MM-DD
+  startDay: string | null; // nur custom; sonst Registrierungstag
+  studyDays: number[]; // Wochentage mit neuen Karten (0 = So … 6 = Sa)
+  cardsPerDay: number | null; // nur custom: Obergrenze neuer Karten pro Tag
+  updated: number; // ms, zum Zusammenführen Gerät ↔ Cloud
+};
+
+export const DEFAULT_PLAN_CONFIG: PlanConfig = { mode: "auto", examDay: DEFAULT_EXAM_DAY, startDay: null, studyDays: [0, 1, 2, 3, 4, 5, 6], cardsPerDay: null, updated: 0 };
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const validDay = (d: unknown): d is string => typeof d === "string" && DAY_RE.test(d) && !Number.isNaN(parseDay(d));
+
+/** Gespeicherte Einstellungen prüfen: Unbrauchbares fällt auf den Standard zurück. */
+export function normalizeConfig(raw: unknown): PlanConfig {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const days = Array.isArray(r.studyDays) ? [...new Set(r.studyDays.filter((n): n is number => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : [];
+  const cpd = typeof r.cardsPerDay === "number" && r.cardsPerDay >= 1 ? Math.min(Math.round(r.cardsPerDay), 500) : null;
+  return {
+    mode: r.mode === "weekly" || r.mode === "custom" ? r.mode : "auto",
+    examDay: validDay(r.examDay) ? r.examDay : DEFAULT_PLAN_CONFIG.examDay,
+    startDay: validDay(r.startDay) ? r.startDay : null,
+    studyDays: days.length ? days : DEFAULT_PLAN_CONFIG.studyDays,
+    cardsPerDay: cpd,
+    updated: typeof r.updated === "number" ? r.updated : 0,
+  };
+}
+
+/** Tag `n` Tage nach `day` (lokale Kalendertage, sommerzeitfest). */
+export function shiftDay(day: string, n: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const t = new Date(y, m - 1, d + n);
+  return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+}
+const weekdayOf = (day: string) => new Date(parseDay(day)).getDay();
 
 function shortDeck(d: Deck): string {
   return d.guest ? `Gast ${d.title}` : `W${d.week} ${d.title}`;
+}
+
+/** Erste Karte (Index in CARDS) und Ende je Stapel. Die Stapel liegen in CARDS lückenlos hintereinander. */
+const DECK_RANGES = new Map<string, { from: number; to: number }>();
+CARDS.forEach((c, i) => {
+  const r = DECK_RANGES.get(c.deck);
+  if (r) r.to = i + 1;
+  else DECK_RANGES.set(c.deck, { from: i, to: i + 1 });
+});
+export function deckRange(id: string): { from: number; to: number } | undefined {
+  return DECK_RANGES.get(id);
 }
 
 /** Titel aus den Stapeln, die in einem Kartenbereich liegen, z. B. „W1 Intro… (Rest) + Gast Streavent & Medea“. */
 function rangeTitle(from: number, to: number): string {
   const parts: string[] = [];
   for (const d of DECKS) {
-    const idx = CARDS.map((c, i) => (c.deck === d.id ? i : -1)).filter((i) => i >= 0);
-    const inRange = idx.filter((i) => i >= from && i < to).length;
-    if (!inRange) continue;
+    const r = DECK_RANGES.get(d.id);
+    if (!r) continue;
+    const inRange = Math.min(to, r.to) - Math.max(from, r.from);
+    if (inRange <= 0) continue;
     const label = shortDeck(d);
-    if (inRange === idx.length) parts.push(label);
-    else parts.push(`${label} (${idx[0] >= from ? "Anfang" : idx[idx.length - 1] < to ? "Rest" : "Mitte"})`);
+    if (inRange === r.to - r.from) parts.push(label);
+    else parts.push(`${label} (${r.from >= from ? "Anfang" : r.to <= to ? "Rest" : "Mitte"})`);
   }
   return parts.join(" + ");
 }
 
-function buildPlan(): PlanDay[] {
-  const days: PlanDay[] = [];
-  let from = 0;
-  NEW_DAYS.forEach((day, i) => {
-    const to = Math.round((CARDS.length * (i + 1)) / NEW_DAYS.length);
-    const n = to - from;
-    const tasks = i === 0 ? [`${n} neue Karten`, "Heute zählt nur der Start"] : ["Alle fälligen Wiederholungen", `${n} neue Karten`];
-    if (i === 3) tasks.push("Extra: Schwache Karten (5 Min)");
-    if (i === NEW_DAYS.length - 1) tasks.push("Danach kennst du jede Karte");
-    days.push({ day, title: rangeTitle(from, to), newCards: n, tasks, color: DAY_COLORS[i % DAY_COLORS.length], from, to });
-    from = to;
-  });
-  days.push(
-    { day: "2026-12-14", title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"], color: QUIET_COLOR, from: CARDS.length, to: CARDS.length },
-    { day: "2026-12-15", title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"], color: QUIET_COLOR, from: CARDS.length, to: CARDS.length },
-    { day: "2026-12-16", title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"], color: QUIET_COLOR, from: CARDS.length, to: CARDS.length },
-  );
+/** Lerntage mit neuen Karten: von `start` bis E-3, nur gewählte Wochentage. */
+export function newCardDays(cfg: PlanConfig, regDay?: string): string[] {
+  const last = shiftDay(cfg.examDay, -NEW_CUTOFF_DAYS);
+  let start = cfg.mode === "custom" && cfg.startDay ? cfg.startDay : regDay && regDay > PLAN_START ? regDay : PLAN_START;
+  if (start > last) start = last;
+  const weekdays = cfg.mode === "custom" ? cfg.studyDays : DEFAULT_PLAN_CONFIG.studyDays;
+  const days: string[] = [];
+  for (let d = start; d <= last; d = shiftDay(d, 1)) if (weekdays.includes(weekdayOf(d))) days.push(d);
+  if (!days.length) days.push(last);
   return days;
 }
 
-/** Lernplan bis zur Klausur am Mittwoch, 16.12.2026. */
-export const PLAN: PlanDay[] = buildPlan();
+/** Kartenbereiche (Ende je Tag) für `n` Tage: gleichmäßig, oder bei „weekly“ an Stapelgrenzen. */
+function splitEnds(n: number, weekly: boolean): number[] {
+  const total = CARDS.length;
+  if (!weekly) return Array.from({ length: n }, (_, i) => Math.round((total * (i + 1)) / n));
+  const deckEnds = DECKS.map((d) => DECK_RANGES.get(d.id)?.to ?? 0).filter((e) => e > 0);
+  const ends: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    const target = (total * (i + 1)) / n;
+    const prev = ends[ends.length - 1] ?? 0;
+    const options = deckEnds.filter((e) => e > prev && e < total);
+    if (!options.length) break;
+    ends.push(options.reduce((a, b) => (Math.abs(b - target) < Math.abs(a - target) ? b : a)));
+  }
+  ends.push(total);
+  return ends;
+}
+
+export function buildPlan(cfg: PlanConfig = DEFAULT_PLAN_CONFIG, regDay?: string): PlanDay[] {
+  const total = CARDS.length;
+  let days = newCardDays(cfg, regDay);
+  if (cfg.mode === "custom" && cfg.cardsPerDay) days = days.slice(0, Math.max(1, Math.ceil(total / cfg.cardsPerDay)));
+  const ends = splitEnds(days.length, cfg.mode === "weekly");
+  days = days.slice(0, ends.length);
+
+  const plan: PlanDay[] = [];
+  let from = 0;
+  days.forEach((day, i) => {
+    const to = ends[i];
+    const n = to - from;
+    const tasks = i === 0 ? [`${n} neue Karten`, "Heute zählt nur der Start"] : ["Alle fälligen Wiederholungen", `${n} neue Karten`];
+    if (i === 3) tasks.push("Extra: Schwache Karten (5 Min)");
+    if (i === days.length - 1) tasks.push("Danach kennst du jede Karte");
+    plan.push({ day, title: rangeTitle(from, to), newCards: n, tasks, color: DAY_COLORS[i % DAY_COLORS.length], from, to });
+    from = to;
+  });
+  const e = cfg.examDay;
+  plan.push(
+    { day: shiftDay(e, -2), title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"], color: QUIET_COLOR, from: total, to: total },
+    { day: shiftDay(e, -1), title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"], color: QUIET_COLOR, from: total, to: total },
+    { day: e, title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"], color: QUIET_COLOR, from: total, to: total },
+  );
+  return plan;
+}
+
+/** Aktueller Lernplan des Nutzers (wird mit `applyPlanConfig` gesetzt; Standard = bisheriger Plan bis 16.12.2026). */
+export let PLAN: PlanDay[] = buildPlan();
+
+/** Plan und Prüfungstag aus den Einstellungen übernehmen. Ändert nur den Plan, nie den Lernstand der Karten. */
+export function applyPlanConfig(cfg: PlanConfig, regDay?: string): void {
+  setExamDay(cfg.examDay);
+  PLAN = buildPlan(cfg, regDay);
+}
 
 /** Wie viele neue Karten laut Plan bis einschließlich `day` eingeführt sein sollen. */
 export function plannedNewUntil(day: string): number {

@@ -1,13 +1,14 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
-import { counts, unseenIn } from "@/lib/queue";
+import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type Deck, type PlanConfig } from "@/lib/plan";
+import { counts, dueInfo, dueLabel, unseenIn } from "@/lib/queue";
 import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
 import type { Daily, SyncStatus } from "@/lib/store";
 import { Atmosphere } from "./Atmosphere";
 import { Logo } from "./Login";
 import { Leaderboard } from "./Leaderboard";
+import { PlanSheet } from "./PlanSheet";
 import { Progress } from "./Progress";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
@@ -89,6 +90,9 @@ export function Home({
   onStart,
   onQuiz,
   onSignOut,
+  planConfig,
+  regDay,
+  onPlanConfig,
 }: {
   uid: string;
   username: string;
@@ -105,6 +109,9 @@ export function Home({
   onQuiz: (c: QuizConfig) => void;
   onStart: (s: Session) => void;
   onSignOut: () => void;
+  planConfig: PlanConfig;
+  regDay?: string;
+  onPlanConfig: (c: PlanConfig) => void;
 }) {
   const now = Date.now();
   const today = dayKey(now);
@@ -119,6 +126,7 @@ export function Home({
   const [pep, setPep] = useState(PEP[0]);
   useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
   const sound = useSyncExternalStore(subscribeSound, getSoundSettings, () => SERVER_SOUND);
+  const [planOpen, setPlanOpen] = useState(false);
   const [selDay, setSelDay] = useState(() => (PLAN.find((p) => p.day >= today) ?? PLAN[PLAN.length - 1]).day);
 
   // Eingeführte Karten je Tag (für die Plan-Häkchen)
@@ -136,6 +144,14 @@ export function Home({
     if (live.length) onStart(peek ? { kind: "cram", title: `Vorschau · ${title}`, ids: live, preview: true } : { kind: "cram", title, ids: live });
   };
   const startCram = (kind: CramKind | `deck:${string}`, title: string) => startIds(title, cramIds(kind, states));
+
+  // Wochen-Set: normales Anki-Lernen nur mit den Karten dieses Stapels (Intervalle, Wiederholung, Lernstand). Ist nichts offen, bleibt eine Extra-Runde ohne Wertung.
+  const startDeck = (d: Deck) => {
+    const ids = CARDS.filter((x) => x.deck === d.id).map((x) => x.id);
+    const open = ids.some((id) => !states[id]?.deleted && (!states[id] || states[id].phase === "new")) || dueInfo(states, ids, now).due > 0;
+    if (open && !peek) onStart({ kind: "srs", deck: d.id, title: deckLabel(d) });
+    else startIds(peek ? deckLabel(d) : `${deckLabel(d)} · Extra-Runde`, ids);
+  };
 
   const syncDot = { loading: "bg-fg/40", synced: "bg-sage", pending: "bg-marker", offline: "bg-rose" }[status];
   const syncText = { loading: "lädt…", synced: "gespeichert", pending: "speichert…", offline: "offline, wird später gespeichert" }[status];
@@ -269,7 +285,7 @@ export function Home({
                   <DotNumber text={days} pitch={days > 9 ? 7 : 9} />
                   <div className="min-w-0">
                     <p className="text-xl font-light leading-tight tracking-tight">{days === 1 ? "Tag" : "Tage"} bis zur Klausur</p>
-                    <p className="mt-0.5 text-sm text-ink/75">Mittwoch, 16.12.</p>
+                    <p className="mt-0.5 text-sm text-ink/75">{WEEKDAY.format(new Date(parseDay(EXAM_DAY)))}, {DATE.format(new Date(parseDay(EXAM_DAY)))}</p>
                   </div>
                 </div>
                 <Ruler className="mt-5" count={span * 4 + 1} every={4} marker={elapsed * 4} lit={elapsed * 4} />
@@ -366,7 +382,12 @@ export function Home({
         <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-5">
           <div className="flex items-baseline justify-between">
             <h2 className="text-xl font-light">Lernplan</h2>
-            <span className="text-sm text-ink/55">7. bis 16. Dezember</span>
+            <span className="flex items-center gap-3 text-sm text-ink/55">
+              {DATE.format(new Date(parseDay(PLAN[0].day)))} bis {DATE.format(new Date(parseDay(EXAM_DAY)))}
+              <button onClick={() => setPlanOpen(true)} className="lens rounded-full px-3 py-1 text-xs text-ink transition hover:bg-fg/10 active:scale-95">
+                Anpassen
+              </button>
+            </span>
           </div>
           <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10" role="group" aria-label="Tag wählen">
             {PLAN.map((p) => (
@@ -451,10 +472,13 @@ export function Home({
               const ids = CARDS.filter((x) => x.deck === d.id);
               const ok = ids.filter((x) => isSolid(states[x.id])).length;
               const seen = ids.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
+              const unseen = ids.filter((x) => !states[x.id]?.deleted && (!states[x.id] || states[x.id].phase === "new")).length;
+              const due = dueInfo(states, ids.map((x) => x.id), now);
+              const hint = [unseen > 0 && `${unseen} neu`, due.due > 0 && `${due.due} fällig`].filter(Boolean).join(" · ") || (due.nextAt ? `nächste Wiederholung: ${dueLabel(due.nextAt, now)}` : "");
               return (
                 <button
                   key={d.id}
-                  onClick={() => startCram(`deck:${d.id}`, deckLabel(d))}
+                  onClick={() => startDeck(d)}
                   className="block w-full rounded-2xl px-3 py-2.5 text-left transition hover:bg-fg/[0.07] active:scale-[0.99]"
                 >
                   <div className="flex justify-between gap-3 text-sm">
@@ -468,6 +492,7 @@ export function Home({
                       <div className="h-full rounded-full bg-sage" style={{ width: seen ? `${(ok / seen) * 100}%` : 0 }} />
                     </div>
                   </div>
+                  {hint && <div className="mt-1.5 text-xs tabular-nums text-ink/50">{hint}</div>}
                 </button>
               );
             })}
@@ -499,6 +524,7 @@ export function Home({
           </div>
         </section>
       </motion.div>
+      {planOpen && <PlanSheet config={planConfig} regDay={regDay} onSave={onPlanConfig} onClose={() => setPlanOpen(false)} />}
     </main>
   );
 }

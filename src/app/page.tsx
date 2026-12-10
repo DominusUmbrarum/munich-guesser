@@ -49,5 +49,5 @@ export default function Page() {
     );
   }
   if (!auth) return <LoginAny />;
-  return <App key={auth.user.id} uid={auth.user.id} name={String(auth.user.email ?? "").split("@")[0]} />;
+  return <App key={auth.user.id} uid={auth.user.id} name={String(auth.user.email ?? "").split("@")[0]} createdAt={auth.user.created_at} />;
 }

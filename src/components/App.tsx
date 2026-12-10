@@ -10,9 +10,11 @@ import { useDesign } from "@/lib/design";
 import type { QuizConfig } from "@/lib/questions";
 import { dayKey } from "@/lib/srs";
 import { useStudyStore } from "@/lib/store";
+import { usePlanConfig } from "@/lib/usePlanConfig";
 import { supabase } from "@/lib/supabase";
 
-export function App({ uid, name }: { uid: string; name: string }) {
+export function App({ uid, name, createdAt }: { uid: string; name: string; createdAt?: string }) {
+  const { config: planConfig, setConfig: setPlanConfig, regDay } = usePlanConfig(uid, createdAt);
   const { states, daily, quiz, status, record, removeCard, recordQuiz } = useStudyStore(uid);
   const classic = useDesign().design === "classic";
   const HomeView = classic ? ClassicHome : Home;
@@ -97,6 +99,9 @@ export function App({ uid, name }: { uid: string; name: string }) {
         onQuiz={setQuizCfg}
         onStart={setSession}
         onSignOut={() => supabase().auth.signOut()}
+        planConfig={planConfig}
+        regDay={regDay}
+        onPlanConfig={setPlanConfig}
       />
       {quizCfg && <QuizView config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
       {session && (

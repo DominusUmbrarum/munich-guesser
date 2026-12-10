@@ -2,8 +2,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
-import { CARDS, planFor } from "@/lib/plan";
-import { counts, nextCard, stateOf, type Focus } from "@/lib/queue";
+import { CARDS, deckRange, planFor } from "@/lib/plan";
+import { counts, dueInfo, nextCard, nextDueText, stateOf, type Focus } from "@/lib/queue";
 import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
@@ -23,7 +23,7 @@ const W = "max-w-3xl xl:max-w-4xl"; // Breite von Kopfzeile, Karte und Leiste
 const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
 /** `preview`: Karten nur ansehen, ohne Bewertung, ohne Wiederholung, ohne Timer, nichts wird gespeichert (zählt nicht fürs Leaderboard). `day`: beim Lernplan-Tag mit diesem Datum starten (neue Karten aus dessen Bereich statt Tagesziel). */
-export type Session = { kind: "srs"; day?: string; title?: string } | { kind: "cram"; title: string; ids: string[]; preview?: boolean };
+export type Session = { kind: "srs"; day?: string; deck?: string; title?: string } | { kind: "cram"; title: string; ids: string[]; preview?: boolean };
 
 type Props = {
   session: Session;
@@ -71,6 +71,9 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
   const preview = session.kind === "cram" && !!session.preview;
   const focus = useMemo<Focus | undefined>(() => {
+    // Wochen-Set: nur Karten dieses Stapels (neue, lernende, fällige), alles mit dem normalen Anki-Ablauf
+    const r = session.kind === "srs" && session.deck ? deckRange(session.deck) : undefined;
+    if (r) return { from: r.from, to: r.to, only: true };
     const p = session.kind === "srs" && session.day ? planFor(session.day) : undefined;
     return p && p.newCards > 0 ? { from: p.from, to: p.to } : undefined;
   }, [session]);
@@ -99,6 +102,11 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const st = card ? stateOf(states, card.id) : null;
   const c = session.kind === "srs" ? counts(states, now, extra, focus) : null;
   const finished = !card;
+  // Wann es mit diesen Karten weitergeht (Anzeige am Ende der Runde)
+  const nextDue = useMemo(
+    () => (session.kind === "srs" && finished ? dueInfo(states, (focus?.only ? CARDS.slice(focus.from, focus.to) : CARDS).map((x) => x.id), now) : null),
+    [session.kind, finished, states, focus, now],
+  );
 
   useEffect(() => {
     if (finished && done > 0) {
@@ -328,6 +336,9 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               <p className="mt-4 font-display text-2xl font-extrabold">
                 {preview ? `${done} Karten angesehen` : `${done} Karten · ${Math.round((right / done) * 100)} % gewusst`}
               </p>
+            )}
+            {nextDue && nextDueText(nextDue, now) && (
+              <p className="mt-2 text-sm font-bold text-white/60">{nextDueText(nextDue, now)}</p>
             )}
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               {session.kind === "srs" && !focus && (

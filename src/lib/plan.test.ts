@@ -17,3 +17,85 @@ test("Tagesbereiche schließen lückenlos aneinander an", () => {
   assert.equal(days[days.length - 1].to, CARDS.length);
   assert.equal(new Set(days.map((d) => d.color)).size, days.length);
 });
+
+import { DEFAULT_PLAN_CONFIG, NEW_CUTOFF_DAYS, applyPlanConfig, buildPlan, deckRange, newDaysFrom, normalizeConfig, plannedNewUntil, shiftDay, type PlanConfig } from "./plan";
+import { DECKS } from "./plan";
+import { EXAM_DAY, daysUntilExam } from "./srs";
+import fixture from "./plan.default.fixture.json";
+
+const cfg = (p: Partial<PlanConfig>): PlanConfig => ({ ...DEFAULT_PLAN_CONFIG, ...p });
+const newDays = (plan: ReturnType<typeof buildPlan>) => plan.filter((p) => p.newCards > 0);
+
+test("Standard-Config ergibt exakt den bisherigen Plan (Altnutzer merken nichts)", () => {
+  assert.deepEqual(JSON.parse(JSON.stringify(buildPlan())), fixture);
+  assert.deepEqual(JSON.parse(JSON.stringify(buildPlan(DEFAULT_PLAN_CONFIG, "2026-12-01"))), fixture); // früh registriert = ab Planstart
+});
+
+test("Plan richtet sich rückwärts nach dem Prüfungstag", () => {
+  const e = "2026-12-20";
+  const plan = buildPlan(cfg({ examDay: e }));
+  const tail = plan.slice(-3);
+  assert.deepEqual(tail.map((p) => p.day), [shiftDay(e, -2), shiftDay(e, -1), e]);
+  assert.equal(tail[2].exam, true);
+  const nd = newDays(plan);
+  assert.equal(nd[nd.length - 1].day, shiftDay(e, -NEW_CUTOFF_DAYS));
+  assert.equal(nd[0].day, "2026-12-07");
+  assert.equal(nd.reduce((n, p) => n + p.newCards, 0), CARDS.length);
+});
+
+test("Später registriert: Start am Registrierungstag, mehr Karten pro Tag, alle Karten bleiben im Plan", () => {
+  const early = newDays(buildPlan(DEFAULT_PLAN_CONFIG));
+  const late = newDays(buildPlan(DEFAULT_PLAN_CONFIG, "2026-12-11"));
+  assert.equal(late[0].day, "2026-12-11");
+  assert.equal(late.length, 3); // 11., 12., 13.
+  assert.ok(late[0].newCards > early[0].newCards);
+  assert.equal(late.reduce((n, p) => n + p.newCards, 0), CARDS.length);
+});
+
+test("Registrierung nach dem letzten Neu-Tag: ein Tag am Stichtag E-3, nichts geht verloren", () => {
+  const plan = buildPlan(DEFAULT_PLAN_CONFIG, "2026-12-15");
+  const nd = newDays(plan);
+  assert.equal(nd.length, 1);
+  assert.equal(nd[0].day, "2026-12-13");
+  assert.equal(nd[0].newCards, CARDS.length);
+});
+
+test("Wochenweise: Tagesgrenzen liegen an Stapelgrenzen", () => {
+  const plan = newDays(buildPlan(cfg({ mode: "weekly" })));
+  const ends = new Set(DECKS.map((d) => deckRange(d.id)!.to));
+  for (const p of plan) assert.ok(ends.has(p.to), `${p.day} endet mitten im Stapel`);
+  assert.equal(plan[0].from, 0);
+  for (let i = 1; i < plan.length; i++) assert.equal(plan[i].from, plan[i - 1].to);
+  assert.equal(plan[plan.length - 1].to, CARDS.length);
+});
+
+test("Eigener Plan: Lerntage und Karten pro Tag", () => {
+  const monToFri = [1, 2, 3, 4, 5];
+  const plan = newDays(buildPlan(cfg({ mode: "custom", startDay: "2026-12-07", examDay: "2026-12-30", studyDays: monToFri })));
+  for (const p of plan) assert.ok(monToFri.includes(new Date(p.day + "T12:00:00").getDay()), p.day);
+  const capped = newDays(buildPlan(cfg({ mode: "custom", startDay: "2026-12-07", examDay: "2026-12-30", cardsPerDay: 50 })));
+  assert.equal(capped.length, Math.ceil(CARDS.length / 50));
+  assert.ok(capped.every((p) => p.newCards <= 51));
+  assert.equal(capped.reduce((n, p) => n + p.newCards, 0), CARDS.length);
+});
+
+test("applyPlanConfig setzt Plan und Prüfungstag, der Standard stellt alles zurück", () => {
+  try {
+    applyPlanConfig(cfg({ examDay: "2026-12-24" }));
+    assert.equal(EXAM_DAY, "2026-12-24");
+    assert.equal(plannedNewUntil("2026-12-21"), CARDS.length);
+    assert.equal(daysUntilExam(new Date(2026, 11, 20, 12).getTime()), 4);
+    assert.ok(newDaysFrom("2026-12-07") > 7);
+  } finally {
+    applyPlanConfig(DEFAULT_PLAN_CONFIG);
+  }
+  assert.equal(EXAM_DAY, "2026-12-16");
+  assert.equal(newDaysFrom("2026-12-07"), 7);
+});
+
+test("normalizeConfig: Unbrauchbares fällt auf den Standard zurück", () => {
+  assert.deepEqual(normalizeConfig(null), DEFAULT_PLAN_CONFIG);
+  const c = normalizeConfig({ mode: "x", examDay: "morgen", startDay: 5, studyDays: [9, "a"], cardsPerDay: -3 });
+  assert.deepEqual(c, DEFAULT_PLAN_CONFIG);
+  assert.equal(normalizeConfig({ examDay: "2026-12-20", studyDays: [3, 1, 1] }).studyDays.join(), "1,3");
+});
