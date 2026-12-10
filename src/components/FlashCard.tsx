@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DECK_BY_ID, dayOfCard, deckLabel, type Card } from "@/lib/plan";
 import { parseDay } from "@/lib/srs";
 import type { Rating } from "@/lib/srs";
-import { Icon } from "./ui";
 
 const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
 
@@ -179,12 +178,14 @@ export function FlashCard({
             <div className="flex flex-1 items-center py-6">
               <h2 className="text-3xl font-light leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
-            <div className="flex items-center justify-between gap-4 text-sm text-ink/70">
-              <span>{disableFlip ? "Tippe unten deine Antwort ein" : "Tippen zum Umdrehen, oder Leertaste"}</span>
-              {!disableFlip && (
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink text-void">
-                  <Icon name="plus" size={18} />
-                </span>
+            <div className="text-sm text-ink/70">
+              {disableFlip ? (
+                "Tippe unten deine Antwort ein"
+              ) : (
+                <>
+                  <span className="sm:hidden">Tippen zum Umdrehen</span>
+                  <span className="hidden sm:inline">Klicken oder Leertaste zum Umdrehen</span>
+                </>
               )}
             </div>
           </div>

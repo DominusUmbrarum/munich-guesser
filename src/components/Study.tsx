@@ -403,11 +403,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               </div>
               <p className="hidden text-center text-xs text-ink/40 sm:block">Strg/Cmd + Enter zum Prüfen</p>
             </div>
-          ) : !flipped ? (
-            <Button size="lg" variant="primary" className="w-full justify-between" trailing={<Icon name="plus" size={20} />} onClick={flip} silent>
-              Antwort zeigen
-            </Button>
-          ) : verdict ? (
+          ) : !flipped ? null : verdict ? (
             <VerdictPanel v={verdict} suggest={suggest} paused={paused} onPause={() => setPaused(true)} onCommit={() => suggest && rate(suggest)} />
           ) : (
             <p className="py-2 text-center text-xs text-ink/50">
