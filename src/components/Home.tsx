@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { isWeak } from "@/lib/tags";
 import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type Deck, type PlanConfig } from "@/lib/plan";
 import { counts, dueInfo, dueLabel, unseenIn } from "@/lib/queue";
 import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
@@ -62,10 +63,7 @@ export function cramIds(kind: CramKind | `deck:${string}`, states: Record<string
   }
   if (kind === "weak") {
     return seen
-      .filter((c) => {
-        const s = states[c.id];
-        return s.lapses > 0 || s.ease < 2.5 || s.phase === "learn" || s.phase === "relearn";
-      })
+      .filter((c) => isWeak(states[c.id]))
       .map((c) => c.id);
   }
   const deck = kind.slice(5);
@@ -165,6 +163,7 @@ export function Home({
   const planDate = new Date(parseDay(planDay.day));
   const planPast = planDay.day < today;
   const planOk = planDay.newCards > 0 ? introducedBy(planDay.day) >= plannedNewUntil(planDay.day) : planPast && !!daily[planDay.day]?.reviews;
+  const todayNo = PLAN.filter((p) => p.newCards > 0).findIndex((p) => p.day === today) + 1;
   const planNo = PLAN.filter((p) => p.newCards > 0).findIndex((p) => p.day === planDay.day) + 1;
   const planSeen = planDay.newCards > 0 ? CARDS.slice(planDay.from, planDay.to).filter((x) => states[x.id] && states[x.id].phase !== "new").length : 0;
 
@@ -222,6 +221,7 @@ export function Home({
               <h2 className="text-2xl font-light tracking-tight">{left === 0 ? "Für heute geschafft" : doneToday > 0 ? "Heute noch offen" : "Heute dran"}</h2>
               <p className="mt-0.5 text-sm text-ink/70">
                 {WEEKDAY.format(todayDate)}, {DATE.format(todayDate)}
+                {todayNo > 0 && <span className="text-ink/45"> · Tag {todayNo}</span>}
               </p>
             </div>
             {doneToday > 0 && <span className="rounded-full bg-shade/30 px-3.5 py-1.5 text-sm tabular-nums backdrop-blur">{doneToday} gelernt</span>}

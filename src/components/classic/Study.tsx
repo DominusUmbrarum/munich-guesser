@@ -1,4 +1,5 @@
 "use client";
+import { cardTags } from "@/lib/tags";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
@@ -328,6 +329,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               fling={fling}
               disableFlip={typed}
               suggest={suggest}
+              tags={cardTags(card, st)}
             />
           </div>
         ) : (

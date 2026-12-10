@@ -1,6 +1,7 @@
 "use client";
 import { animate, motion, useDragControls, useMotionValue, useTransform } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CardTag } from "@/lib/tags";
 import { DECK_BY_ID, deckLabel, type Card } from "@/lib/plan";
 import type { Rating } from "@/lib/srs";
 
@@ -38,6 +39,7 @@ export function FlashCard({
   fling,
   disableFlip,
   suggest,
+  tags = [],
 }: {
   card: Card;
   flipped: boolean;
@@ -52,6 +54,8 @@ export function FlashCard({
   /** Tipp-Modus: Karte erst nach der Prüfung umdrehen */
   disableFlip?: boolean;
   suggest?: Rating | null;
+  /** Klausur-Fokus / Schwache Karte */
+  tags?: CardTag[];
 }) {
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -184,6 +188,11 @@ export function FlashCard({
           <div className="flip-face cl-card flex flex-col p-6 sm:p-10">
             <div className="flex flex-wrap items-center gap-2">
               <span className={`cl-chip ${deck.guest ? "bg-hit/15 text-hit" : "bg-isar-pale text-isar"}`}>{deckLabel(deck)}</span>
+              {tags.map((t) => (
+                <span key={t.key} className="cl-chip text-night" style={{ background: `${t.color}33`, boxShadow: `inset 0 0 0 2px ${t.color}` }}>
+                  {t.key === "exam" ? "🎯" : "🩹"} {t.label}
+                </span>
+              ))}
             </div>
             <div className="mt-2 text-xs font-extrabold uppercase tracking-wider text-night/40">{card.topic}</div>
             <div className="flex flex-1 items-center justify-center py-6">

@@ -3,6 +3,7 @@ import { animate, motion, useDragControls, useTransform, type MotionValue } from
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DECK_BY_ID, dayOfCard, deckLabel, type Card } from "@/lib/plan";
 import { parseDay } from "@/lib/srs";
+import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
 
 const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
@@ -43,6 +44,7 @@ export function FlashCard({
   fling,
   disableFlip,
   suggest,
+  tags = [],
 }: {
   /** Position der Karte; liegt beim Aufrufer, damit der Hintergrund auf das Ziehen reagieren kann */
   x: MotionValue<number>;
@@ -60,6 +62,8 @@ export function FlashCard({
   /** Tipp-Modus: Karte erst nach der Prüfung umdrehen */
   disableFlip?: boolean;
   suggest?: Rating | null;
+  /** Klausur-Fokus / Schwache Karte */
+  tags?: CardTag[];
 }) {
   const rotate = useTransform(x, [-300, 0, 300], [-12, 0, 12]);
   const controls = useDragControls();
@@ -203,6 +207,12 @@ export function FlashCard({
               )}
               <span className="rounded-full bg-shade/35 px-3 py-1 text-sm text-ink/85 backdrop-blur">{deckLabel(deck)}</span>
               {deck.guest && <span className="rounded-full bg-marker px-3 py-1 text-sm font-medium text-[#0B0B0D]">Gast</span>}
+              {tags.map((t) => (
+                <span key={t.key} className="inline-flex items-center gap-2 rounded-full bg-shade/35 px-3 py-1 text-sm text-ink/90 backdrop-blur" style={{ boxShadow: `inset 0 0 0 1.5px ${t.color}` }}>
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color, boxShadow: `0 0 8px ${t.color}` }} />
+                  {t.label}
+                </span>
+              ))}
             </div>
             <div className="mt-3 pl-1 text-sm text-ink/55">{card.topic}</div>
             <div className="flex flex-1 items-center py-6">
