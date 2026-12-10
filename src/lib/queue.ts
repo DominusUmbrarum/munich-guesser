@@ -1,11 +1,12 @@
 import { CARDS, newDaysFrom, plannedNewUntil, type Card } from "./plan";
+import { laneOf, rankLess, reviewRank, type Lane } from "./priority";
 import { DAY, dayKey, daysUntilExam, effectiveDue, newState, startOfDay, type CardState } from "./srs";
 
 export { newState };
 
 const LEARN_AHEAD = 20 * 60_000; // wie Anki: Lernkarten bis 20 Min im Voraus zeigen, wenn sonst nichts da ist
 
-export type Counts = { newLeft: number; learn: number; review: number };
+export type Counts = { newLeft: number; learn: number; review: number; lanes: Record<Lane, number> };
 
 /**
  * Kartenbereich (Index in CARDS): dort starten statt beim heutigen Tagesziel.
@@ -51,18 +52,22 @@ export function counts(states: Record<string, CardState>, now: number, extra: nu
   const endOfDay = startOfDay(now, 1);
   let learn = 0;
   let review = 0;
+  const lanes: Record<Lane, number> = { weak: 0, exam: 0, hard: 0, rest: 0 };
   for (const [i, c] of CARDS.entries()) {
     if (focus?.only && (i < focus.from || i >= focus.to)) continue;
     const s = states[c.id];
     if (!s || s.deleted || s.phase === "new") continue;
     if ((s.phase === "learn" || s.phase === "relearn") && s.due < endOfDay) learn++;
-    else if (s.phase === "review" && effectiveDue(s, now) < endOfDay) review++;
+    else if (s.phase === "review" && effectiveDue(s, now) < endOfDay) {
+      review++;
+      lanes[laneOf(c, s)]++;
+    }
   }
-  return { newLeft: focus ? unseenIn(states, focus).length : newQuota(states, now, extra), learn, review };
+  return { newLeft: focus ? unseenIn(states, focus).length : newQuota(states, now, extra), learn, review, lanes };
 }
 
 /**
- * Nächste Karte: fällige Lernkarten > fällige Wiederholungen > neue Karten > Lernkarten vorziehen.
+ * Nächste Karte: fällige Lernkarten > fällige Wiederholungen (Wackelkandidaten > Klausur-Hits > Knackpunkte > Routine) > neue Karten > Lernkarten vorziehen.
  * Mit `focus` (Start bei einem anderen Plan-Tag) kommen die neuen Karten aus dem Bereich dieses Tages,
  * unabhängig vom heutigen Tagesziel.
  */
@@ -70,15 +75,13 @@ export function nextCard(states: Record<string, CardState>, now: number, extra: 
   const endOfDay = startOfDay(now, 1);
   let learnDue: { c: Card; due: number } | null = null;
   let learnSoon: { c: Card; due: number } | null = null;
-  let reviewDue: { c: Card; due: number } | null = null;
+  let reviewDue: { c: Card; rank: [number, number, number] } | null = null;
   let firstNew: Card | null = null;
-  let reps = 0;
 
   for (const [i, c] of CARDS.entries()) {
     if (c.id === skip) continue;
     const s = states[c.id];
     if (s?.deleted) continue;
-    reps += s?.reps ?? 0;
     if (focus?.only && (i < focus.from || i >= focus.to)) continue;
     if (!s || s.phase === "new") {
       if (!focus || (i >= focus.from && i < focus.to)) firstNew ??= c;
@@ -92,13 +95,15 @@ export function nextCard(states: Record<string, CardState>, now: number, extra: 
       }
     } else {
       const due = effectiveDue(s, now);
-      if (due < endOfDay && (!reviewDue || due < reviewDue.due)) reviewDue = { c, due };
+      if (due < endOfDay) {
+        const rank = reviewRank(c, s, due);
+        if (!reviewDue || rankLess(rank, reviewDue.rank)) reviewDue = { c, rank };
+      }
     }
   }
   if (learnDue) return learnDue.c;
-  // Neue und Wiederholungen abwechseln, damit es nicht eintönig wird
+  // Erst alle fälligen Wiederholungen (nach Wichtigkeit), danach die neuen Karten: nicht gemischt
   const newOk = firstNew && (focus || newQuota(states, now, extra) > 0);
-  if (reviewDue && newOk) return reps % 2 === 0 ? reviewDue.c : firstNew!;
   if (reviewDue) return reviewDue.c;
   if (newOk) return firstNew;
   if (learnSoon) return learnSoon.c;

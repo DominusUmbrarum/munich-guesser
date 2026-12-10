@@ -33,12 +33,12 @@ const QUIET_COLOR = "#B9B6AE";
 /** Frühester Start des Lernplans (Beginn der Vorbereitung). Wer sich später registriert, startet erst an seinem Registrierungstag. */
 export const PLAN_START = "2026-12-07";
 /** Neue Karten kommen nur bis zu diesem Abstand vor dem Prüfungstag dazu: danach bleibt Zeit für Wiederholungen. */
-export const NEW_CUTOFF_DAYS = 3;
+export const NEW_CUTOFF_DAYS = 1;
 
 /**
- * Persönlicher Lernplan. Alles richtet sich nach `examDay`: rückwärts davon kommen Klausur-Fokus (E-2), Generalprobe (E-1),
- * davor der letzte Tag mit neuen Karten (E-3). Die neuen Karten verteilen sich auf die Lerntage dazwischen.
- * - auto: ab Registrierung (frühestens PLAN_START) gleichmäßig bis E-3
+ * Persönlicher Lernplan. Alles richtet sich nach `examDay`: rückwärts davon kommen Klausur-Fokus (E-2), Generalprobe (E-1).
+ * Neue Karten kommen bis E-1; Klausur-Fokus und Generalprobe liegen auf den letzten Lerntagen und werden dort mit den neuen Karten zusammengelegt.
+ * - auto: ab Registrierung (frühestens PLAN_START) gleichmäßig bis E-1
  * - weekly: Stapel für Stapel (Vorlesungswochen bleiben zusammen)
  * - custom: eigener Start, eigene Lerntage, optional Karten pro Tag
  */
@@ -110,7 +110,7 @@ function rangeTitle(from: number, to: number): string {
   return parts.join(" + ");
 }
 
-/** Lerntage mit neuen Karten: von `start` bis E-3, nur gewählte Wochentage. */
+/** Lerntage mit neuen Karten: von `start` bis E-1, nur gewählte Wochentage. */
 export function newCardDays(cfg: PlanConfig, regDay?: string): string[] {
   const last = shiftDay(cfg.examDay, -NEW_CUTOFF_DAYS);
   let start = cfg.mode === "custom" && cfg.startDay ? cfg.startDay : regDay && regDay > PLAN_START ? regDay : PLAN_START;
@@ -158,11 +158,23 @@ export function buildPlan(cfg: PlanConfig = DEFAULT_PLAN_CONFIG, regDay?: string
     from = to;
   });
   const e = cfg.examDay;
-  plan.push(
-    { day: shiftDay(e, -2), title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"], color: QUIET_COLOR, from: total, to: total },
-    { day: shiftDay(e, -1), title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"], color: QUIET_COLOR, from: total, to: total },
-    { day: e, title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"], color: QUIET_COLOR, from: total, to: total },
-  );
+  const focusDay = shiftDay(e, -2);
+  const rehearsalDay = shiftDay(e, -1);
+  const focusTasks = ["Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"];
+  const rehearsalTasks = ["Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"];
+  // Fällt Klausur-Fokus/Generalprobe auf einen Tag mit neuen Karten, bleibt der Tag und bekommt die Extra-Runde dazu
+  const merge = (day: string, cram: CramKind, extra: string[]): boolean => {
+    const p = plan.find((x) => x.day === day);
+    if (!p) return false;
+    p.cram = cram;
+    p.tasks = [...p.tasks, ...extra];
+    return true;
+  };
+  if (!merge(focusDay, "exam", focusTasks))
+    plan.push({ day: focusDay, title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", ...focusTasks], color: QUIET_COLOR, from: total, to: total });
+  if (!merge(rehearsalDay, "all", rehearsalTasks))
+    plan.push({ day: rehearsalDay, title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", ...rehearsalTasks], color: QUIET_COLOR, from: total, to: total });
+  plan.push({ day: e, title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"], color: QUIET_COLOR, from: total, to: total });
   return plan;
 }
 

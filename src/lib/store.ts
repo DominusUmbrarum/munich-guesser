@@ -4,7 +4,7 @@ import type { QStat } from "./questions";
 import { newState, type CardState } from "./srs";
 import { supabase } from "./supabase";
 
-export type Daily = { reviews: number; correct: number };
+export type Daily = { reviews: number; correct: number; quiz?: number };
 type Local = {
   states: Record<string, CardState>;
   daily: Record<string, Daily>;
@@ -82,7 +82,10 @@ export function useStudyStore(uid: string) {
         if (error) throw error;
       }
       if (days.length) {
-        const rows = days.map((day) => ({ user_id: uid, day, ...l.daily[day] }));
+        const rows = days.map((day) => {
+          const { quiz, ...d } = l.daily[day];
+          return { user_id: uid, day, ...d, ...(quiz !== undefined ? { quiz_reviews: quiz } : {}) };
+        });
         const { error } = await sb.from("flash_daily").upsert(rows);
         if (error) throw error;
       }
@@ -112,7 +115,7 @@ export function useStudyStore(uid: string) {
         const sb = supabase();
         const [cardsRes, daysRes] = await Promise.all([
           sb.from("flash_card_states").select("card_id, state").eq("user_id", uid),
-          sb.from("flash_daily").select("day, reviews, correct").eq("user_id", uid),
+          sb.from("flash_daily").select("day, reviews, correct, quiz_reviews").eq("user_id", uid),
         ]);
         if (cardsRes.error) throw cardsRes.error;
         if (daysRes.error) throw daysRes.error;
@@ -138,10 +141,10 @@ export function useStudyStore(uid: string) {
             l.dirtyCards.push(row.card_id);
           }
         }
-        for (const row of daysRes.data as ({ day: string } & Daily)[]) {
+        for (const row of daysRes.data as { day: string; reviews: number; correct: number; quiz_reviews?: number }[]) {
           const mine = l.daily[row.day];
           // Zähler: der größere Wert gewinnt (andere Geräte zählen am selben Tag weiter)
-          if (!mine || row.reviews >= mine.reviews) l.daily[row.day] = { reviews: row.reviews, correct: row.correct };
+          if (!mine || row.reviews >= mine.reviews) l.daily[row.day] = { reviews: row.reviews, correct: row.correct, quiz: row.quiz_reviews ?? 0 };
           else if (!l.dirtyDays.includes(row.day)) l.dirtyDays.push(row.day);
         }
         persist();
@@ -170,7 +173,7 @@ export function useStudyStore(uid: string) {
         if (!l.dirtyCards.includes(cardId)) l.dirtyCards.push(cardId);
       }
       const d = l.daily[day] ?? { reviews: 0, correct: 0 };
-      l.daily[day] = { reviews: d.reviews + 1, correct: d.correct + (correct ? 1 : 0) };
+      l.daily[day] = { ...d, reviews: d.reviews + 1, correct: d.correct + (correct ? 1 : 0) };
       if (!l.dirtyDays.includes(day)) l.dirtyDays.push(day);
       persist();
       setStatus("pending");
@@ -201,7 +204,7 @@ export function useStudyStore(uid: string) {
       l.quiz[qid] = { ok: prev.ok + (correct ? 1 : 0), bad: prev.bad + (correct ? 0 : 1), last: correct, updated: now };
       if (!l.dirtyQuiz.includes(qid)) l.dirtyQuiz.push(qid);
       const d = l.daily[day] ?? { reviews: 0, correct: 0 };
-      l.daily[day] = { reviews: d.reviews + 1, correct: d.correct + (correct ? 1 : 0) };
+      l.daily[day] = { reviews: d.reviews + 1, correct: d.correct + (correct ? 1 : 0), quiz: (d.quiz ?? 0) + 1 };
       if (!l.dirtyDays.includes(day)) l.dirtyDays.push(day);
       persist();
       setStatus("pending");

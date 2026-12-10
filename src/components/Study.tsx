@@ -3,6 +3,8 @@ import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
 import { CARDS, deckRange, planFor } from "@/lib/plan";
+import { SectionBar } from "@/components/SectionBar";
+import { sectionOf } from "@/lib/priority";
 import { counts, dueInfo, nextCard, nextDueText, stateOf, type Focus } from "@/lib/queue";
 import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
@@ -306,6 +308,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
           <div className="shrink-0 text-sm tabular-nums text-ink/70">{cram.length} übrig</div>
         )}
       </div>
+      {c && card && !preview && <SectionBar current={sectionOf(card, st!)} counts={c} />}
       {session.title && <div className="relative mt-2 text-center text-sm text-ink/55">{session.title}</div>}
       {card && !preview && <DeleteHint />}
 

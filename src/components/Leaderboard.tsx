@@ -1,15 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
-import { activityText, isLive, nudge, rank, visibleRows, type LbTab } from "@/lib/leaderboard";
+import { activityText, isLive, nudge, rank, visibleRows, type LbKind, type LbTab } from "@/lib/leaderboard";
 import { useLeaderboard } from "@/lib/useLeaderboard";
 import { Seg, Switch } from "./ui";
 
 const LIMIT = 6;
+const KINDS: { v: LbKind; label: string; unit: string }[] = [
+  { v: "all", label: "Gesamt", unit: "Antworten" },
+  { v: "cards", label: "Karten", unit: "Karten" },
+  { v: "quiz", label: "Prüfungsfragen", unit: "Prüfungsfragen" },
+];
 
 /** Bestenliste mit Live-Aktivität. `classic` wählt die Optik des ursprünglichen Designs. */
 export function Leaderboard({ uid, refreshKey, classic = false, className = "" }: { uid: string; refreshKey: number; classic?: boolean; className?: string }) {
   const { rows, failed, now: fetched, setHidden } = useLeaderboard(uid, refreshKey);
   const [tab, setTab] = useState<LbTab>("today");
+  const [kind, setKind] = useState<LbKind>("all");
   const [expanded, setExpanded] = useState(false);
   // Die Uhr tickt mit, damit „gerade eben“ und der Live-Punkt auch zwischen zwei Abrufen stimmen.
   const [now, setNow] = useState(fetched);
@@ -19,12 +25,12 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
     return () => clearInterval(iv);
   }, []);
 
-  const ranked = rows ? rank(rows, tab) : [];
+  const ranked = rows ? rank(rows, tab, kind) : [];
   const { rows: shown, hidden: more } = visibleRows(ranked, LIMIT, expanded);
   const max = Math.max(1, ...ranked.map((r) => r.value));
   const liveCount = rows ? rows.filter((r) => !r.is_me && isLive(r, now)).length : 0;
   const me = rows?.find((r) => r.is_me);
-  const line = rows ? nudge(rows, now) : null;
+  const line = rows ? nudge(rows, now, kind) : null;
 
   const t = classic
     ? {
@@ -71,26 +77,39 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
             {liveCount === 0 ? "gerade niemand sonst am Lernen" : liveCount === 1 ? "1 weitere Person lernt gerade" : `${liveCount} weitere lernen gerade`}
           </p>
         </div>
-        {classic ? (
-          <div className="flex gap-1.5" role="radiogroup" aria-label="Zeitraum">
-            {(["today", "total"] as const).map((v) => (
-              <button key={v} role="radio" aria-checked={tab === v} onClick={() => setTab(v)} className={`cl-chip transition ${tab === v ? t.tabOn : t.tabOff}`}>
-                {v === "today" ? "Heute" : "Gesamt"}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <Seg<LbTab>
-            value={tab}
-            onChange={setTab}
-            label="Zeitraum"
-            className="w-44"
-            options={[
-              { v: "today", label: "Heute" },
-              { v: "total", label: "Gesamt" },
-            ]}
-          />
-        )}
+        <div className="flex flex-col items-start gap-2 sm:items-end">
+          {classic ? (
+            <div className="flex gap-1.5" role="radiogroup" aria-label="Zeitraum">
+              {(["today", "total"] as const).map((v) => (
+                <button key={v} role="radio" aria-checked={tab === v} onClick={() => setTab(v)} className={`cl-chip transition ${tab === v ? t.tabOn : t.tabOff}`}>
+                  {v === "today" ? "Heute" : "Gesamt"}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Seg<LbTab>
+              value={tab}
+              onChange={setTab}
+              label="Zeitraum"
+              className="w-44"
+              options={[
+                { v: "today", label: "Heute" },
+                { v: "total", label: "Gesamt" },
+              ]}
+            />
+          )}
+          {classic ? (
+            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kategorie">
+              {KINDS.map((k) => (
+                <button key={k.v} role="radio" aria-checked={kind === k.v} onClick={() => setKind(k.v)} className={`cl-chip transition ${kind === k.v ? t.tabOn : t.tabOff}`}>
+                  {k.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <Seg<LbKind> value={kind} onChange={setKind} label="Kategorie" className="w-full sm:w-72" options={KINDS.map((k) => ({ v: k.v, label: k.label }))} />
+          )}
+        </div>
       </div>
 
       {failed && !rows ? (

@@ -56,3 +56,18 @@ test("nudge", () => {
   assert.match(nudge([row({ is_me: true }), row({ username: "a", last_active: min(1) })], NOW)!, /a lernt gerade/);
   assert.match(nudge([row({ is_me: true })], NOW)!, /Noch niemand/);
 });
+
+test("rank: Kategorien Karten / Prüfungsfragen / Gesamt", () => {
+  const rows = [
+    row({ username: "a", reviews_today: 10, reviews_total: 100, quiz_today: 8, quiz_total: 20 }),
+    row({ username: "b", reviews_today: 6, reviews_total: 60, quiz_today: 0, quiz_total: 0 }),
+  ];
+  assert.deepEqual(rank(rows, "today", "all").map((x) => [x.username, x.value]), [["a", 10], ["b", 6]]);
+  assert.deepEqual(rank(rows, "today", "cards").map((x) => [x.username, x.value]), [["b", 6], ["a", 2]]);
+  assert.deepEqual(rank(rows, "total", "quiz").map((x) => [x.username, x.value, x.rank]), [["a", 20, 1], ["b", 0, null]]);
+});
+
+test("metric: fehlende Quiz-Spalten zählen als 0, Quiz nie größer als Summe", () => {
+  assert.equal(rank([row({ reviews_today: 5 })], "today", "cards")[0].value, 5);
+  assert.equal(rank([row({ reviews_today: 5, quiz_today: 9 })], "today", "quiz")[0].value, 5);
+});
