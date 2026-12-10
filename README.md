@@ -15,3 +15,6 @@ npm test                     # Algorithmus + Plan
 ```
 
 Karten stehen in `src/lib/cards.json` (aus der .apkg exportiert).
+
+## Registrierung
+Neue Accounts legt `/api/signup` über den Supabase-Admin-Zugang an (die normale Supabase-Registrierung lehnt die Fake-Mailadressen `username@users.muenchen-guessr.app` als ungültig ab). Dafür muss in Vercel die Umgebungsvariable `SUPABASE_SERVICE_ROLE_KEY` gesetzt sein (nur Server, niemals `NEXT_PUBLIC_`).

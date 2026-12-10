@@ -51,25 +51,31 @@ export function Login() {
       if (password !== password2) return setError("Die beiden Passwörter sind nicht gleich.");
       setBusy(true);
       const username = normalizeUsername(id);
-      const { data, error } = await supabase().auth.signUp({
-        email: usernameToEmail(username),
-        password,
-        options: { data: { app: "muenchen-guessr", username } },
-      });
+      let res: Response;
+      try {
+        res = await fetch("/api/signup", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+          cache: "no-store",
+        });
+      } catch {
+        setBusy(false);
+        return setError("Keine Verbindung. Bitte später nochmal versuchen.");
+      }
+      const json = (await res.json().catch(() => ({}))) as { error?: string };
+      if (!res.ok) {
+        setBusy(false);
+        return setError(json.error ?? "Registrierung hat nicht geklappt. Bitte später nochmal versuchen.");
+      }
+      // Account existiert, jetzt direkt einloggen
+      const { error } = await supabase().auth.signInWithPassword({ email: usernameToEmail(username), password });
       setBusy(false);
       if (error) {
-        const m = error.message.toLowerCase();
-        if (m.includes("already") || m.includes("registered")) return setError("Diesen Username gibt es schon. Such dir einen anderen aus oder melde dich an.");
-        if (error.status === 429 || m.includes("rate")) return setError("Zu viele Versuche. Bitte kurz warten.");
-        if (m.includes("password")) return setError("Das Passwort wurde abgelehnt. Bitte ein anderes wählen.");
-        return setError("Registrierung hat nicht geklappt. Bitte später nochmal versuchen.");
-      }
-      // Ohne Session (z. B. Username existiert schon oder Bestätigung nötig) gibt es kein automatisches Einloggen.
-      if (!data.session) {
         setPassword("");
         setPassword2("");
         setMode("login");
-        return setError("Fast fertig: Bitte jetzt mit Username und Passwort anmelden. Klappt das nicht, ist der Username schon vergeben.");
+        return setError("Account erstellt. Bitte jetzt mit Username und Passwort anmelden.");
       }
       return; // eingeloggt, die Seite wechselt automatisch
     }
