@@ -33,15 +33,57 @@ export function deckLights(id: string): [string, string, string] {
   const i = DECKS.findIndex((d) => d.id === id);
   return i < 0 ? ["#B9B6AE", "#B9B6AE", "#B9B6AE"] : DECK_LIGHTS[i % DECK_LIGHTS.length];
 }
-/** Weiches Licht an der Unterkante in den Farben des Stapels (für Karten und Kalender-Chips). `k` skaliert die Stärke. */
+type AuraKind = "mono" | "rainbow";
+type AuraEdge = "bottom" | "top" | "left" | "right";
+/** Stil, Kante und Lage des Hügels je Stapel: gleiche Bildsprache, aber nicht überall gleich ausgerichtet. */
+const DECK_AURA: [AuraKind, AuraEdge, number][] = [
+  ["rainbow", "bottom", 62],
+  ["mono", "bottom", 40],
+  ["rainbow", "right", 55],
+  ["mono", "left", 45],
+  ["rainbow", "bottom", 30],
+  ["mono", "top", 60],
+  ["mono", "bottom", 55],
+  ["rainbow", "left", 40],
+  ["rainbow", "bottom", 72],
+  ["mono", "right", 38],
+  ["rainbow", "top", 35],
+  ["mono", "bottom", 66],
+  ["rainbow", "left", 60],
+];
+
+/**
+ * Licht-Verlauf wie in der Vorlage: dunkler Hügel am Rand mit hellem Saum und Farblicht dahinter.
+ * `rainbow` mischt drei Farben, `mono` ist eine Farbe mit feinem Horizont. Die Kante variiert je Stapel. `k` skaliert die Stärke.
+ */
 export function deckAura(id: string, k = 1): string {
-  const [a, b, c] = deckLights(id);
-  const al = (x: number) => Math.round(Math.min(1, x * k) * 255).toString(16).padStart(2, "0");
-  return [
-    `radial-gradient(80% 95% at 8% 115%, ${a}${al(1)} 0%, ${a}${al(0.55)} 40%, transparent 78%)`,
-    `radial-gradient(70% 85% at 50% 120%, ${b}${al(1)} 0%, ${b}${al(0.55)} 40%, transparent 78%)`,
-    `radial-gradient(80% 95% at 92% 115%, ${c}${al(1)} 0%, ${c}${al(0.55)} 40%, transparent 78%)`,
-  ].join(", ");
+  const i = DECKS.findIndex((d) => d.id === id);
+  const [c0, c1, c2] = deckLights(id);
+  const [kind, edge, u] = DECK_AURA[(i < 0 ? 0 : i) % DECK_AURA.length];
+  const al = (x: number) => Math.round(Math.max(0, Math.min(1, x * k)) * 255).toString(16).padStart(2, "0");
+  const at = (along: number, depth: number) => {
+    const pt = { bottom: [along, 100 - depth], top: [along, depth], left: [depth, along], right: [100 - depth, along] }[edge];
+    return `${pt[0]}% ${pt[1]}%`;
+  };
+  const size = (a: number, b: number) => (edge === "bottom" || edge === "top" ? `${a}% ${b}%` : `${b}% ${a}%`);
+  const g = (a: number, b: number, along: number, depth: number, stops: string) => `radial-gradient(${size(a, b)} at ${at(along, depth)}, ${stops})`;
+  const hillB = kind === "rainbow" ? 11 : 8;
+  const hillA = kind === "rainbow" ? 40 : 46;
+  const layers: string[] = [];
+  // heller Saum auf dem Hügel, dann der dunkle Hügel selbst
+  layers.push(g(hillA, hillB, u, -1, `transparent 95%, ${kind === "rainbow" ? "#FFF3E0" : c1}${al(0.55)} 98%, transparent 100%`));
+  if (kind === "mono") layers.push(g(44, 1.1, u, 7, `#FFFFFF${al(0.95)} 0%, ${c1}${al(0.7)} 45%, transparent 100%`));
+  layers.push(g(hillA, hillB, u, -1, `#08090E 0%, #0B0C12 92%, transparent 100%`));
+  if (kind === "rainbow") {
+    const x = (d: number) => Math.max(8, Math.min(92, u + d));
+    layers.push(g(55, 92, x(-28), 0, `${c0}${al(1)} 0%, ${c0}${al(0.42)} 36%, transparent 78%`));
+    layers.push(g(50, 88, x(0), 2, `${c1}${al(1)} 0%, ${c1}${al(0.42)} 36%, transparent 78%`));
+    layers.push(g(55, 92, x(28), 0, `${c2}${al(1)} 0%, ${c2}${al(0.42)} 36%, transparent 78%`));
+  } else {
+    layers.push(g(95, 80, u, 0, `${c0}${al(1)} 0%, ${c0}${al(0.55)} 40%, transparent 78%`));
+    layers.push(g(70, 55, u, 0, `${c1}${al(0.6)} 0%, transparent 70%`));
+  }
+  return layers.join(", ");
 }
 
 export type CramKind = "exam" | "weak" | "all";
