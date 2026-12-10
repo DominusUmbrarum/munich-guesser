@@ -10,8 +10,10 @@ const LABEL_H = 128; // Spaltenbeschriftung (senkrecht)
 const DOT = 8;
 
 const LEGEND_CARDS: { s: DotStatus; label: string }[] = [
-  { s: "solid", label: "sicher" },
-  { s: "learning", label: "im Lernen" },
+  { s: "again", label: "Nochmal" },
+  { s: "hard", label: "Schwer" },
+  { s: "good", label: "Gut" },
+  { s: "easy", label: "Einfach" },
   { s: "fresh", label: "neu" },
 ];
 const LEGEND_QUESTIONS: { s: DotStatus; label: string }[] = [
@@ -51,7 +53,8 @@ export function ScatterPlot({
   note: string;
   onColumn?: (r: DotRow) => void;
 }) {
-  const legend = kind === "cards" ? LEGEND_CARDS : LEGEND_QUESTIONS;
+  const hasSeen = columns.some((r) => r.dots.some((d) => d.status === "seen"));
+  const legend = kind === "cards" ? (hasSeen ? [...LEGEND_CARDS, { s: "seen" as DotStatus, label: "geübt, Bewertung unbekannt" }] : LEGEND_CARDS) : LEGEND_QUESTIONS;
   const scale = Math.max(1, ...columns.map((r) => (r.weight?.exam ?? 0) + (r.weight?.practice ?? 0)));
   const hasWeight = columns.some((r) => r.weight);
   const widths = columns.map((r) => colWidth(r.dots.length));

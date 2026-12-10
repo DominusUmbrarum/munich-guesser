@@ -15,6 +15,7 @@ export type CardState = {
   first: number | null; // Zeitpunkt der ersten Antwort (ms)
   updated: number; // ms, zum Zusammenführen Gerät ↔ Cloud
   deleted?: boolean; // vom Nutzer gelöscht: taucht nirgends mehr auf
+  last?: Rating; // zuletzt gegebene Bewertung (Nochmal/Schwer/Gut/Einfach), färbt die Punkte im Fortschritt
 };
 
 export const MIN = 60_000;
@@ -80,7 +81,7 @@ export function effectiveDue(s: CardState, now: number): number {
 }
 
 export function answer(prev: CardState, rating: Rating, now: number): CardState {
-  const s: CardState = { ...prev, reps: prev.reps + 1, first: prev.first ?? now, updated: now };
+  const s: CardState = { ...prev, reps: prev.reps + 1, first: prev.first ?? now, updated: now, last: rating };
 
   if (s.phase === "new" || s.phase === "learn") {
     s.phase = "learn";

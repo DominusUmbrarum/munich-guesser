@@ -38,6 +38,21 @@ test("Status der Punkte, gelöschte Karten fehlen", () => {
   assert.equal(q.flatMap((r) => r.dots).find((d) => d.key === QUESTIONS[0].id)!.status, "right");
 });
 
+test("Karten-Punkte: Farbe = zuletzt gegebene Bewertung", () => {
+  const ids = CARDS.slice(0, 6).map((c) => c.id);
+  const states = {
+    [ids[0]]: st({ phase: "learn", last: 1 }),
+    [ids[1]]: st({ phase: "review", last: 2 }),
+    [ids[2]]: st({ phase: "review", last: 3 }),
+    [ids[3]]: st({ phase: "review", last: 4 }),
+    [ids[4]]: st({ phase: "review" }), // alter Stand ohne gemerkte Bewertung
+  };
+  const dots = new Map(setRows(states).flatMap((r) => r.dots).map((d) => [d.key, d]));
+  assert.deepEqual(ids.map((i) => dots.get(i)!.status), ["again", "hard", "good", "easy", "seen", "fresh"]);
+  assert.equal(dots.get(ids[0])!.solid, false);
+  assert.equal(dots.get(ids[1])!.solid, true);
+});
+
 test("Lücken: nicht angefangene Sets und dünne, wichtige Themen", () => {
   const g = gaps({});
   assert.equal(g.filter((x) => x.tone === "missing").length, 13);
