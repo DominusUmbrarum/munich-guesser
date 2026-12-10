@@ -100,7 +100,7 @@
   "kind": "feeb",
   "topic": "w2",
   "sub": "",
-  "q": "Imagine you are an entrepreneurial manager at HIPP, a German mid-sized baby food producer. Which change(s) in the environment might NOT be an opportunity for you? (Variante 2)",
+  "q": "Imagine you are an entrepreneurial manager at HIPP, a German mid-sized baby food producer. Which change(s) in the environment might NOT be an opportunity for you?",
   "opts": [
    "Chemicals found regularly in Asian baby food.",
    "Ageing population in Western countries with a higher need for easily digestible food.",
@@ -324,7 +324,7 @@
   "kind": "feeb",
   "topic": "w3",
   "sub": "",
-  "q": "Which of the following rules was applied in the IDEO shopping cart video? (Variante 1)",
+  "q": "Which of the following rules was applied in the IDEO shopping cart video?",
   "opts": [
    "Defer judgement.",
    "Work in homogeneous teams of trained designers.",
@@ -340,7 +340,7 @@
   "kind": "feeb",
   "topic": "w3",
   "sub": "",
-  "q": "Which of the following statements regarding prototyping is INCORRECT? (Variante 2)",
+  "q": "Which of the following statements regarding prototyping is INCORRECT?",
   "opts": [
    "Prototyping is used to avoid bigger costs in the future.",
    "Prototyping is used to generate first revenues fast.",
