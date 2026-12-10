@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { Exam } from "@/components/Exam";
 import { Home } from "@/components/Home";
 import { Quiz } from "@/components/Quiz";
 import { Study, type Session } from "@/components/Study";
@@ -8,6 +9,7 @@ import { Quiz as ClassicQuiz } from "@/components/classic/Quiz";
 import { Study as ClassicStudy } from "@/components/classic/Study";
 import { useDesign } from "@/lib/design";
 import type { QuizConfig } from "@/lib/questions";
+import { examKey, parseExamSave } from "@/lib/exam";
 import { dayKey } from "@/lib/srs";
 import { useStudyStore } from "@/lib/store";
 import { usePlanConfig } from "@/lib/usePlanConfig";
@@ -24,6 +26,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
   const [typed, setTypedState] = useState(false);
   const [autoRate, setAutoRateState] = useState(true);
   const [quizCfg, setQuizCfg] = useState<QuizConfig | null>(null);
+  const [examOpen, setExamOpen] = useState(false);
   const extraKey = `eship-extra:${uid}:${dayKey()}`;
   const [extra, setExtra] = useState(0);
   const [, setTick] = useState(0);
@@ -46,6 +49,12 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
     setTypedState(localStorage.getItem("eship-typed") === "1");
     setAutoRateState(localStorage.getItem("eship-autorate") !== "0");
   }, []);
+  // Laufende Probeklausur nach Reload direkt wieder öffnen
+  useEffect(() => {
+    try {
+      setExamOpen(parseExamSave(localStorage.getItem(examKey(uid)), Date.now()) !== null);
+    } catch {}
+  }, [uid]);
   const setAutoRate = useCallback((v: boolean) => {
     setAutoRateState(v);
     try {
@@ -97,6 +106,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         autoRate={autoRate}
         onAutoRate={setAutoRate}
         onQuiz={setQuizCfg}
+        onExam={() => setExamOpen(true)}
         onStart={setSession}
         onSignOut={() => supabase().auth.signOut()}
         planConfig={planConfig}
@@ -104,6 +114,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         onPlanConfig={setPlanConfig}
       />
       {quizCfg && <QuizView config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
+      {examOpen && <Exam uid={uid} classic={classic} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
       {session && (
         <StudyView typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
