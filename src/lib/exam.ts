@@ -6,6 +6,22 @@ export const EXAM_SECONDS = 3600;
 export const EXAM_REAL_SHARE = 0.6;
 export const PASS_RATE = 0.5;
 
+export const shareKey = "eship-exam-share";
+/** Anteil in Prozent auf 0…100 in Zehnerschritten begrenzen. */
+export function clampShare(n: number): number {
+  if (!Number.isFinite(n)) return Math.round(EXAM_REAL_SHARE * 100);
+  return Math.max(0, Math.min(100, Math.round(n / 10) * 10));
+}
+/** Gespeicherter Altklausur-Anteil in Prozent (Standard 60). */
+export function loadShare(): number {
+  try {
+    const raw = localStorage.getItem(shareKey);
+    return raw === null ? Math.round(EXAM_REAL_SHARE * 100) : clampShare(Number(raw));
+  } catch {
+    return Math.round(EXAM_REAL_SHARE * 100);
+  }
+}
+
 /** Mischt die Antwortoptionen und rechnet den Index der richtigen Antwort um. */
 export function shuffleOptions(q: Question): Question {
   const order = shuffle(q.opts.map((_, i) => i));
@@ -16,10 +32,10 @@ export function shuffleOptions(q: Question): Question {
  * Zieht eine neue Probeklausur: bevorzugt echte Altklausur-Fragen, mit Übungsfragen aufgefüllt,
  * Reihenfolge und Antwortoptionen gemischt. Jeder Aufruf liefert eine andere Klausur.
  */
-export function buildExam(pool: Question[] = QUESTIONS, count = EXAM_COUNT): Question[] {
+export function buildExam(pool: Question[] = QUESTIONS, count = EXAM_COUNT, share = EXAM_REAL_SHARE): Question[] {
   const real = shuffle(pool.filter((q) => q.kind === "exam"));
   const practice = shuffle(pool.filter((q) => q.kind === "practice"));
-  const wantReal = Math.min(real.length, Math.round(count * EXAM_REAL_SHARE));
+  const wantReal = Math.min(real.length, Math.round(count * Math.max(0, Math.min(1, share))));
   let picked = [...real.slice(0, wantReal), ...practice.slice(0, count - wantReal)];
   // zu wenige Übungsfragen: mit weiteren echten auffüllen
   if (picked.length < count) picked = [...picked, ...real.slice(wantReal, wantReal + count - picked.length)];

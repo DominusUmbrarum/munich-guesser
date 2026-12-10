@@ -9,6 +9,7 @@ import {
   formatClock,
   gradeExam,
   historyKey,
+  loadShare,
   notesKey,
   parseExamSave,
   parseHistory,
@@ -95,7 +96,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
 
   // Laufenden Stand wiederherstellen, sonst neue Klausur ziehen
   const [saved] = useState(() => loadSave(uid));
-  const [questions, setQuestions] = useState<Question[]>(() => saved?.questions ?? buildExam());
+  const [questions, setQuestions] = useState<Question[]>(() => saved?.questions ?? buildExam(QUESTIONS, EXAM_COUNT, loadShare() / 100));
   const [answers, setAnswers] = useState<(number | null)[]>(() => saved?.answers ?? Array(saved?.questions.length ?? EXAM_COUNT).fill(null));
   const [flags, setFlags] = useState<boolean[]>(() => saved?.flags ?? Array(saved?.questions.length ?? EXAM_COUNT).fill(false));
   const [notes, setNotes] = useState<Record<string, string>>(() => {
@@ -374,7 +375,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
                     {grade.wrong + grade.open} falsche/offene nochmal
                   </Button>
                 )}
-                <Button variant="white" onClick={() => restart(buildExam())}>
+                <Button variant="white" onClick={() => restart(buildExam(QUESTIONS, EXAM_COUNT, loadShare() / 100))}>
                   Neue Klausur
                 </Button>
                 <Button onClick={close}>Zur Übersicht</Button>

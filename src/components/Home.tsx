@@ -17,6 +17,7 @@ import type { Session } from "./Study";
 import { getSoundSettings, play, subscribeSound, updateSoundSettings } from "@/lib/sound";
 import { DesignControls, ThemeButton } from "./DesignControls";
 import { ExamTile } from "./ExamTile";
+import { Radar } from "./Radar";
 import { Button, DayPill, DotNumber, LensButton, Ruler, Switch } from "./ui";
 
 const SERVER_SOUND = { volume: 0.7, muted: false };
@@ -504,6 +505,7 @@ export function Home({
         </section>
 
         <Leaderboard uid={uid} refreshKey={doneToday} className="lg:col-span-5" />
+        <Radar quiz={quiz} classic={false} onQuiz={onQuiz} className="lg:col-span-7" />
 
         {/* Einstellungen */}
         <section className="glass p-5 sm:p-6 lg:col-span-12">
