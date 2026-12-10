@@ -8,6 +8,7 @@ export type LbRow = {
   reviews_total: number;
   streak: number;
   cards_started: number;
+  cards_seen_today: number;
   last_active: string | null;
   last_kind: "card" | "quiz" | null;
 };

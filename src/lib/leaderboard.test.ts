@@ -12,6 +12,7 @@ const row = (o: Partial<LbRow>): LbRow => ({
   reviews_total: 0,
   streak: 0,
   cards_started: 0,
+  cards_seen_today: 0,
   last_active: null,
   last_kind: null,
   ...o,
