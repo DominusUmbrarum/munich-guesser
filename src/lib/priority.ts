@@ -2,7 +2,7 @@ import type { Card } from "./plan";
 import { lastRating, type CardState } from "./srs";
 
 /**
- * Reihenfolge der Wiederholung: erst Wackelkandidaten, dann Klausur-Hits, dann Knackpunkte, zuletzt der Rest.
+ * Reihenfolge der Wiederholung: erst Schwach, dann Klausurrelevant, dann Anspruchsvoll, zuletzt der Rest.
  * Neue Karten kommen erst danach (kein Mischen von Wiederholung und Neuem).
  */
 export type Lane = "weak" | "exam" | "hard" | "rest";
@@ -10,17 +10,17 @@ export type Section = Lane | "new";
 
 export const LANES: Lane[] = ["weak", "exam", "hard", "rest"];
 export const SECTION_LABEL: Record<Section, string> = {
-  weak: "Wackelkandidaten",
-  exam: "Klausur-Hits",
-  hard: "Knackpunkte",
-  rest: "Routine",
-  new: "Neue Karten",
+  weak: "Schwach",
+  exam: "Klausurrelevant",
+  hard: "Anspruchsvoll",
+  rest: "Gefestigt",
+  new: "Neu",
 };
 export const SECTION_HINT: Record<Section, string> = {
-  weak: "Hier hast du zuletzt gepatzt",
+  weak: "Zuletzt Fehler gemacht",
   exam: "Kam schon in Klausuren dran",
-  hard: "Inhaltlich knifflig",
-  rest: "Sitzt eigentlich",
+  hard: "Inhaltlich schwierig",
+  rest: "Sitzt bereits",
   new: "Heute neu dazu",
 };
 
