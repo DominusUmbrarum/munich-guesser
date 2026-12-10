@@ -1,6 +1,6 @@
 import { CARDS, DECKS, PLAN, deckLabel, type Deck } from "./plan";
 import { QUESTIONS, type QStat } from "./questions";
-import type { CardState, Rating } from "./srs";
+import { lastRating, type CardState, type Rating } from "./srs";
 import type { Daily } from "./store";
 import { TOPICS, topicOfCard, weekWeight, type Priority } from "./topics";
 
@@ -50,7 +50,11 @@ export function plain(html: string, max = 110): string {
 
 const alive = (s: CardState | undefined) => !s?.deleted;
 const BY_RATING: Record<Rating, DotStatus> = { 1: "again", 2: "hard", 3: "good", 4: "easy" };
-const cardStatus = (s: CardState | undefined): DotStatus => (!s || s.phase === "new" ? "fresh" : s.last ? BY_RATING[s.last] : "seen");
+const cardStatus = (s: CardState | undefined): DotStatus => {
+  if (!s || s.phase === "new") return "fresh";
+  const r = lastRating(s);
+  return r ? BY_RATING[r] : "seen";
+};
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
 /**

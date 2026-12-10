@@ -156,3 +156,21 @@ export function previewLabel(prev: CardState, rating: Rating, now: number): stri
 export function isSolid(s: CardState | undefined): boolean {
   return !!s && s.phase === "review";
 }
+
+/**
+ * Zuletzt gegebene Bewertung. Karten, die vor Einführung des Feldes `last` beantwortet wurden, haben keine gespeicherte:
+ * Dann wird sie aus dem Stand geschätzt (Lernschritt und Abstand bis zur Fälligkeit, Leichtigkeit, Vergessen). Eine Schätzung,
+ * sobald die Karte wieder drankommt, steht die echte Bewertung drin.
+ */
+export function lastRating(s: CardState): Rating | null {
+  if (s.last) return s.last;
+  if (s.phase === "new" || s.reps === 0) return null;
+  if (s.phase === "relearn") return 1;
+  if (s.phase === "learn") {
+    if (s.step >= 1) return 3;
+    return s.due - s.updated < 3 * MIN ? 1 : 2; // 1 Min = Nochmal, 5,5 Min = Schwer
+  }
+  if (s.ease > START_EASE + 0.01) return 4;
+  if (s.ease < START_EASE - 0.01) return 2;
+  return 3;
+}
