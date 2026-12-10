@@ -96,7 +96,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
 
   const wrong = useMemo(() => results.filter((r) => !r.ok), [results]);
   const byKind = useMemo(() => {
-    const r: Record<string, [number, number]> = { exam: [0, 0], practice: [0, 0] };
+    const r: Record<string, [number, number]> = { exam: [0, 0], practice: [0, 0], feeb: [0, 0] };
     for (const x of results) {
       r[x.q.kind][1]++;
       if (x.ok) r[x.q.kind][0]++;
@@ -258,7 +258,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                 <h2 className="mt-8 text-4xl font-light tracking-tight">{pct >= 90 ? "Überragend" : pct >= 70 ? "Stark" : pct >= 50 ? "Solide, weiter so" : "Dranbleiben, das sitzt bald"}</h2>
                 {config.kind === "both" && (
                   <p className="mt-3 text-sm text-ink/65">
-                    Echte Klausur: {byKind.exam[0]}/{byKind.exam[1]} · Übung: {byKind.practice[0]}/{byKind.practice[1]}
+                    Echte Klausur: {byKind.exam[0]}/{byKind.exam[1]} · Übung: {byKind.practice[0]}/{byKind.practice[1]} · FEEB: {byKind.feeb[0]}/{byKind.feeb[1]}
                   </p>
                 )}
               </>

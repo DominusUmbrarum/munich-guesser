@@ -54,7 +54,7 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
     <section className="cl-glass p-5">
       <h2 className="font-display text-2xl font-extrabold">📝 Prüfungsfragen</h2>
       <p className="text-sm font-bold text-white/60">
-        {total("exam")} echte Klausurfragen + {total("practice")} Übungsfragen · {answered} schon beantwortet
+        {total("exam")} echte Klausurfragen + {total("practice")} Übungsfragen + {total("feeb")} FEEB · {answered} schon beantwortet
       </p>
 
       <div className="mt-4 space-y-3">
@@ -78,7 +78,8 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
             options={[
               { v: "practice", label: "Übung", hint: `${total("practice")}` },
               { v: "exam", label: "Echte Klausur", hint: `${total("exam")}` },
-              { v: "both", label: "Beides", hint: `${total("both")}` },
+              { v: "feeb", label: "FEEB", hint: `${total("feeb")}` },
+              { v: "both", label: "Alle", hint: `${total("both")}` },
             ]}
           />
         </div>

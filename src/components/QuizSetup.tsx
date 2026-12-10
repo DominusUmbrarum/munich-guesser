@@ -113,7 +113,7 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-xl font-light">Prüfungsfragen</h2>
         <p className="text-sm text-ink/55">
-          {total("exam")} aus echten Klausuren, {total("practice")} zum Üben · {answered} beantwortet
+          {total("exam")} aus echten Klausuren, {total("practice")} zum Üben, {total("feeb")} FEEB · {answered} beantwortet
         </p>
       </div>
 
@@ -140,7 +140,8 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
               options={[
                 { v: "practice", label: "Übung", hint: `${total("practice")}` },
                 { v: "exam", label: "Klausur", hint: `${total("exam")}` },
-                { v: "both", label: "Beides", hint: `${total("both")}` },
+                { v: "feeb", label: "FEEB", hint: `${total("feeb")}` },
+                { v: "both", label: "Alle", hint: `${total("both")}` },
               ]}
             />
           </div>

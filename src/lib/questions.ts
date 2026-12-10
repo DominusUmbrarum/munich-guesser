@@ -1,6 +1,7 @@
 import raw from "./questions.json";
+import feeb from "./feeb.json";
 
-export type Kind = "exam" | "practice";
+export type Kind = "exam" | "practice" | "feeb";
 export type Question = {
   id: string;
   kind: Kind;
@@ -13,7 +14,7 @@ export type Question = {
   src: string;
 };
 
-export const QUESTIONS = raw as Question[];
+export const QUESTIONS = [...(raw as Question[]), ...(feeb as Question[])];
 
 export const TOPICS = [
   { id: "w1", label: "Woche 1", sub: "Intro & Personality" },
@@ -61,20 +62,20 @@ export function matching(cfg: QuizConfig, stats: Record<string, QStat>): Questio
   });
 }
 
-/** Zufällig gemischt; bei „beides“ sind echte Klausurfragen und Übungsfragen gleichmäßig verteilt. */
+/** Zufällig gemischt; bei „alle“ sind die Fragenarten gleichmäßig verteilt. */
 export function buildQuiz(cfg: QuizConfig, stats: Record<string, QStat>): Question[] {
   const pool = matching(cfg, stats);
   const n = cfg.count > 0 ? cfg.count : pool.length;
   if (cfg.kind !== "both") return shuffle(pool).slice(0, n);
-  const ex = shuffle(pool.filter((q) => q.kind === "exam"));
-  const pr = shuffle(pool.filter((q) => q.kind === "practice"));
+  // reihum aus den Töpfen ziehen (Klausur, Übung, FEEB), solange noch welche voll sind
+  const bins = KINDS.map((k) => shuffle(pool.filter((q) => q.kind === k))).filter((b) => b.length);
   const out: Question[] = [];
-  // echte Fragen sind seltener: abwechselnd ziehen, solange beide Töpfe voll sind
-  while (out.length < n && (ex.length || pr.length)) {
-    if (ex.length && (out.length % 2 === 0 || !pr.length)) out.push(ex.pop()!);
-    else if (pr.length) out.push(pr.pop()!);
+  for (let i = 0; out.length < n && bins.some((b) => b.length); i++) {
+    const b = bins[i % bins.length];
+    if (b.length) out.push(b.pop()!);
   }
   return shuffle(out);
 }
 
-export const KIND_LABEL: Record<Kind, string> = { exam: "Echte Klausur", practice: "Übung" };
+export const KINDS: Kind[] = ["exam", "practice", "feeb"];
+export const KIND_LABEL: Record<Kind, string> = { exam: "Echte Klausur", practice: "Übung", feeb: "FEEB" };
