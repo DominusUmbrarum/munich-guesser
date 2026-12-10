@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { answer, daysUntilExam, effectiveDue, maxInterval, newState, previewLabel, startOfDay } from "./srs";
+import { MIN, answer, daysUntilExam, effectiveDue, lastRating, maxInterval, newState, previewLabel, startOfDay } from "./srs";
 import { CARDS, PLAN, plannedNewUntil } from "./plan";
 
 const at = (s: string) => new Date(s).getTime();
@@ -69,4 +69,18 @@ test("zu weit geplante Wiederholungen werden vor die Klausur gezogen", () => {
   assert.equal(effectiveDue(s, now), startOfDay(now, 4) + 4 * 3600_000);
   const near = { ...s, due: startOfDay(now, 2) + 4 * 3600_000 };
   assert.equal(effectiveDue(near, now), near.due);
+});
+
+test("lastRating: gespeicherte Bewertung zählt, sonst Schätzung aus dem Stand", () => {
+  const t = 1_000_000_000_000;
+  const base = { ...newState(), reps: 3, updated: t };
+  assert.equal(lastRating({ ...base, phase: "review", ivl: 3, ease: 2.5, last: 4 }), 4);
+  assert.equal(lastRating(newState()), null);
+  assert.equal(lastRating({ ...base, phase: "relearn" }), 1);
+  assert.equal(lastRating({ ...base, phase: "learn", step: 0, due: t + MIN }), 1);
+  assert.equal(lastRating({ ...base, phase: "learn", step: 0, due: t + 5.5 * MIN }), 2);
+  assert.equal(lastRating({ ...base, phase: "learn", step: 1, due: t + 10 * MIN }), 3);
+  assert.equal(lastRating({ ...base, phase: "review", ivl: 3, ease: 2.65 }), 4);
+  assert.equal(lastRating({ ...base, phase: "review", ivl: 3, ease: 2.35 }), 2);
+  assert.equal(lastRating({ ...base, phase: "review", ivl: 1, ease: 2.5 }), 3);
 });
