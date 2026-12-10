@@ -49,16 +49,16 @@ function buildPlan(): PlanDay[] {
   NEW_DAYS.forEach((day, i) => {
     const to = Math.round((CARDS.length * (i + 1)) / NEW_DAYS.length);
     const n = to - from;
-    const tasks = i === 0 ? [`${n} neue Karten`, "Heute zählt nur der Start 🚀"] : ["Alle fälligen Wiederholungen", `${n} neue Karten`];
+    const tasks = i === 0 ? [`${n} neue Karten`, "Heute zählt nur der Start"] : ["Alle fälligen Wiederholungen", `${n} neue Karten`];
     if (i === 3) tasks.push("Extra: Schwache Karten (5 Min)");
-    if (i === NEW_DAYS.length - 1) tasks.push("Danach kennst du jede Karte 🎉");
+    if (i === NEW_DAYS.length - 1) tasks.push("Danach kennst du jede Karte");
     days.push({ day, title: rangeTitle(from, to), newCards: n, tasks });
     from = to;
   });
   days.push(
     { day: "2026-12-14", title: "Klausur-Fokus & Schwachstellen", newCards: 0, cram: "exam", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Klausur-Fokus“", "Extra-Runde „Schwache Karten“ bis alle sitzen"] },
-    { day: "2026-12-15", title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen 😴"] },
-    { day: "2026-12-16", title: "Klausur! 💪", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"] },
+    { day: "2026-12-15", title: "Generalprobe", newCards: 0, cram: "all", tasks: ["Alle fälligen Wiederholungen", "Extra-Runde „Alles“: jede Karte einmal", "Früh schlafen"] },
+    { day: "2026-12-16", title: "Klausur", newCards: 0, exam: true, tasks: ["Morgens nur die fälligen Karten (max. 15 Min)", "Frühstücken, rechtzeitig los – du bist vorbereitet"] },
   );
   return days;
 }

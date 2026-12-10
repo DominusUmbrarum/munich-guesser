@@ -1,24 +1,24 @@
 import type { Config } from "tailwindcss";
 
+// Designsprache „Aura": schwarzer Grund, weiches Licht als Material, leichte Schrift.
 const config: Config = {
   content: { relative: true, files: ["./src/**/*.{ts,tsx}"] },
   theme: {
     extend: {
       colors: {
-        night: { DEFAULT: "#071A3D", 2: "#0C2757", 3: "#13377A" },
-        isar: { DEFAULT: "#1E6BFF", light: "#7CC4FF", pale: "#DCEEFF" },
-        brezn: { DEFAULT: "#FFC531", dark: "#E9A400" },
-        hit: "#FF4D6D",
-        wiesn: "#2ED8A3",
+        void: { DEFAULT: "#0B0B0D", 2: "#141417", 3: "#1C1C20" },
+        ink: "#F3F0EA",
+        rose: "#F0357F",
+        ember: "#FF6B2C",
+        sage: "#9CC6AA",
+        cobalt: "#3B5BFF",
+        lilac: "#D3A9DE",
+        marker: "#E9E64A",
       },
       fontFamily: {
-        display: ['"Baloo 2 Variable"', "system-ui", "sans-serif"],
-        sans: ['"Nunito Variable"', "system-ui", "sans-serif"],
+        sans: ['"Hanken Grotesk Variable"', "system-ui", "sans-serif"],
       },
-      boxShadow: {
-        pop: "0 6px 0 0 rgba(0,0,0,0.25)",
-        glow: "0 0 40px rgba(124,196,255,0.35)",
-      },
+      borderRadius: { squircle: "2.25rem" },
     },
   },
   plugins: [],

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/baloo-2";
-import "@fontsource-variable/nunito";
+import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +15,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#071A3D",
+  themeColor: "#0B0B0D",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

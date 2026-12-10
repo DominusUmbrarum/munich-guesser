@@ -1,7 +1,8 @@
 "use client";
 import type { Session as AuthSession } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
-import { CityBackdrop } from "@/components/CityBackdrop";
+import { Atmosphere } from "@/components/Atmosphere";
+import { Icon } from "@/components/ui";
 import { Login } from "@/components/Login";
 import { CARDS } from "@/lib/plan";
 import { supabase } from "@/lib/supabase";
@@ -35,7 +36,7 @@ function ago(iso: string | null): string {
 
 function Bar({ value, color }: { value: number; color: string }) {
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-night/10">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
       <div className={`h-full rounded-full ${color}`} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );
@@ -44,11 +45,11 @@ function Bar({ value, color }: { value: number; color: string }) {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-5xl flex-col gap-5 p-4 pb-12 pt-[max(env(safe-area-inset-top),1rem)] sm:p-6">
-      <CityBackdrop />
+      <Atmosphere />
       <header className="flex items-center justify-between gap-3">
-        <h1 className="font-display text-3xl font-extrabold">📊 Fortschritt aller Nutzer</h1>
-        <a href="/" className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold transition hover:bg-white/20">
-          ← Zurück zu den Karten
+        <h1 className="text-3xl font-light tracking-tight">Fortschritt aller Nutzer</h1>
+        <a href="/" className="inline-flex items-center gap-2 rounded-full bg-white/[0.08] px-4 py-2 text-sm transition hover:bg-white/[0.15]">
+          <Icon name="back" size={16} /> Zurück zu den Karten
         </a>
       </header>
       {children}
@@ -95,57 +96,57 @@ export default function ProgressPage() {
   if (denied)
     return (
       <Shell>
-        <div className="card p-6 text-center">
-          <p className="text-xl font-extrabold">Kein Zugriff 🔒</p>
-          <p className="mt-1 text-night/60">Diese Seite ist nur für den Admin-Account.</p>
+        <div className="glass p-8 text-center">
+          <p className="text-2xl font-light tracking-tight">Kein Zugriff</p>
+          <p className="mt-1 text-ink/60">Diese Seite ist nur für den Admin-Account.</p>
         </div>
       </Shell>
     );
   if (!rows)
     return (
       <Shell>
-        <p className="text-white/70">lädt…</p>
+        <p className="text-ink/60">lädt…</p>
       </Shell>
     );
 
   const active = rows.filter((r) => r.reviews_today > 0).length;
   return (
     <Shell>
-      <p className="text-sm font-bold text-white/70">
+      <p className="text-sm text-ink/60">
         {rows.length} Nutzer · {active} heute aktiv · {TOTAL} Karten insgesamt
       </p>
       <div className="grid gap-4 sm:grid-cols-2">
         {rows.map((r) => {
           const quizTotal = r.quiz_ok + r.quiz_bad;
           return (
-            <section key={r.username} className="card space-y-3 p-5">
+            <section key={r.username} className="glass space-y-4 p-6">
               <div className="flex items-baseline justify-between gap-2">
-                <h2 className="truncate font-display text-xl font-extrabold">{r.username}</h2>
-                <span className="shrink-0 text-xs font-bold text-night/50">aktiv: {ago(r.last_active)}</span>
+                <h2 className="truncate text-xl font-light tracking-tight">{r.username}</h2>
+                <span className="shrink-0 text-xs text-ink/50">aktiv: {ago(r.last_active)}</span>
               </div>
 
               <div>
-                <div className="mb-1 flex justify-between text-sm font-extrabold">
+                <div className="mb-2 flex justify-between gap-3 text-sm">
                   <span>Karten angefangen</span>
                   <span>
                     {r.cards_started} / {TOTAL} ({pct(r.cards_started, TOTAL)} %)
                   </span>
                 </div>
-                <Bar value={pct(r.cards_started, TOTAL)} color="bg-isar" />
-                <p className="mt-1 text-xs font-bold text-night/60">
+                <Bar value={pct(r.cards_started, TOTAL)} color="bg-ink/80" />
+                <p className="mt-2 text-xs text-ink/55">
                   {r.cards_review} im Wiederholen · {r.cards_learning} im Lernen · {r.cards_mature} sicher (Intervall ≥ 21 Tage) · {r.lapses} Mal vergessen
                 </p>
               </div>
 
               <div>
-                <div className="mb-1 flex justify-between text-sm font-extrabold">
+                <div className="mb-2 flex justify-between gap-3 text-sm">
                   <span>Quiz</span>
                   <span>{quizTotal ? `${r.quiz_ok} von ${quizTotal} richtig (${pct(r.quiz_ok, quizTotal)} %)` : "noch nicht gespielt"}</span>
                 </div>
-                <Bar value={pct(r.quiz_ok, quizTotal)} color="bg-wiesn" />
+                <Bar value={pct(r.quiz_ok, quizTotal)} color="bg-sage" />
               </div>
 
-              <p className="text-xs font-bold text-night/60">
+              <p className="text-xs text-ink/55">
                 Heute {r.reviews_today} Antworten · insgesamt {r.reviews_total} · dabei seit {new Date(r.joined).toLocaleDateString("de-DE")}
               </p>
             </section>
