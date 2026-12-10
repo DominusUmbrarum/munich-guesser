@@ -2,8 +2,8 @@
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
-import { CARDS } from "@/lib/plan";
-import { counts, nextCard, stateOf } from "@/lib/queue";
+import { CARDS, planFor } from "@/lib/plan";
+import { counts, nextCard, stateOf, type Focus } from "@/lib/queue";
 import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
@@ -22,7 +22,8 @@ const DONE_LINES = [
 const W = "max-w-3xl xl:max-w-4xl"; // Breite von Kopfzeile, Karte und Leiste
 const AUTO_MS = 4500; // so lange kann man die KI-Bewertung ansehen/ändern, bevor sie übernommen wird
 
-export type Session = { kind: "srs" } | { kind: "cram"; title: string; ids: string[] };
+/** `day`: beim Lernplan-Tag mit diesem Datum starten (neue Karten aus dessen Bereich statt Tagesziel). */
+export type Session = { kind: "srs"; day?: string; title?: string } | { kind: "cram"; title: string; ids: string[] };
 
 type Props = {
   session: Session;
@@ -76,6 +77,10 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
   const [cram, setCram] = useState<string[]>(() => (session.kind === "cram" ? shuffle(session.ids.filter((id) => !states[id]?.deleted)) : []));
   const cramTotal = session.kind === "cram" ? session.ids.length : 0;
+  const focus = useMemo<Focus | undefined>(() => {
+    const p = session.kind === "srs" && session.day ? planFor(session.day) : undefined;
+    return p && p.newCards > 0 ? { from: p.from, to: p.to } : undefined;
+  }, [session]);
   const busy = useRef(false);
   const [text, setText] = useState("");
   const [grading, setGrading] = useState(false);
@@ -96,12 +101,12 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   useEffect(() => {
     if (currentId) return;
     if (session.kind === "cram") setCurrentId(cram[0] ?? null);
-    else setCurrentId(nextCard(states, Date.now(), extra)?.id ?? null);
-  }, [currentId, session.kind, cram, states, extra, now]);
+    else setCurrentId(nextCard(states, Date.now(), extra, undefined, focus)?.id ?? null);
+  }, [currentId, session.kind, cram, states, extra, now, focus]);
 
   const card = currentId ? CARD_BY_ID.get(currentId) ?? null : null;
   const st = card ? stateOf(states, card.id) : null;
-  const c = session.kind === "srs" ? counts(states, now, extra) : null;
+  const c = session.kind === "srs" ? counts(states, now, extra, focus) : null;
   const finished = !card;
 
   useEffect(() => {
@@ -283,7 +288,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
           <div className="shrink-0 text-sm tabular-nums text-ink/70">{cram.length} übrig</div>
         )}
       </div>
-      {session.kind === "cram" && <div className="relative mt-2 text-center text-sm text-ink/55">{session.title}</div>}
+      {session.title && <div className="relative mt-2 text-center text-sm text-ink/55">{session.title}</div>}
 
       {/* Ecken oben: Nochmal ↖ · Einfach ↗ */}
       {card && (
@@ -338,7 +343,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               </p>
             )}
             <div className="mt-8 flex flex-wrap justify-center gap-3">
-              {session.kind === "srs" && (
+              {session.kind === "srs" && !focus && (
                 <Button
                   variant="white"
                   trailing={<Icon name="plus" size={16} />}

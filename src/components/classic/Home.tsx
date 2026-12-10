@@ -1,8 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { CARDS, DECKS, PLAN, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
-import { counts } from "@/lib/queue";
+import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type PlanDay } from "@/lib/plan";
+import { counts, unseenIn } from "@/lib/queue";
 import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
 import type { Daily, SyncStatus } from "@/lib/store";
 import { CityBackdrop } from "./CityBackdrop";
@@ -118,6 +118,7 @@ export function Home({
   const [pep, setPep] = useState(PEP[0]);
   useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
   const [showAllPlan, setShowAllPlan] = useState(false);
+  const [selDay, setSelDay] = useState(() => (PLAN.find((p) => p.day >= today) ?? PLAN[PLAN.length - 1]).day);
   const sound = useSyncExternalStore(subscribeSound, getSoundSettings, () => SERVER_SOUND);
 
   // Eingeführte Karten je Tag (für die Plan-Häkchen)
@@ -136,10 +137,18 @@ export function Home({
   const syncDot = { loading: "bg-white/40", synced: "bg-wiesn", pending: "bg-brezn", offline: "bg-hit" }[status];
   const syncText = { loading: "lädt…", synced: "gespeichert", pending: "speichert…", offline: "offline – wird später gespeichert" }[status];
 
+  // Start bei einem anderen Plan-Tag: dessen noch ungesehene Karten lernen (sind alle gesehen: wiederholen)
+  const planNo = (p: PlanDay) => PLAN.filter((x) => x.newCards > 0).findIndex((x) => x.day === p.day) + 1;
+  const startPlanDay = (p: PlanDay) => {
+    const title = `Tag ${planNo(p)} · ${p.title}`;
+    if (unseenIn(states, p).length > 0) onStart({ kind: "srs", day: p.day, title });
+    else onStart({ kind: "cram", title, ids: cardsOfDay(p.day).filter((x) => !states[x.id]?.deleted).map((x) => x.id) });
+  };
+
   const visiblePlan = showAllPlan ? PLAN : PLAN.filter((p) => p.day >= today).slice(0, 4);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col gap-5 p-4 pb-12 pt-[max(env(safe-area-inset-top),1rem)] sm:p-6">
+    <main className="flex min-h-dvh w-full min-w-0 flex-col gap-5 p-4 pb-12 pt-[max(env(safe-area-inset-top),1rem)] sm:p-6 lg:px-8">
       <CityBackdrop />
       <header className="flex items-center justify-between gap-3">
         <Logo small />
@@ -159,151 +168,144 @@ export function Home({
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Countdown */}
-          <motion.section
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-hit to-[#FF8A5B] p-6 shadow-pop"
-          >
-            <div className="absolute -right-6 -top-6 text-[9rem] opacity-20">⏳</div>
-            {days > 0 ? (
-              <>
-                <div className="text-sm font-extrabold uppercase tracking-wider text-white/80">E-Ship-Klausur · Mi, 16.12.</div>
-                <div className="mt-1 font-display text-6xl font-extrabold leading-none sm:text-7xl">
-                  {days} {days === 1 ? "Tag" : "Tage"}
-                </div>
-                <p className="mt-2 font-bold text-white/90">{countdownLine(days)}</p>
-              </>
-            ) : days === 0 ? (
-              <>
-                <div className="font-display text-5xl font-extrabold">Heute ist Klausur! 💪</div>
-                <p className="mt-2 font-bold">Du hast {solid} von {CARDS.length} Karten drauf. Atmen, lesen, abliefern.</p>
-              </>
-            ) : (
-              <>
-                <div className="font-display text-5xl font-extrabold">Klausur geschafft 🎉</div>
-                <p className="mt-2 font-bold">Stolz auf dich. Die Karten bleiben hier, falls du sie nochmal brauchst.</p>
-              </>
-            )}
-          </motion.section>
-
-          {/* Heute */}
-          <motion.section initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.05 }} className="cl-glass p-5">
-            <div className="flex items-center gap-5">
-              <Ring value={left === 0 ? 1 : doneToday / (doneToday + left)} size={112}>
-                <div>
-                  <div className="font-display text-3xl font-extrabold leading-none">{left === 0 ? "✓" : left}</div>
-                  <div className="text-xs font-bold text-white/60">{left === 0 ? "fertig" : "übrig"}</div>
-                </div>
-              </Ring>
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-2xl font-extrabold leading-tight">{left === 0 ? "Für heute geschafft!" : "Heute dran"}</h2>
-                <div className="mt-1 flex flex-wrap gap-2 text-sm font-extrabold">
-                  <span className="cl-chip bg-isar/30 text-isar-light">{c.newLeft} neu</span>
-                  <span className="cl-chip bg-hit/25 text-[#FF9AAE]">{c.learn} lernen</span>
-                  <span className="cl-chip bg-wiesn/20 text-wiesn">{c.review} fällig</span>
-                </div>
-                <p className="mt-2 text-sm font-bold text-white/60">{left === 0 ? "Lust auf mehr? Unten gibt's Extra-Runden." : pep}</p>
+      <div className="gap-5 lg:columns-2 2xl:columns-3 [&>*]:mb-5 [&>*]:break-inside-avoid">
+        {/* Countdown */}
+        <motion.section
+          initial={{ y: 20, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-hit to-[#FF8A5B] p-6 shadow-pop"
+        >
+          <div className="absolute -right-6 -top-6 text-[9rem] opacity-20">⏳</div>
+          {days > 0 ? (
+            <>
+              <div className="text-sm font-extrabold uppercase tracking-wider text-white/80">E-Ship-Klausur · Mi, 16.12.</div>
+              <div className="mt-1 font-display text-6xl font-extrabold leading-none sm:text-7xl">
+                {days} {days === 1 ? "Tag" : "Tage"}
               </div>
+              <p className="mt-2 font-bold text-white/90">{countdownLine(days)}</p>
+            </>
+          ) : days === 0 ? (
+            <>
+              <div className="font-display text-5xl font-extrabold">Heute ist Klausur! 💪</div>
+              <p className="mt-2 font-bold">Du hast {solid} von {CARDS.length} Karten drauf. Atmen, lesen, abliefern.</p>
+            </>
+          ) : (
+            <>
+              <div className="font-display text-5xl font-extrabold">Klausur geschafft 🎉</div>
+              <p className="mt-2 font-bold">Stolz auf dich. Die Karten bleiben hier, falls du sie nochmal brauchst.</p>
+            </>
+          )}
+        </motion.section>
+
+        {/* Heute */}
+        <motion.section initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.05 }} className="cl-glass p-5">
+          <div className="flex items-center gap-5">
+            <Ring value={left === 0 ? 1 : doneToday / (doneToday + left)} size={112}>
+              <div>
+                <div className="font-display text-3xl font-extrabold leading-none">{left === 0 ? "✓" : left}</div>
+                <div className="text-xs font-bold text-white/60">{left === 0 ? "fertig" : "übrig"}</div>
+              </div>
+            </Ring>
+            <div className="min-w-0 flex-1">
+              <h2 className="font-display text-2xl font-extrabold leading-tight">{left === 0 ? "Für heute geschafft!" : "Heute dran"}</h2>
+              <div className="mt-1 flex flex-wrap gap-2 text-sm font-extrabold">
+                <span className="cl-chip bg-isar/30 text-isar-light">{c.newLeft} neu</span>
+                <span className="cl-chip bg-hit/25 text-[#FF9AAE]">{c.learn} lernen</span>
+                <span className="cl-chip bg-wiesn/20 text-wiesn">{c.review} fällig</span>
+              </div>
+              <p className="mt-2 text-sm font-bold text-white/60">{left === 0 ? "Lust auf mehr? Unten gibt's Extra-Runden." : pep}</p>
             </div>
-            {behind > 0 && (
-              <p className="mt-3 rounded-2xl bg-brezn/15 px-3 py-2 text-sm font-bold text-brezn">
-                {behind} Karten von gestern sind noch offen. Kein Stress, die sind heute einfach mit dabei.
-              </p>
-            )}
+          </div>
+          {behind > 0 && (
+            <p className="mt-3 rounded-2xl bg-brezn/15 px-3 py-2 text-sm font-bold text-brezn">
+              {behind} Karten von gestern sind noch offen. Kein Stress, die sind heute einfach mit dabei.
+            </p>
+          )}
+          <button
+            onClick={() => onTyped(!typed)}
+            className={`mt-4 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${typed ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+          >
+            <span className="text-2xl">✍️</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-extrabold leading-tight">Antworten eintippen</span>
+              <span className="block text-xs font-bold text-white/60">Du schreibst, die KI prüft in eigenen Worten. Gilt für Lernen und Extra-Runden.</span>
+            </span>
+            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${typed ? "bg-wiesn" : "bg-white/20"}`}>
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${typed ? "left-[22px]" : "left-0.5"}`} />
+            </span>
+          </button>
+          {typed && (
             <button
-              onClick={() => onTyped(!typed)}
-              className={`mt-4 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${typed ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
+              onClick={() => onAutoRate(!autoRate)}
+              className={`mt-2 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${autoRate ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
             >
-              <span className="text-2xl">✍️</span>
+              <span className="text-2xl">🤖</span>
               <span className="min-w-0 flex-1">
-                <span className="block font-display text-lg font-extrabold leading-tight">Antworten eintippen</span>
-                <span className="block text-xs font-bold text-white/60">Du schreibst, die KI prüft in eigenen Worten. Gilt für Lernen und Extra-Runden.</span>
+                <span className="block font-display text-lg font-extrabold leading-tight">KI bewertet für mich</span>
+                <span className="block text-xs font-bold text-white/60">
+                  {autoRate ? "Die KI wählt die Ecke und übernimmt sie automatisch." : "Die KI prüft nur und gibt Feedback. Die Ecke wählst du selbst."}
+                </span>
               </span>
-              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${typed ? "bg-wiesn" : "bg-white/20"}`}>
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${typed ? "left-[22px]" : "left-0.5"}`} />
+              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${autoRate ? "bg-wiesn" : "bg-white/20"}`}>
+                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${autoRate ? "left-[22px]" : "left-0.5"}`} />
               </span>
             </button>
-            {typed && (
-              <button
-                onClick={() => onAutoRate(!autoRate)}
-                className={`mt-2 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${autoRate ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
-              >
-                <span className="text-2xl">🤖</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-extrabold leading-tight">KI bewertet für mich</span>
-                  <span className="block text-xs font-bold text-white/60">
-                    {autoRate ? "Die KI wählt die Ecke und übernimmt sie automatisch." : "Die KI prüft nur und gibt Feedback. Die Ecke wählst du selbst."}
-                  </span>
-                </span>
-                <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${autoRate ? "bg-wiesn" : "bg-white/20"}`}>
-                  <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${autoRate ? "left-[22px]" : "left-0.5"}`} />
-                </span>
-              </button>
-            )}
-            <Button size="lg" className="mt-3 w-full" onClick={() => onStart({ kind: "srs" })}>
-              {left === 0 ? "Trotzdem weiterlernen" : doneToday > 0 ? "Weiterlernen" : "Lernen starten"} 🚀
-            </Button>
-            {todayPlan && (
-              <div className="mt-4 rounded-2xl bg-white/5 p-3">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-isar-light">Plan für heute</div>
-                <div className="mt-0.5 font-display text-lg font-extrabold">{todayPlan.title}</div>
-                <ul className="mt-1 space-y-0.5 text-sm font-bold text-white/80">
-                  {todayPlan.tasks.map((t) => (
-                    <li key={t}>• {t}</li>
-                  ))}
-                </ul>
-                {todayPlan.cram && (
-                  <Button variant="white" size="sm" className="mt-3" onClick={() => startCram(todayPlan.cram!, CRAM_TITLE[todayPlan.cram!])}>
-                    {CRAM_TITLE[todayPlan.cram]} starten
-                  </Button>
-                )}
-              </div>
-            )}
-          </motion.section>
-
-          <QuizSetup stats={quiz} onStart={onQuiz} />
-
-          <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} classic />
-
-          {/* Statistik */}
-          <section className="grid grid-cols-3 gap-3">
-            {[
-              { emoji: "🔥", value: streak, label: streak === 1 ? "Tag Serie" : "Tage Serie" },
-              { emoji: "🧠", value: `${readiness} %`, label: "Prüfungsreife" },
-              { emoji: "📚", value: `${introduced}/${CARDS.length}`, label: "gesehen" },
-            ].map((s) => (
-              <div key={s.label} className="cl-glass p-3 text-center">
-                <div className="text-2xl">{s.emoji}</div>
-                <div className="font-display text-2xl font-extrabold leading-tight">{s.value}</div>
-                <div className="text-xs font-bold text-white/60">{s.label}</div>
-              </div>
-            ))}
-          </section>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Lernplan */}
-          <section className="cl-glass p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-extrabold">📅 Lernplan</h2>
-              <button onClick={() => setShowAllPlan((v) => !v)} className="text-sm font-bold text-isar-light underline">
-                {showAllPlan ? "weniger" : "ganzer Plan"}
-              </button>
+          )}
+          <Button size="lg" className="mt-3 w-full" onClick={() => onStart({ kind: "srs" })}>
+            {left === 0 ? "Trotzdem weiterlernen" : doneToday > 0 ? "Weiterlernen" : "Lernen starten"} 🚀
+          </Button>
+          {todayPlan && (
+            <div className="mt-4 rounded-2xl bg-white/5 p-3">
+              <div className="text-xs font-extrabold uppercase tracking-wider text-isar-light">Plan für heute</div>
+              <div className="mt-0.5 font-display text-lg font-extrabold">{todayPlan.title}</div>
+              <ul className="mt-1 space-y-0.5 text-sm font-bold text-white/80">
+                {todayPlan.tasks.map((t) => (
+                  <li key={t}>• {t}</li>
+                ))}
+              </ul>
+              {todayPlan.cram && (
+                <Button variant="white" size="sm" className="mt-3" onClick={() => startCram(todayPlan.cram!, CRAM_TITLE[todayPlan.cram!])}>
+                  {CRAM_TITLE[todayPlan.cram]} starten
+                </Button>
+              )}
             </div>
-            <ol className="mt-3 space-y-2">
-              {visiblePlan.map((p) => {
-                const isToday = p.day === today;
-                const past = p.day < today;
-                const ok = p.newCards > 0 ? introducedBy(p.day) >= plannedNewUntil(p.day) : past && !!daily[p.day]?.reviews;
-                const d = new Date(parseDay(p.day));
-                return (
-                  <li
-                    key={p.day}
-                    className={`flex items-start gap-3 rounded-2xl p-3 ${isToday ? "bg-brezn text-night" : p.exam ? "bg-hit/20" : "bg-white/5"} ${past && !isToday ? "opacity-60" : ""}`}
-                  >
+          )}
+        </motion.section>
+
+        {/* Statistik */}
+        <section className="grid grid-cols-3 gap-3">
+          {[
+            { emoji: "🔥", value: streak, label: streak === 1 ? "Tag Serie" : "Tage Serie" },
+            { emoji: "🧠", value: `${readiness} %`, label: "Prüfungsreife" },
+            { emoji: "📚", value: `${introduced}/${CARDS.length}`, label: "gesehen" },
+          ].map((s) => (
+            <div key={s.label} className="cl-glass p-3 text-center">
+              <div className="text-2xl">{s.emoji}</div>
+              <div className="font-display text-2xl font-extrabold leading-tight">{s.value}</div>
+              <div className="text-xs font-bold text-white/60">{s.label}</div>
+            </div>
+          ))}
+        </section>
+
+        {/* Lernplan */}
+        <section className="cl-glass p-5">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-2xl font-extrabold">📅 Lernplan</h2>
+            <button onClick={() => setShowAllPlan((v) => !v)} className="text-sm font-bold text-isar-light underline">
+              {showAllPlan ? "weniger" : "ganzer Plan"}
+            </button>
+          </div>
+          <ol className="mt-3 space-y-2">
+            {visiblePlan.map((p) => {
+              const isToday = p.day === today;
+              const past = p.day < today;
+              const ok = p.newCards > 0 ? introducedBy(p.day) >= plannedNewUntil(p.day) : past && !!daily[p.day]?.reviews;
+              const d = new Date(parseDay(p.day));
+              const sel = p.day === selDay;
+              const unseen = p.newCards > 0 ? unseenIn(states, p).length : 0;
+              return (
+                <li key={p.day} className={`rounded-2xl ${isToday ? "bg-brezn text-night" : p.exam ? "bg-hit/20" : "bg-white/5"} ${past && !isToday ? "opacity-60" : ""} ${sel ? "ring-2 ring-isar-light" : ""}`}>
+                  <button type="button" onClick={() => setSelDay(p.day)} aria-pressed={sel} className="flex w-full items-start gap-3 rounded-2xl p-3 text-left">
                     <div className="w-11 shrink-0 text-center leading-tight">
                       <div className="text-xs font-extrabold uppercase opacity-70">{WEEKDAY.format(d)}</div>
                       <div className="font-display text-lg font-extrabold">{DATE.format(d)}</div>
@@ -313,82 +315,100 @@ export function Home({
                       <div className={`text-xs font-bold ${isToday ? "text-night/70" : "text-white/60"}`}>{p.tasks.join(" · ")}</div>
                     </div>
                     <div className="shrink-0 text-xl">{ok ? "✅" : isToday ? "👉" : p.exam ? "🎓" : ""}</div>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-
-          {/* Extra-Runden */}
-          <section className="cl-glass p-5">
-            <h2 className="font-display text-2xl font-extrabold">⚡ Extra-Runden</h2>
-            <p className="text-sm font-bold text-white/60">Ändern deinen Plan nicht – einfach zusätzlich üben.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(Object.keys(CRAM_TITLE) as CramKind[]).map((k) => {
-                const n = cramIds(k, states).length;
-                return (
-                  <Button key={k} variant="ghost" size="sm" disabled={!n} onClick={() => startCram(k, CRAM_TITLE[k])}>
-                    {CRAM_TITLE[k]} <span className="opacity-60">{n}</span>
-                  </Button>
-                );
-              })}
-            </div>
-            <div className="mt-4 space-y-2">
-              {DECKS.map((d) => {
-                const ids = CARDS.filter((x) => x.deck === d.id);
-                const ok = ids.filter((x) => isSolid(states[x.id])).length;
-                const seen = ids.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
-                return (
-                  <button
-                    key={d.id}
-                    onClick={() => startCram(`deck:${d.id}`, deckLabel(d))}
-                    className="block w-full rounded-2xl bg-white/5 px-3 py-2 text-left transition hover:bg-white/10 active:scale-[0.98]"
-                  >
-                    <div className="flex justify-between gap-2 text-sm font-bold">
-                      <span className="truncate">{deckLabel(d)}</span>
-                      <span className="shrink-0 text-white/60">
-                        {ok}/{ids.length}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full bg-isar/60" style={{ width: `${(seen / ids.length) * 100}%` }}>
-                        <div className="h-full bg-wiesn" style={{ width: seen ? `${(ok / seen) * 100}%` : 0 }} />
-                      </div>
-                    </div>
                   </button>
-                );
-              })}
-            </div>
-          </section>
+                  {sel && (p.newCards > 0 || p.cram) && (
+                    <div className="flex flex-wrap gap-2 px-3 pb-3">
+                      {p.newCards > 0 && (
+                        <Button variant={isToday ? "blue" : "white"} size="sm" onClick={() => startPlanDay(p)}>
+                          {unseen > 0 ? `Mit Tag ${planNo(p)} starten · ${unseen} neu` : `Tag ${planNo(p)} wiederholen`}
+                        </Button>
+                      )}
+                      {p.cram && (
+                        <Button variant={isToday ? "blue" : "white"} size="sm" onClick={() => startCram(p.cram!, CRAM_TITLE[p.cram!])}>
+                          {CRAM_TITLE[p.cram]} starten
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
 
-          <Leaderboard uid={uid} refreshKey={doneToday} classic />
+        <QuizSetup stats={quiz} onStart={onQuiz} />
 
-          {/* Einstellungen */}
-          <section className="cl-glass p-5">
-            <h2 className="font-display text-2xl font-extrabold">⚙️ Einstellungen</h2>
-            <button
-              onClick={() => {
-                updateSoundSettings({ muted: !sound.muted });
-                if (sound.muted) play("click");
-              }}
-              role="switch"
-              aria-checked={!sound.muted}
-              className={`mt-3 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${sound.muted ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-brezn bg-brezn/15"}`}
-            >
-              <span className="text-2xl">{sound.muted ? "🔇" : "🔊"}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-lg font-extrabold leading-tight">Ton</span>
-                <span className="block text-xs font-bold text-white/60">
-                  {sound.muted ? "Stumm. Die App macht keine Geräusche." : "An. Klicks, Treffer und Ergebnisse sind zu hören."}
-                </span>
+        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={(title, ids) => onStart({ kind: "cram", title, ids: ids.filter((id) => !states[id]?.deleted) })} classic />
+
+        {/* Extra-Runden */}
+        <section className="cl-glass p-5">
+          <h2 className="font-display text-2xl font-extrabold">⚡ Extra-Runden</h2>
+          <p className="text-sm font-bold text-white/60">Ändern deinen Plan nicht – einfach zusätzlich üben.</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {(Object.keys(CRAM_TITLE) as CramKind[]).map((k) => {
+              const n = cramIds(k, states).length;
+              return (
+                <Button key={k} variant="ghost" size="sm" disabled={!n} onClick={() => startCram(k, CRAM_TITLE[k])}>
+                  {CRAM_TITLE[k]} <span className="opacity-60">{n}</span>
+                </Button>
+              );
+            })}
+          </div>
+          <div className="mt-4 space-y-2">
+            {DECKS.map((d) => {
+              const ids = CARDS.filter((x) => x.deck === d.id);
+              const ok = ids.filter((x) => isSolid(states[x.id])).length;
+              const seen = ids.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => startCram(`deck:${d.id}`, deckLabel(d))}
+                  className="block w-full rounded-2xl bg-white/5 px-3 py-2 text-left transition hover:bg-white/10 active:scale-[0.98]"
+                >
+                  <div className="flex justify-between gap-2 text-sm font-bold">
+                    <span className="truncate">{deckLabel(d)}</span>
+                    <span className="shrink-0 text-white/60">
+                      {ok}/{ids.length}
+                    </span>
+                  </div>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full bg-isar/60" style={{ width: `${(seen / ids.length) * 100}%` }}>
+                      <div className="h-full bg-wiesn" style={{ width: seen ? `${(ok / seen) * 100}%` : 0 }} />
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <Leaderboard uid={uid} refreshKey={doneToday} classic />
+
+        {/* Einstellungen */}
+        <section className="cl-glass p-5">
+          <h2 className="font-display text-2xl font-extrabold">⚙️ Einstellungen</h2>
+          <button
+            onClick={() => {
+              updateSoundSettings({ muted: !sound.muted });
+              if (sound.muted) play("click");
+            }}
+            role="switch"
+            aria-checked={!sound.muted}
+            className={`mt-3 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${sound.muted ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-brezn bg-brezn/15"}`}
+          >
+            <span className="text-2xl">{sound.muted ? "🔇" : "🔊"}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-extrabold leading-tight">Ton</span>
+              <span className="block text-xs font-bold text-white/60">
+                {sound.muted ? "Stumm. Die App macht keine Geräusche." : "An. Klicks, Treffer und Ergebnisse sind zu hören."}
               </span>
-              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${sound.muted ? "bg-white/20" : "bg-wiesn"}`}>
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${sound.muted ? "left-0.5" : "left-[22px]"}`} />
-              </span>
-            </button>
-            <DesignSwitch />
-          </section>
-        </div>
+            </span>
+            <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${sound.muted ? "bg-white/20" : "bg-wiesn"}`}>
+              <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${sound.muted ? "left-0.5" : "left-[22px]"}`} />
+            </span>
+          </button>
+          <DesignSwitch />
+        </section>
       </div>
     </main>
   );

@@ -1,8 +1,8 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { CARDS, DECKS, PLAN, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
-import { counts } from "@/lib/queue";
+import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
+import { counts, unseenIn } from "@/lib/queue";
 import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
 import type { Daily, SyncStatus } from "@/lib/store";
 import { Atmosphere } from "./Atmosphere";
@@ -148,6 +148,14 @@ export function Home({
   const planOk = planDay.newCards > 0 ? introducedBy(planDay.day) >= plannedNewUntil(planDay.day) : planPast && !!daily[planDay.day]?.reviews;
   const planNo = PLAN.filter((p) => p.newCards > 0).findIndex((p) => p.day === planDay.day) + 1;
   const planSeen = planDay.newCards > 0 ? CARDS.slice(planDay.from, planDay.to).filter((x) => states[x.id] && states[x.id].phase !== "new").length : 0;
+
+  // Start bei einem anderen Plan-Tag: dessen noch ungesehene Karten lernen (sind alle gesehen: wiederholen)
+  const planUnseen = planDay.newCards > 0 ? unseenIn(states, planDay).length : 0;
+  const startPlanDay = () => {
+    const title = `Tag ${planNo} · ${planDay.title}`;
+    if (planUnseen > 0) onStart({ kind: "srs", day: planDay.day, title });
+    else onStart({ kind: "cram", title, ids: cardsOfDay(planDay.day).filter((x) => !states[x.id]?.deleted).map((x) => x.id) });
+  };
 
   const todayTotal = doneToday + left;
   const todayPos = todayTotal ? doneToday / todayTotal : 1;
@@ -389,11 +397,18 @@ export function Home({
                   </div>
                 </div>
               )}
-              {planDay.cram && (
-                <Button variant="white" size="sm" trailing onClick={() => startCram(planDay.cram!, CRAM_TITLE[planDay.cram!])}>
-                  {CRAM_TITLE[planDay.cram]} starten
-                </Button>
-              )}
+              <div className="flex flex-wrap gap-2">
+                {planDay.newCards > 0 && (
+                  <Button variant="white" size="sm" trailing onClick={startPlanDay}>
+                    {planUnseen > 0 ? `Mit Tag ${planNo} starten · ${planUnseen} neu` : `Tag ${planNo} wiederholen`}
+                  </Button>
+                )}
+                {planDay.cram && (
+                  <Button variant="white" size="sm" trailing onClick={() => startCram(planDay.cram!, CRAM_TITLE[planDay.cram!])}>
+                    {CRAM_TITLE[planDay.cram]} starten
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </section>

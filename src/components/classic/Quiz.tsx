@@ -116,7 +116,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
     <div className="fixed inset-0 z-50 flex flex-col bg-night">
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(30,107,255,0.35),transparent_60%)]" />
 
-      <div className="relative mx-auto flex w-full max-w-3xl items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
+      <div className="relative mx-auto flex w-full max-w-3xl lg:max-w-5xl items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)]">
         <button
           onClick={onClose}
           aria-label="Schließen"
@@ -138,7 +138,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
         </div>
       </div>
 
-      <div ref={scroller} className="relative mx-auto flex w-full max-w-3xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
+      <div ref={scroller} className="relative mx-auto flex w-full max-w-3xl lg:max-w-5xl flex-1 flex-col overflow-y-auto overscroll-contain px-4 py-4">
         <AnimatePresence>
           {praise && (
             <motion.div
@@ -272,7 +272,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
       </div>
 
       {q && (
-        <div className="relative mx-auto w-full max-w-3xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
+        <div className="relative mx-auto w-full max-w-3xl lg:max-w-5xl px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
           {picked !== null ? (
             <Button size="lg" variant={picked === q.ans ? "green" : "primary"} className="w-full" onClick={next} silent>
               {i + 1 >= list.length ? "Ergebnis ansehen" : "Weiter"} →
