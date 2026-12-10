@@ -378,7 +378,7 @@ export function Home({
         </section>
 
         <QuizSetup stats={quiz} onStart={onQuiz} />
-        <ExamTile classic={true} onStart={onExam} />
+        <ExamTile uid={uid} classic={true} onStart={onExam} />
 
         <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={startIds} classic />
 

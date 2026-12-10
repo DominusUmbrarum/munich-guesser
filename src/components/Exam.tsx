@@ -1,7 +1,24 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { EXAM_COUNT, EXAM_SECONDS, buildExam, examKey, formatClock, gradeExam, parseExamSave, remainingMs, type ExamSave } from "@/lib/exam";
-import { KIND_LABEL, type Question } from "@/lib/questions";
+import {
+  EXAM_COUNT,
+  EXAM_SECONDS,
+  addResult,
+  buildExam,
+  examKey,
+  formatClock,
+  gradeExam,
+  historyKey,
+  notesKey,
+  parseExamSave,
+  parseHistory,
+  parseNotes,
+  remainingMs,
+  topicStats,
+  weakTopics,
+  type ExamSave,
+} from "@/lib/exam";
+import { KIND_LABEL, QUESTIONS, TOPICS, type Question } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
 import { Button as AuraButton, Ring as AuraRing } from "./ui";
@@ -31,6 +48,10 @@ const SKIN = {
     dotDone: "bg-cobalt text-white",
     dotCur: "ring-2 ring-ink",
     warn: "text-rose",
+    flagOn: "bg-amber-400/25 text-ink shadow-[inset_0_0_0_1.5px_#FBBF24]",
+    dotFlag: "outline outline-2 outline-amber-400",
+    note: "bg-fg/[0.06] text-ink placeholder:text-ink/40 shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.15)] focus:shadow-[inset_0_0_0_1.5px_rgb(var(--fg)/0.4)]",
+    bar: "bg-cobalt",
     title: "font-light tracking-tight",
   },
   classic: {
@@ -46,6 +67,10 @@ const SKIN = {
     dotDone: "bg-isar text-white",
     dotCur: "ring-2 ring-brezn",
     warn: "text-hit",
+    flagOn: "bg-brezn/30 text-white border-2 border-brezn",
+    dotFlag: "outline outline-2 outline-brezn",
+    note: "border-2 border-white/15 bg-white/10 text-white placeholder:text-white/40 focus:border-white/40",
+    bar: "bg-isar",
     title: "font-display font-extrabold",
   },
 } as const;
@@ -71,7 +96,15 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
   // Laufenden Stand wiederherstellen, sonst neue Klausur ziehen
   const [saved] = useState(() => loadSave(uid));
   const [questions, setQuestions] = useState<Question[]>(() => saved?.questions ?? buildExam());
-  const [answers, setAnswers] = useState<(number | null)[]>(() => saved?.answers ?? Array(EXAM_COUNT).fill(null));
+  const [answers, setAnswers] = useState<(number | null)[]>(() => saved?.answers ?? Array(saved?.questions.length ?? EXAM_COUNT).fill(null));
+  const [flags, setFlags] = useState<boolean[]>(() => saved?.flags ?? Array(saved?.questions.length ?? EXAM_COUNT).fill(false));
+  const [notes, setNotes] = useState<Record<string, string>>(() => {
+    try {
+      return parseNotes(localStorage.getItem(notesKey(uid)));
+    } catch {
+      return {};
+    }
+  });
   const [i, setI] = useState(() => saved?.i ?? 0);
   const [deadline, setDeadline] = useState(() => saved?.deadline ?? Date.now() + EXAM_SECONDS * 1000);
   const [now, setNow] = useState(() => Date.now());
@@ -87,11 +120,18 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
   // Stand laufend sichern, damit ein Reload die Klausur nicht verliert
   useEffect(() => {
     if (done) return;
-    const s: ExamSave = { v: 1, questions, answers, i, deadline };
+    const s: ExamSave = { v: 1, questions, answers, i, deadline, flags };
     try {
       localStorage.setItem(examKey(uid), JSON.stringify(s));
     } catch {}
-  }, [uid, done, questions, answers, i, deadline]);
+  }, [uid, done, questions, answers, i, deadline, flags]);
+
+  // Notizen bleiben dauerhaft pro Frage erhalten
+  useEffect(() => {
+    try {
+      localStorage.setItem(notesKey(uid), JSON.stringify(notes));
+    } catch {}
+  }, [uid, notes]);
 
   const submit = useCallback(() => {
     if (done) return;
@@ -101,6 +141,15 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
       const a = answers[k];
       if (a !== null && a !== undefined) recordQuiz(qq.id, a === qq.ans, dayKey(), t);
     });
+    if (questions.length === EXAM_COUNT) {
+      // volle Klausur im Verlauf festhalten
+      const g = gradeExam(questions, answers);
+      try {
+        const h = addResult(parseHistory(localStorage.getItem(historyKey(uid))), { t, pct: g.pct, correct: g.correct, total: g.total, topics: topicStats(questions, answers) });
+        localStorage.setItem(historyKey(uid), JSON.stringify(h));
+        window.dispatchEvent(new Event("eship-exam-history"));
+      } catch {}
+    }
     setConfirm(null);
     setDone(true);
     play(gradeExam(questions, answers).passed ? "win" : "lose");
@@ -131,16 +180,24 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
     },
     [done, q, i],
   );
-  const go = useCallback((n: number) => {
-    setI(Math.max(0, Math.min(EXAM_COUNT - 1, n)));
-    scroller.current?.scrollTo({ top: 0 });
-  }, []);
+  const total = questions.length;
+  const go = useCallback(
+    (n: number) => {
+      setI(Math.max(0, Math.min(total - 1, n)));
+      scroller.current?.scrollTo({ top: 0 });
+    },
+    [total],
+  );
+  const toggleFlag = useCallback(() => setFlags((f) => f.map((v, k) => (k === i ? !v : v))), [i]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") return setConfirm((c) => (done ? (close(), null) : c ? null : "quit"));
       if (done || confirm) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "TEXTAREA" || tag === "INPUT") return;
       const k = e.key.toLowerCase();
+      if (k === "m") return toggleFlag();
       const idx = LETTERS.indexOf(k) >= 0 ? LETTERS.indexOf(k) : ["1", "2", "3", "4"].indexOf(k);
       if (idx >= 0) pick(idx);
       else if (e.key === "ArrowRight") go(i + 1);
@@ -148,11 +205,12 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [done, confirm, pick, go, i, close]);
+  }, [done, confirm, pick, go, toggleFlag, i, close]);
 
   const restart = (qs: Question[]) => {
     setQuestions(qs);
     setAnswers(Array(qs.length).fill(null));
+    setFlags(Array(qs.length).fill(false));
     setI(0);
     setDeadline(Date.now() + EXAM_SECONDS * 1000);
     setNow(Date.now());
@@ -166,6 +224,74 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
     </span>
   );
 
+  // Auswertung nach Themen + Verlauf (nur nach der Abgabe)
+  const stats = useMemo(() => topicStats(questions, answers), [questions, answers]);
+  const weak = useMemo(() => weakTopics(stats), [stats]);
+  const history = useMemo(() => {
+    if (!done) return [];
+    try {
+      return parseHistory(localStorage.getItem(historyKey(uid)));
+    } catch {
+      return [];
+    }
+  }, [done, uid]);
+  const topicLabel = (id: string) => TOPICS.find((x) => x.id === id)?.label ?? id;
+  const practiceWeak = () => {
+    const pool = QUESTIONS.filter((x) => weak.includes(x.topic));
+    restart(buildExam(pool, Math.min(EXAM_COUNT, pool.length)));
+  };
+  const analysis = done ? (
+    <div className="mt-4 grid gap-3 lg:grid-cols-2">
+      <div className={`${s.card} p-4`}>
+        <h3 className={`text-lg ${s.title}`}>Nach Themen</h3>
+        <div className="mt-3 grid gap-2">
+          {Object.entries(stats)
+            .sort((a, b) => a[0].localeCompare(b[0]))
+            .map(([tid, [ok, n]]) => (
+              <div key={tid} className="flex items-center gap-3 text-sm">
+                <span className="w-20 shrink-0">{topicLabel(tid)}</span>
+                <span className={`h-2 flex-1 overflow-hidden rounded-full ${s.dot}`}>
+                  <span className={`block h-full rounded-full ${s.bar}`} style={{ width: `${(ok / n) * 100}%` }} />
+                </span>
+                <span className={`w-12 shrink-0 text-right tabular-nums ${weak.includes(tid) ? s.warn : s.muted}`}>
+                  {ok}/{n}
+                </span>
+              </div>
+            ))}
+        </div>
+        {weak.length > 0 ? (
+          <div className="mt-4">
+            <p className={`text-sm ${s.muted}`}>Schwächste Themen: {weak.map(topicLabel).join(", ")}</p>
+            <Button className="mt-2" variant="primary" size="sm" onClick={practiceWeak}>
+              Schwache Themen gezielt üben
+            </Button>
+          </div>
+        ) : (
+          <p className={`mt-4 text-sm ${s.muted}`}>Keine klare Schwäche, alle Themen über 70 %.</p>
+        )}
+      </div>
+      <div className={`${s.card} p-4`}>
+        <h3 className={`text-lg ${s.title}`}>Verlauf</h3>
+        {history.length > 1 ? (
+          <>
+            <div className="mt-3 flex h-24 items-end gap-1" aria-label="Ergebnisse der letzten Klausuren">
+              {history.slice(-15).map((r, k, arr) => (
+                <div key={r.t} className="flex h-full flex-1 flex-col justify-end" title={`${new Date(r.t).toLocaleDateString("de-DE")}: ${r.pct}%`}>
+                  <div className={`w-full rounded-t ${s.bar} ${k === arr.length - 1 ? "" : "opacity-60"}`} style={{ height: `${Math.max(r.pct, 3)}%` }} />
+                </div>
+              ))}
+            </div>
+            <p className={`mt-2 text-sm ${s.muted}`}>
+              {history.length} Klausuren · Bestwert {Math.max(...history.map((r) => r.pct))}% · Schnitt {Math.round(history.reduce((a, r) => a + r.pct, 0) / history.length)}%
+            </p>
+          </>
+        ) : (
+          <p className={`mt-3 text-sm ${s.muted}`}>{history.length === 1 ? "Das war deine erste volle Klausur. Ab der zweiten siehst du hier den Verlauf." : "Der Verlauf erscheint nach einer vollen 50-Fragen-Klausur."}</p>
+        )}
+      </div>
+    </div>
+  ) : null;
+
   return (
     <div className={`fixed inset-0 z-50 flex flex-col ${s.root}`}>
       <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] lg:max-w-5xl">
@@ -173,7 +299,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
           {done ? "Schließen" : "Abbrechen"}
         </Button>
         <div className="flex-1 text-center text-sm">
-          {done ? "Probeklausur beendet" : `Frage ${i + 1} / ${EXAM_COUNT} · ${answered} beantwortet`}
+          {done ? "Probeklausur beendet" : `Frage ${i + 1} / ${total} · ${answered} beantwortet`}
         </div>
         {!done && <div className="text-xl">{clock}</div>}
       </div>
@@ -184,6 +310,14 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
             <div className={`${s.card} p-5 sm:p-7`}>
               <h2 className={`answer text-xl leading-snug sm:text-2xl ${s.title}`} dangerouslySetInnerHTML={{ __html: q.q }} />
               {/figure|graph|chart|diagram/i.test(q.q) && <p className={`mt-2 text-sm ${s.muted}`}>Hinweis: Die Abbildung aus der Klausur fehlt hier.</p>}
+              <button
+                onClick={toggleFlag}
+                aria-pressed={flags[i]}
+                title="Als unsicher markieren (Taste m)"
+                className={`mt-3 rounded-full px-3 py-1.5 text-sm transition active:scale-95 ${flags[i] ? s.flagOn : s.chip}`}
+              >
+                {flags[i] ? "⚑ Unsicher markiert" : "⚐ Unsicher markieren"}
+              </button>
             </div>
             <div className="mt-3 grid gap-2.5">
               {q.opts.map((o, idx) => (
@@ -197,12 +331,19 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
                 </button>
               ))}
             </div>
+            <textarea
+              value={notes[q.id] ?? ""}
+              onChange={(e) => setNotes((n) => ({ ...n, [q.id]: e.target.value }))}
+              placeholder="Notiz zu dieser Frage (bleibt dauerhaft gespeichert)"
+              rows={2}
+              className={`mt-3 w-full resize-y rounded-2xl p-3 text-sm outline-none ${s.note}`}
+            />
             <div className="mt-5 flex flex-wrap gap-1.5" aria-label="Fragenübersicht">
               {questions.map((_, k) => (
                 <button
                   key={k}
                   onClick={() => go(k)}
-                  className={`grid h-8 w-8 place-items-center rounded-full text-xs tabular-nums transition ${answers[k] !== null ? s.dotDone : s.dot} ${k === i ? s.dotCur : ""}`}
+                  className={`grid h-8 w-8 place-items-center rounded-full text-xs tabular-nums transition ${answers[k] !== null ? s.dotDone : s.dot} ${k === i ? s.dotCur : ""} ${flags[k] ? s.dotFlag : ""}`}
                 >
                   {k + 1}
                 </button>
@@ -239,6 +380,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
                 <Button onClick={close}>Zur Übersicht</Button>
               </div>
             </div>
+            {analysis}
             <ol className="mt-4 grid gap-3">
               {questions.map((qq, k) => {
                 const a = answers[k];
@@ -248,6 +390,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
                       <span className={`rounded-full px-2.5 py-1 ${s.chip}`}>{k + 1}</span>
                       <span className={`rounded-full px-2.5 py-1 ${s.chip}`}>{KIND_LABEL[qq.kind]}</span>
                       <span className={a === qq.ans ? "text-sage" : s.warn}>{a === null ? "offen" : a === qq.ans ? "richtig" : "falsch"}</span>
+                      {flags[k] && <span className={`rounded-full px-2.5 py-1 ${s.flagOn}`}>⚑ unsicher</span>}
                     </div>
                     <div className="answer mt-2 text-lg leading-snug" dangerouslySetInnerHTML={{ __html: qq.q }} />
                     <div className="mt-2 grid gap-1.5">
@@ -257,6 +400,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
                         </div>
                       ))}
                     </div>
+                    {notes[qq.id] && <div className={`mt-2 whitespace-pre-wrap rounded-xl p-2.5 text-sm ${s.note}`}>📝 {notes[qq.id]}</div>}
                     {qq.why && <div className={`answer mt-2 text-sm ${s.muted}`} dangerouslySetInnerHTML={{ __html: qq.why }} />}
                     {qq.src && <div className={`mt-1 text-xs ${s.muted}`}>Quelle: {qq.src}</div>}
                   </li>
@@ -272,7 +416,7 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
           <Button variant="ghost" disabled={i === 0} onClick={() => go(i - 1)} silent>
             ← Zurück
           </Button>
-          <Button variant="ghost" disabled={i === EXAM_COUNT - 1} onClick={() => go(i + 1)} silent>
+          <Button variant="ghost" disabled={i === total - 1} onClick={() => go(i + 1)} silent>
             Weiter →
           </Button>
           <div className="flex-1" />
@@ -288,9 +432,13 @@ export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
             <h3 className={`text-2xl ${s.title}`}>{confirm === "submit" ? "Klausur abgeben?" : "Klausur abbrechen?"}</h3>
             <p className={`mt-2 text-sm ${s.muted}`}>
               {confirm === "submit"
-                ? answered < EXAM_COUNT
-                  ? `${EXAM_COUNT - answered} Fragen sind noch offen. Danach kannst du nichts mehr ändern.`
-                  : "Danach kannst du nichts mehr ändern."
+                ? [
+                    answered < total ? `${total - answered} Fragen sind noch offen.` : "",
+                    flags.some(Boolean) ? `${flags.filter(Boolean).length} Fragen sind als unsicher markiert.` : "",
+                    "Danach kannst du nichts mehr ändern.",
+                  ]
+                    .filter(Boolean)
+                    .join(" ")
                 : "Dein Fortschritt in dieser Klausur geht verloren und nichts wird gewertet."}
             </p>
             <div className="mt-5 flex justify-center gap-3">

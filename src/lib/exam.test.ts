@@ -52,3 +52,32 @@ test("gespeicherter Stand: gültig, Müll und abgelaufen", () => {
   assert.equal(parseExamSave(JSON.stringify({ ...save, answers: [99, null, null, null, null] }), 0), null);
   assert.equal(parseExamSave(JSON.stringify({ ...save, i: 9 }), 0), null);
 });
+
+import { addResult, parseHistory, parseNotes, topicStats, weakTopics } from "./exam";
+
+test("Themen-Statistik und Schwächen", () => {
+  const mk = (topic: string, ans = 0) => ({ ...QUESTIONS[0], topic, ans });
+  const qs = [mk("w1"), mk("w1"), mk("w2"), mk("w2"), mk("w3")];
+  const st = topicStats(qs, [0, 1, 1, 1, 1]);
+  assert.deepEqual(st, { w1: [1, 2], w2: [0, 2], w3: [0, 1] });
+  assert.deepEqual(weakTopics(st), ["w2", "w1"]); // w3 hat nur 1 Frage
+});
+
+test("Verlauf und Notizen robust lesen", () => {
+  assert.deepEqual(parseHistory("müll"), []);
+  const r = { t: 1, pct: 50, correct: 25, total: 50, topics: {} };
+  assert.deepEqual(parseHistory(JSON.stringify([r, { x: 1 }])), [r]);
+  let h: ReturnType<typeof parseHistory> = [];
+  for (let k = 0; k < 40; k++) h = addResult(h, { ...r, t: k });
+  assert.equal(h.length, 30);
+  assert.equal(h[29].t, 39);
+  assert.deepEqual(parseNotes(JSON.stringify({ a: "x", b: 3, c: "" })), { a: "x" });
+  assert.deepEqual(parseNotes("[1]"), {});
+});
+
+test("gespeicherte Markierungen werden geprüft", () => {
+  const qs = buildExam(QUESTIONS, 3);
+  const base = { v: 1 as const, questions: qs, answers: [null, null, null], i: 0, deadline: 5000 };
+  assert.deepEqual(parseExamSave(JSON.stringify({ ...base, flags: [true, false, false] }), 0)?.flags, [true, false, false]);
+  assert.equal(parseExamSave(JSON.stringify({ ...base, flags: [true] }), 0)?.flags, undefined);
+});

@@ -1,9 +1,22 @@
 "use client";
-import { EXAM_COUNT, EXAM_REAL_SHARE, EXAM_SECONDS } from "@/lib/exam";
+import { useEffect, useState } from "react";
+import { EXAM_COUNT, EXAM_REAL_SHARE, EXAM_SECONDS, historyKey, parseHistory, type ExamResult } from "@/lib/exam";
 import { Button as AuraButton } from "./ui";
 import { Button as ClassicButton } from "./classic/ui";
 
-export function ExamTile({ classic, onStart }: { classic: boolean; onStart: () => void }) {
+export function ExamTile({ uid, classic, onStart }: { uid: string; classic: boolean; onStart: () => void }) {
+  const [history, setHistory] = useState<ExamResult[]>([]);
+  useEffect(() => {
+    const load = () => {
+      try {
+        setHistory(parseHistory(localStorage.getItem(historyKey(uid))));
+      } catch {}
+    };
+    load();
+    window.addEventListener("eship-exam-history", load);
+    return () => window.removeEventListener("eship-exam-history", load);
+  }, [uid]);
+  const last = history[history.length - 1];
   const Button = classic ? ClassicButton : AuraButton;
   const facts = [
     { v: String(EXAM_COUNT), l: "Fragen" },
@@ -22,6 +35,11 @@ export function ExamTile({ classic, onStart }: { classic: boolean; onStart: () =
           </div>
         ))}
       </div>
+      {last && (
+        <p className={`mt-4 text-sm ${classic ? "font-bold text-white/70" : "text-ink/60"}`}>
+          Zuletzt {last.pct}% · Bestwert {Math.max(...history.map((r) => r.pct))}% · {history.length} {history.length === 1 ? "Klausur" : "Klausuren"}
+        </p>
+      )}
       <div className="mt-auto pt-5">
         <Button size="lg" className="w-full justify-between" {...(classic ? {} : { trailing: true })} onClick={onStart}>
           Klausur starten

@@ -54,7 +54,7 @@ export function formatClock(ms: number): string {
 }
 
 /** Gespeicherter Stand einer laufenden Probeklausur (localStorage). */
-export type ExamSave = { v: 1; questions: Question[]; answers: (number | null)[]; i: number; deadline: number };
+export type ExamSave = { v: 1; questions: Question[]; answers: (number | null)[]; i: number; deadline: number; flags?: boolean[] };
 
 export const examKey = (uid: string) => `eship-exam:${uid}`;
 
@@ -73,8 +73,66 @@ export function parseExamSave(raw: string | null, now: number): ExamSave | null 
       if (!q || !Array.isArray(q.opts) || typeof q.q !== "string" || !Number.isInteger(q.ans) || q.ans < 0 || q.ans >= q.opts.length) return null;
       if (a !== null && !(Number.isInteger(a) && a >= 0 && a < q.opts.length)) return null;
     }
+    if (s.flags !== undefined && !(Array.isArray(s.flags) && s.flags.length === s.questions.length)) s.flags = undefined;
     return s;
   } catch {
     return null;
+  }
+}
+
+/* ---------- Verlauf & Schwächen ---------- */
+
+/** Pro Thema [richtig, gesamt]. */
+export type TopicStats = Record<string, [number, number]>;
+export type ExamResult = { t: number; pct: number; correct: number; total: number; topics: TopicStats };
+
+export const historyKey = (uid: string) => `eship-exam-history:${uid}`;
+export const notesKey = (uid: string) => `eship-qnotes:${uid}`;
+const HISTORY_MAX = 30;
+
+export function topicStats(questions: Question[], answers: (number | null)[]): TopicStats {
+  const out: TopicStats = {};
+  questions.forEach((q, i) => {
+    const t = (out[q.topic] ??= [0, 0]);
+    t[1]++;
+    if (answers[i] === q.ans) t[0]++;
+  });
+  return out;
+}
+
+/** Schwächste Themen: mindestens 2 Fragen, Quote unter 70 %, schlechteste zuerst. */
+export function weakTopics(stats: TopicStats, max = 3): string[] {
+  return Object.entries(stats)
+    .filter(([, [ok, n]]) => n >= 2 && ok / n < 0.7)
+    .sort((a, b) => a[1][0] / a[1][1] - b[1][0] / b[1][1] || b[1][1] - a[1][1])
+    .slice(0, max)
+    .map(([t]) => t);
+}
+
+export function parseHistory(raw: string | null): ExamResult[] {
+  if (!raw) return [];
+  try {
+    const a = JSON.parse(raw);
+    if (!Array.isArray(a)) return [];
+    return a.filter(
+      (r): r is ExamResult => r && typeof r.t === "number" && typeof r.pct === "number" && typeof r.correct === "number" && typeof r.total === "number" && typeof r.topics === "object" && r.topics !== null,
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function addResult(history: ExamResult[], r: ExamResult): ExamResult[] {
+  return [...history, r].slice(-HISTORY_MAX);
+}
+
+export function parseNotes(raw: string | null): Record<string, string> {
+  if (!raw) return {};
+  try {
+    const o = JSON.parse(raw);
+    if (!o || typeof o !== "object" || Array.isArray(o)) return {};
+    return Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "string" && v)) as Record<string, string>;
+  } catch {
+    return {};
   }
 }
