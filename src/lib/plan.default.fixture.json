@@ -2,14 +2,14 @@
   {
     "day": "2026-12-07",
     "title": "W1 Intro to Entrepreneurship & Entrepreneurial Personality (Anfang)",
-    "newCards": 30,
+    "newCards": 31,
     "tasks": [
-      "30 neue Karten",
+      "31 neue Karten",
       "Heute zählt nur der Start"
     ],
     "color": "#F0357F",
     "from": 0,
-    "to": 30
+    "to": 31
   },
   {
     "day": "2026-12-08",
@@ -20,24 +20,24 @@
       "30 neue Karten"
     ],
     "color": "#FF6B2C",
-    "from": 30,
-    "to": 60
+    "from": 31,
+    "to": 61
   },
   {
     "day": "2026-12-09",
-    "title": "Gast Streavent & Medea (Rest) + W2 Opportunity Recognition & Effectuation",
-    "newCards": 30,
+    "title": "Gast Streavent & Medea (Rest) + W2 Opportunity Recognition & Effectuation + Gast Wolfgang, FarmInsect (Anfang)",
+    "newCards": 31,
     "tasks": [
       "Alle fälligen Wiederholungen",
-      "30 neue Karten"
+      "31 neue Karten"
     ],
     "color": "#F2B01E",
-    "from": 60,
-    "to": 90
+    "from": 61,
+    "to": 92
   },
   {
     "day": "2026-12-10",
-    "title": "Gast Wolfgang, FarmInsect + W3 Design Thinking & Prototyping (Anfang)",
+    "title": "Gast Wolfgang, FarmInsect (Rest) + W3 Design Thinking & Prototyping (Anfang)",
     "newCards": 30,
     "tasks": [
       "Alle fälligen Wiederholungen",
@@ -45,20 +45,20 @@
       "Extra: Schwache Karten (5 Min)"
     ],
     "color": "#4FC98F",
-    "from": 90,
-    "to": 120
+    "from": 92,
+    "to": 122
   },
   {
     "day": "2026-12-11",
     "title": "W3 Design Thinking & Prototyping (Rest) + Gast TUM Hyperloop + W4 Business Models (Anfang)",
-    "newCards": 30,
+    "newCards": 31,
     "tasks": [
       "Alle fälligen Wiederholungen",
-      "30 neue Karten"
+      "31 neue Karten"
     ],
     "color": "#2FC4E0",
-    "from": 120,
-    "to": 150
+    "from": 122,
+    "to": 153
   },
   {
     "day": "2026-12-12",
@@ -69,20 +69,20 @@
       "30 neue Karten"
     ],
     "color": "#4C6BFF",
-    "from": 150,
-    "to": 180
+    "from": 153,
+    "to": 183
   },
   {
     "day": "2026-12-13",
     "title": "W5 Entrepreneurial Finance & Teams (Rest) + Gast Venture Capital, Funding for Innovators + W6 Strategy, Growth & Internationalization (Anfang)",
-    "newCards": 30,
+    "newCards": 31,
     "tasks": [
       "Alle fälligen Wiederholungen",
-      "30 neue Karten"
+      "31 neue Karten"
     ],
     "color": "#A56BFF",
-    "from": 180,
-    "to": 210
+    "from": 183,
+    "to": 214
   },
   {
     "day": "2026-12-14",
@@ -95,24 +95,24 @@
       "Extra-Runde „Schwache Karten“ bis alle sitzen"
     ],
     "color": "#F0357F",
-    "from": 210,
-    "to": 240,
+    "from": 214,
+    "to": 244,
     "cram": "exam"
   },
   {
     "day": "2026-12-15",
     "title": "Gast RideBee (Rest) + W7 Sustainable & Social Entrepreneurship",
-    "newCards": 30,
+    "newCards": 31,
     "tasks": [
       "Alle fälligen Wiederholungen",
-      "30 neue Karten",
+      "31 neue Karten",
       "Danach kennst du jede Karte",
       "Extra-Runde „Alles“: jede Karte einmal",
       "Früh schlafen"
     ],
     "color": "#FF6B2C",
-    "from": 240,
-    "to": 270,
+    "from": 244,
+    "to": 275,
     "cram": "all"
   },
   {
@@ -125,7 +125,7 @@
       "Frühstücken, rechtzeitig los – du bist vorbereitet"
     ],
     "color": "#B9B6AE",
-    "from": 270,
-    "to": 270
+    "from": 275,
+    "to": 275
   }
 ]
