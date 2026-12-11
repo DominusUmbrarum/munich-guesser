@@ -48,6 +48,26 @@ const DECK_AURA: AuraSpec[] = [
   { kind: "rainbow", pal: 4, u: 28, mirror: true, top: true }, // W7
 ];
 
+/** Hauptfarbe und leiser Gegenton je Stapel für die Karteikarten im Aura-Stil und den Seitenhintergrund beim Lernen. */
+const DECK_TONES: Record<string, [string, string]> = {
+  w1: ["#FFC247", "#B58BFF"],
+  w1g: ["#8250FF", "#C9B0FF"],
+  w2: ["#D45BB8", "#FFB347"],
+  w2g: ["#FF9A2E", "#FFD9A0"],
+  w3: ["#5FD38D", "#D6F25B"],
+  w3g: ["#14C58A", "#9AF0CF"],
+  w4: ["#2F5BFF", "#9DB8FF"],
+  w4g: ["#2FB8D8", "#B07CFF"],
+  w5: ["#FF5E6C", "#FF9A4D"],
+  w5g: ["#E43E9D", "#FFA8D6"],
+  w6: ["#FFC247", "#35C9C0"],
+  w6g: ["#1BB6D3", "#A2EBFA"],
+  w7: ["#6FD66B", "#35C9C0"],
+};
+export function deckTones(id: string): [string, string] {
+  return DECK_TONES[id] ?? ["#B9B6AE", "#8E8E96"];
+}
+
 /** Hauptfarbe eines Stapels (für Punkte und Akzente). */
 export function deckColor(id: string): string {
   const i = DECKS.findIndex((d) => d.id === id);

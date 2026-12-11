@@ -1,7 +1,7 @@
 "use client";
 import { animate, motion, useDragControls, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DECK_BY_ID, dayOfCard, deckLabel, type Card } from "@/lib/plan";
+import { DECK_BY_ID, dayOfCard, deckLabel, deckTones, type Card } from "@/lib/plan";
 import { parseDay } from "@/lib/srs";
 import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
@@ -118,8 +118,8 @@ export function FlashCard({
   const day = dayOfCard(card.id);
   const glow = day?.color ?? "#B9B6AE";
   const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
-  const frontAura = `radial-gradient(60% 55% at 88% 100%, ${glow}cc 0%, ${glow}55 45%, transparent 80%), radial-gradient(45% 40% at 5% 0%, ${glow}33, transparent 70%)`;
-  const backAura = `radial-gradient(50% 40% at 100% 0%, ${glow}55 0%, transparent 75%)`;
+  // Aura-Stil: Farbfleck des Stapels oben rechts mit Punktraster, leiser Gegenton unten links
+  const [tone, counter] = deckTones(card.deck);
 
   return (
     <motion.div
@@ -197,7 +197,8 @@ export function FlashCard({
       >
         <div className={`flip-inner ${flipped ? "is-flipped" : ""}`}>
           {/* Vorderseite */}
-          <div className="flip-face tile flex flex-col p-6 sm:p-10 [&::before]:!filter-none" style={{ ["--aura" as string]: frontAura }}>
+          <div className="flip-face tile flex flex-col p-6 sm:p-10">
+            <DeckAura tone={tone} counter={counter} />
             <div className="flex flex-wrap items-center gap-2">
               {day && (
                 <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
@@ -231,7 +232,8 @@ export function FlashCard({
           </div>
 
           {/* Rückseite */}
-          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none" style={{ ["--aura" as string]: backAura, backgroundColor: "rgb(var(--void2))" }}>
+          <div className="flip-face flip-back tile flex flex-col overflow-hidden" style={{ backgroundColor: "rgb(var(--void2))" }}>
+            <DeckAura tone={tone} counter={counter} soft />
             <div className="border-b border-fg/10 px-6 pb-4 pt-6 sm:px-10">
               <div className="text-sm text-ink/50">{card.topic}</div>
               <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
@@ -268,5 +270,32 @@ export function FlashCard({
         </div>
       )}
     </motion.div>
+  );
+}
+
+/** Aura nach der Vorlage „C · Aura“: weicher Fleck in der Stapelfarbe oben rechts, Punktraster darüber, leiser Gegenton unten links. */
+function DeckAura({ tone, counter, soft = false }: { tone: string; counter: string; soft?: boolean }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
+      <div
+        className="absolute -right-[18%] -top-[16%] aspect-square w-[min(78%,440px)] rounded-full blur-[30px]"
+        style={{ background: `radial-gradient(circle, ${tone} 0%, ${tone}d9 34%, ${tone}00 70%)`, opacity: soft ? 0.28 : 0.6 }}
+      />
+      <div
+        className="absolute -bottom-[18%] -left-[16%] aspect-square w-[min(62%,340px)] rounded-full blur-[32px]"
+        style={{ background: `radial-gradient(circle, ${counter} 0%, ${counter}00 70%)`, opacity: soft ? 0.12 : 0.26 }}
+      />
+      {!soft && (
+        <div
+          className="absolute right-[5%] top-[4%] aspect-square w-[min(42%,190px)]"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.55) 1.1px, transparent 1.7px)",
+            backgroundSize: "8px 8px",
+            WebkitMaskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+            maskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+          }}
+        />
+      )}
+    </div>
   );
 }

@@ -3,7 +3,7 @@ import { cardTags } from "@/lib/tags";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
-import { CARDS, deckRange, planFor } from "@/lib/plan";
+import { CARDS, deckRange, deckTones, planFor } from "@/lib/plan";
 import { SectionBar } from "@/components/SectionBar";
 import { sectionOf } from "@/lib/priority";
 import { counts, dueInfo, nextCard, nextDueText, stateOf, type Focus } from "@/lib/queue";
@@ -266,6 +266,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-void">
+      {card && <PageTint deck={card.deck} />}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgb(var(--fg)/0.09),transparent_60%)]" />
       {/* Die vier Ecken des Bildschirms färben sich, wenn die Karte dorthin gezogen wird */}
       <div aria-hidden className={`pointer-events-none absolute inset-0 transition-opacity duration-300 ${flipped ? "opacity-100" : "opacity-0"}`}>
@@ -509,5 +510,17 @@ function VerdictPanel({ v, suggest, onCommit, preview }: { v: Verdict; suggest: 
         )
       )}
     </motion.div>
+  );
+}
+
+/** Leichter Verlauf im Seitenhintergrund in der Farbe des Stapels der aktuellen Karte. */
+function PageTint({ deck }: { deck: string }) {
+  const [tone, counter] = deckTones(deck);
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-700"
+      style={{ background: `radial-gradient(60% 50% at 70% 32%, ${tone}22, transparent 72%), radial-gradient(50% 45% at 15% 95%, ${counter}10, transparent 72%)` }}
+    />
   );
 }
