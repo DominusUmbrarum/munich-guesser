@@ -114,9 +114,8 @@ export function FlashCard({
   }, [suggest, fling, x, y]);
 
   const ring = active ? CORNER[active].color : "transparent";
-  // Die Karte trägt die Farbe des Tages, an dem sie im Lernplan zum ersten Mal dran ist
+  // Tag, an dem die Karte im Lernplan zum ersten Mal dran ist (Punkt in der Farbe des Stapels)
   const day = dayOfCard(card.id);
-  const glow = day?.color ?? "#B9B6AE";
   const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
   // Aura-Stil: Farbfleck des Stapels oben rechts mit Punktraster, leiser Gegenton unten links
   const [tone, counter] = deckTones(card.deck);
@@ -202,7 +201,7 @@ export function FlashCard({
             <div className="flex flex-wrap items-center gap-2">
               {day && (
                 <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: glow, boxShadow: `0 0 8px ${glow}` }} />
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: tone, boxShadow: `0 0 8px ${tone}` }} />
                   {dayLabel}
                 </span>
               )}
