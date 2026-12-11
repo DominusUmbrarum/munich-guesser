@@ -99,9 +99,7 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
     position: absolute;
     inset: -25%;
     z-index: -1;
-    background-image: var(--aura, none);
-    background-size: 100% 100%;
-    background-repeat: no-repeat;
+    background: var(--aura, none);
     opacity: var(--aura-op);
     filter: blur(26px);
     transition: opacity 0.4s;
