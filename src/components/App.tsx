@@ -1,19 +1,32 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { Exam } from "@/components/Exam";
 import { Home } from "@/components/Home";
 import { Quiz } from "@/components/Quiz";
 import { Study, type Session } from "@/components/Study";
+import { Home as ClassicHome } from "@/components/classic/Home";
+import { Quiz as ClassicQuiz } from "@/components/classic/Quiz";
+import { Study as ClassicStudy } from "@/components/classic/Study";
+import { useDesign } from "@/lib/design";
 import type { QuizConfig } from "@/lib/questions";
+import { examKey, parseExamSave } from "@/lib/exam";
 import { dayKey } from "@/lib/srs";
 import { useStudyStore } from "@/lib/store";
+import { usePlanConfig } from "@/lib/usePlanConfig";
 import { supabase } from "@/lib/supabase";
 
-export function App({ uid, name }: { uid: string; name: string }) {
+export function App({ uid, name, createdAt }: { uid: string; name: string; createdAt?: string }) {
+  const { config: planConfig, setConfig: setPlanConfig, regDay } = usePlanConfig(uid, createdAt);
   const { states, daily, quiz, status, record, removeCard, recordQuiz } = useStudyStore(uid);
+  const classic = useDesign().design === "classic";
+  const HomeView = classic ? ClassicHome : Home;
+  const QuizView = classic ? ClassicQuiz : Quiz;
+  const StudyView = classic ? ClassicStudy : Study;
   const [session, setSession] = useState<Session | null>(null);
   const [typed, setTypedState] = useState(false);
   const [autoRate, setAutoRateState] = useState(true);
   const [quizCfg, setQuizCfg] = useState<QuizConfig | null>(null);
+  const [examOpen, setExamOpen] = useState(false);
   const extraKey = `eship-extra:${uid}:${dayKey()}`;
   const [extra, setExtra] = useState(0);
   const [, setTick] = useState(0);
@@ -36,6 +49,12 @@ export function App({ uid, name }: { uid: string; name: string }) {
     setTypedState(localStorage.getItem("eship-typed") === "1");
     setAutoRateState(localStorage.getItem("eship-autorate") !== "0");
   }, []);
+  // Laufende Probeklausur nach Reload direkt wieder öffnen
+  useEffect(() => {
+    try {
+      setExamOpen(parseExamSave(localStorage.getItem(examKey(uid)), Date.now()) !== null);
+    } catch {}
+  }, [uid]);
   const setAutoRate = useCallback((v: boolean) => {
     setAutoRateState(v);
     try {
@@ -73,7 +92,8 @@ export function App({ uid, name }: { uid: string; name: string }) {
 
   return (
     <>
-      <Home
+      <HomeView
+        uid={uid}
         username={name}
         isAdmin={isAdmin}
         states={states}
@@ -86,12 +106,17 @@ export function App({ uid, name }: { uid: string; name: string }) {
         autoRate={autoRate}
         onAutoRate={setAutoRate}
         onQuiz={setQuizCfg}
+        onExam={() => setExamOpen(true)}
         onStart={setSession}
         onSignOut={() => supabase().auth.signOut()}
+        planConfig={planConfig}
+        regDay={regDay}
+        onPlanConfig={setPlanConfig}
       />
-      {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
+      {quizCfg && <QuizView config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
+      {examOpen && <Exam uid={uid} classic={classic} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
       {session && (
-        <Study typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
+        <StudyView typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
     </>
   );

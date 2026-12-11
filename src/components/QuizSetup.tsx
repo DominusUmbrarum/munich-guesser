@@ -1,25 +1,80 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_QUIZ, QUESTIONS, TOPICS, matching, type KindChoice, type QStat, type QuizConfig } from "@/lib/questions";
-import { Button } from "./ui";
+import { Button, Ruler, Seg } from "./ui";
 
 const KEY = "eship-quiz-config";
 
-function Seg<T extends string | number>({ value, onChange, options, cols }: { value: T; onChange: (v: T) => void; options: { v: T; label: string; hint?: string }[]; cols?: number }) {
+/**
+ * Umfang als Strichskala: jede Zahl ist ein Schritt, ganz rechts = alle.
+ * Bedienbar mit Maus ziehen, Mausrad/Trackpad über der Skala und Pfeiltasten.
+ */
+function CountRuler({ value, max, onChange }: { value: number; max: number; onChange: (v: number) => void }) {
+  const wrap = useRef<HTMLDivElement>(null);
+  const live = useRef({ value, max, onChange });
+  live.current = { value, max, onChange };
+  const acc = useRef(0);
+  const last = useRef({ t: 0, streak: 0 });
+
+  // Mausrad: nach oben/rechts = mehr. Muss ein nicht-passiver Listener sein, sonst scrollt die Seite mit.
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) return; // Zoom-Geste nicht abfangen
+      const { value: v, max: m, onChange: set } = live.current;
+      const unit = e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1;
+      const dy = e.deltaY * unit;
+      const dx = e.deltaX * unit;
+      const d = Math.abs(dx) > Math.abs(dy) ? dx : -dy; // oben/rechts = positiv
+      if ((d > 0 && v >= m) || (d < 0 && v <= 1)) return; // am Anschlag: Seite darf scrollen
+      e.preventDefault();
+      const t = e.timeStamp;
+      last.current.streak = t - last.current.t < 60 ? last.current.streak + 1 : 0;
+      last.current.t = t;
+      let steps: number;
+      if (Math.abs(d) >= 50) {
+        // Rasterrad: ein Rastpunkt = ein Schritt, schnelles Drehen beschleunigt
+        steps = Math.sign(d) * (1 + Math.min(7, Math.floor(last.current.streak / 3)));
+        acc.current = 0;
+      } else {
+        // Trackpad: kleine Beträge sammeln, bis ein Schritt voll ist
+        acc.current += d;
+        steps = Math.trunc(acc.current / 12);
+        acc.current -= steps * 12;
+      }
+      if (steps) set(Math.max(1, Math.min(m, v + steps)));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const pos = max <= 1 ? 1 : (value - 1) / (max - 1);
   return (
-    <div className={cols ? "grid gap-1 rounded-3xl bg-white/10 p-1" : "flex rounded-full bg-white/10 p-1"} style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
-      {options.map((o) => (
-        <button
-          key={String(o.v)}
-          onClick={() => onChange(o.v)}
-          className={`flex-1 rounded-full px-2 py-2 font-display text-sm font-extrabold leading-tight transition active:scale-95 sm:text-base ${
-            value === o.v ? "bg-brezn text-night shadow" : "text-white/70 hover:text-white"
-          }`}
-        >
-          {o.label}
-          {o.hint && <span className="block text-[10px] font-bold opacity-70">{o.hint}</span>}
-        </button>
-      ))}
+    <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <div className="text-3xl font-light leading-none tracking-tight tabular-nums">{value >= max ? "Alle" : value}</div>
+        <div className="text-sm tabular-nums text-ink/55">{value >= max ? `${max} Fragen` : `von ${max}`}</div>
+      </div>
+      <div ref={wrap} className="ruler-wrap relative mt-3 cursor-ew-resize" title="Ziehen, Mausrad oder Pfeiltasten">
+        <Ruler count={61} every={6} pos={pos} />
+        <input
+          type="range"
+          min={1}
+          max={max}
+          step={1}
+          value={value}
+          aria-label="Anzahl der Fragen"
+          aria-valuetext={value >= max ? `Alle ${max} Fragen` : `${value} Fragen`}
+          onChange={(e) => onChange(Number(e.target.value))}
+          className="ruler-range absolute inset-0 h-full w-full cursor-ew-resize"
+        />
+      </div>
+      <div className="mt-1 flex justify-between text-xs tabular-nums text-ink/50">
+        <span>1</span>
+        <span className="hidden sm:inline">Mausrad oder Pfeiltasten</span>
+        <span>{max}</span>
+      </div>
     </div>
   );
 }
@@ -48,89 +103,100 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
   const allTopics = cfg.topics.length === TOPICS.length;
 
   const toggle = (id: string) => set({ topics: cfg.topics.includes(id) ? cfg.topics.filter((t) => t !== id) : [...cfg.topics, id] });
+  const max = Math.max(n, 1);
+  const isAll = cfg.count === 0 || cfg.count >= max;
+  const value = isAll ? max : Math.max(1, cfg.count);
   const play = Math.min(cfg.count > 0 ? cfg.count : n, n);
 
   return (
-    <section className="glass p-5">
-      <h2 className="font-display text-2xl font-extrabold">📝 Prüfungsfragen</h2>
-      <p className="text-sm font-bold text-white/60">
-        {total("exam")} echte Klausur · {total("alt")} Altklausuren · {total("feeb")} FEEB · {total("practice")} Übung · {answered} beantwortet
-      </p>
+    <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-7">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <h2 className="text-xl font-light">Prüfungsfragen</h2>
+        <p className="text-sm text-ink/55">
+          {total("exam")} aus echten Klausuren, {total("practice")} zum Üben, {total("alt")} Altklausuren, {total("feeb")} FEEB · {answered} beantwortet
+        </p>
+      </div>
 
-      <div className="mt-4 space-y-3">
-        <div>
-          <div className="mb-1 text-xs font-extrabold uppercase tracking-wider text-isar-light">Modus</div>
-          <Seg
-            value={cfg.mode}
-            onChange={(mode) => set({ mode })}
-            options={[
-              { v: "random", label: "🎲 Zufällig", hint: "aus allen Wochen" },
-              { v: "topic", label: "📚 Nach Thema", hint: "Wochen wählen" },
-            ]}
-          />
-        </div>
-
-        <div>
-          <div className="mb-1 text-xs font-extrabold uppercase tracking-wider text-isar-light">Fragenart</div>
-          <Seg
-            value={cfg.kind}
-            onChange={(kind) => set({ kind })}
-            options={[
-              { v: "practice", label: "Übung", hint: `${total("practice")}` },
-              { v: "exam", label: "Echte Klausur", hint: `${total("exam")}` },
-              { v: "alt", label: "Altklausuren", hint: `${total("alt")}` },
-              { v: "feeb", label: "FEEB", hint: `${total("feeb")}` },
-              { v: "both", label: "Alle", hint: `${total("both")}` },
-            ]}
-            cols={3}
-          />
-        </div>
-
-        {cfg.mode === "topic" && (
+      <div className="mt-5 grid gap-x-8 gap-y-5 md:grid-cols-2">
+        <div className="space-y-4">
           <div>
-            <div className="mb-1 flex items-center justify-between">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-isar-light">Themen</span>
-              <button onClick={() => set({ topics: allTopics ? [] : TOPICS.map((t) => t.id) })} className="text-xs font-bold text-isar-light underline">
-                {allTopics ? "alle abwählen" : "alle wählen"}
-              </button>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {TOPICS.map((t) => {
-                const on = cfg.topics.includes(t.id);
-                return (
-                  <button
-                    key={t.id}
-                    onClick={() => toggle(t.id)}
-                    className={`rounded-2xl border-2 px-3 py-2 text-left transition active:scale-95 ${on ? "border-brezn bg-brezn/20" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
-                  >
-                    <div className="flex items-center justify-between font-display font-extrabold leading-tight">
-                      <span>{t.label}</span>
-                      <span className="text-xs text-white/50">{perTopic(t.id)}</span>
-                    </div>
-                    <div className="truncate text-xs font-bold text-white/60">{t.sub}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <div className="mb-1 text-xs font-extrabold uppercase tracking-wider text-isar-light">Umfang</div>
-            <Seg value={cfg.count} onChange={(count) => set({ count })} options={[{ v: 10, label: "10" }, { v: 20, label: "20" }, { v: 40, label: "40" }, { v: 0, label: "Alle" }]} />
+            <div className="mb-1.5 pl-1 text-sm text-ink/60">Modus</div>
+            <Seg
+              label="Modus"
+              value={cfg.mode}
+              onChange={(mode) => set({ mode })}
+              options={[
+                { v: "random", label: "Zufällig", hint: "aus allen Wochen" },
+                { v: "topic", label: "Nach Thema", hint: "Wochen wählen" },
+              ]}
+            />
           </div>
           <div>
-            <div className="mb-1 text-xs font-extrabold uppercase tracking-wider text-isar-light">Fokus</div>
-            <Seg value={cfg.focus} onChange={(focus) => set({ focus })} options={[{ v: "all", label: "Alle" }, { v: "open", label: "Ungelöste" }]} />
+            <div className="mb-1.5 pl-1 text-sm text-ink/60">Fragenart</div>
+            <Seg
+              label="Fragenart"
+              value={cfg.kind}
+              onChange={(kind) => set({ kind })}
+              options={[
+                { v: "practice", label: "Übung", hint: `${total("practice")}` },
+                { v: "exam", label: "Klausur", hint: `${total("exam")}` },
+                { v: "alt", label: "Altklausur", hint: `${total("alt")}` },
+                { v: "feeb", label: "FEEB", hint: `${total("feeb")}` },
+                { v: "both", label: "Alle", hint: `${total("both")}` },
+              ]}
+            />
+          </div>
+        </div>
+        <div className="space-y-4">
+          <div>
+            <div className="mb-1.5 pl-1 text-sm text-ink/60">Umfang</div>
+            <div className="rounded-3xl bg-fg/[0.05] px-5 pb-3 pt-4 shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.06)]">
+              <CountRuler value={value} max={max} onChange={(v) => set({ count: v >= max ? 0 : v })} />
+            </div>
+          </div>
+          <div>
+            <div className="mb-1.5 pl-1 text-sm text-ink/60">Fokus</div>
+            <Seg label="Fokus" value={cfg.focus} onChange={(focus) => set({ focus })} options={[{ v: "all", label: "Alle" }, { v: "open", label: "Ungelöste" }]} />
           </div>
         </div>
       </div>
 
-      <Button size="lg" className="mt-4 w-full" disabled={n === 0 || (cfg.mode === "topic" && cfg.topics.length === 0)} onClick={() => onStart(cfg)}>
-        {cfg.mode === "topic" && cfg.topics.length === 0 ? "Thema wählen" : n === 0 ? "Keine Fragen" : `${play} Fragen starten`} 🚀
-      </Button>
-      {cfg.mode === "topic" && cfg.topics.length > 0 && <p className="mt-2 text-center text-xs font-bold text-white/50">{n} passende Fragen im Pool</p>}
+      {cfg.mode === "topic" && (
+        <div className="mt-5">
+          <div className="mb-1.5 flex items-center justify-between pl-1">
+            <span className="text-sm text-ink/60">Themen</span>
+            <button onClick={() => set({ topics: allTopics ? [] : TOPICS.map((t) => t.id) })} className="rounded-full px-2 py-0.5 text-sm text-ink/70 underline underline-offset-4 hover:text-ink">
+              {allTopics ? "alle abwählen" : "alle wählen"}
+            </button>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {TOPICS.map((t) => {
+              const on = cfg.topics.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  onClick={() => toggle(t.id)}
+                  aria-pressed={on}
+                  className={`rounded-2xl px-4 py-3 text-left transition active:scale-95 ${on ? "bg-ink text-void" : "bg-fg/[0.06] text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.06)] hover:bg-fg/[0.11]"}`}
+                >
+                  <div className="flex items-center justify-between gap-2 font-medium leading-tight">
+                    <span>{t.label}</span>
+                    <span className={`text-xs font-normal tabular-nums ${on ? "text-void/60" : "text-ink/50"}`}>{perTopic(t.id)}</span>
+                  </div>
+                  <div className={`truncate text-xs ${on ? "text-void/70" : "text-ink/55"}`}>{t.sub}</div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-auto pt-6">
+        <Button size="lg" className="w-full justify-between" trailing disabled={n === 0 || (cfg.mode === "topic" && cfg.topics.length === 0)} onClick={() => onStart(cfg)}>
+          {cfg.mode === "topic" && cfg.topics.length === 0 ? "Thema wählen" : n === 0 ? "Keine Fragen" : `${play} ${play === 1 ? "Frage" : "Fragen"} starten`}
+        </Button>
+        {cfg.mode === "topic" && cfg.topics.length > 0 && <p className="mt-3 text-center text-xs text-ink/55">{n} passende Fragen im Pool</p>}
+      </div>
     </section>
   );
 }

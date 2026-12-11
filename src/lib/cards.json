@@ -339,7 +339,7 @@
 {
 "id": "1796295033306",
 "deck": "w1",
-"front": "How are the two motives related to entrepreneurship (meta-analysis)?",
+"front": "How are the two motives (need for achievement, need for autonomy) related to entrepreneurship (meta-analysis)?",
 "back": "<ul><li>Both need for achievement and need for autonomy correlate <b>positively</b> with <b>business creation</b> and with <b>success</b></li></ul>",
 "exam": "",
 "topic": "Motives"
@@ -1036,7 +1036,7 @@
 "id": "1796295033474",
 "deck": "w3",
 "front": "What are the three stages of prototyping?",
-"back": "<ul><li><b>1:</b> many different, <b>low-resolution</b> prototypes and sketches for inspiration; often fail with customers</li><li><b>2:</b> narrow down: <b>two or three</b> prototypes, see how things work technically; changes less radical</li><li><b>3: validate</b>: marginal changes, converge on one solution that often integrates the earlier ones</li></ul>",
+"back": "<ul><li><b>1: Inspire</b> – many different, <b>low-resolution</b> prototypes and sketches (build to think); embrace failure, they often fail with customers</li><li><b>2: Evolve</b> – narrow down to <b>two or three</b> prototypes; experiment with targeted models to see how things work technically; expect changes, but less radical ones</li><li><b>3: Validate</b> – manage changes (only marginal ones); build to spec and converge on one solution with integrated models that often combines the earlier ones</li></ul>",
 "exam": "",
 "topic": "Prototyping"
 },
@@ -1171,7 +1171,7 @@
 {
 "id": "1796295033508",
 "deck": "w4",
-"front": "What are the five implications of this definition?",
+"front": "What are the five implications of this definition: a business model describes the rationale of how an organization creates, delivers and captures value (Osterwalder & Pigneur, 2010)?",
 "back": "<ul><li>A business model is <b>not the product</b>; the product is one part of it</li><li>It rests on <b>assumptions/hypotheses</b> that are tested and adjusted</li><li>It is <b>not the strategy</b>: strategy = positioning in the market; changing the business model can be a strategy</li><li>It can be a source of <b>disruptive innovation</b> even with a known product: TomTom sold navigation software, Google Maps was free (earns via data and ads)</li><li>The <b>right</b> business model is key to performance: a great product with the wrong model (too expensive, wrong customers) can fail</li></ul>",
 "exam": "2020 NOT true: \"A business model is an innovative idea.\" True: rationale of creating/delivering/capturing value; designed around customer understanding; continuously adapted.",
 "topic": "Business model"

@@ -15,6 +15,7 @@ export type CardState = {
   first: number | null; // Zeitpunkt der ersten Antwort (ms)
   updated: number; // ms, zum Zusammenführen Gerät ↔ Cloud
   deleted?: boolean; // vom Nutzer gelöscht: taucht nirgends mehr auf
+  last?: Rating; // zuletzt gegebene Bewertung (Nochmal/Schwer/Gut/Einfach), färbt die Punkte im Fortschritt
 };
 
 export const MIN = 60_000;
@@ -23,7 +24,12 @@ const LEARN_STEPS = [1 * MIN, 10 * MIN];
 const RELEARN_STEP = 10 * MIN;
 const START_EASE = 2.5;
 
-export const EXAM_DAY = "2026-12-16";
+export const DEFAULT_EXAM_DAY = "2026-12-16";
+/** Prüfungstag: Anker des ganzen Plans. Kommt aus dem Lernplan des Nutzers (siehe `applyPlanConfig` in plan.ts), Standard 16.12.2026. */
+export let EXAM_DAY = DEFAULT_EXAM_DAY;
+export function setExamDay(day: string): void {
+  EXAM_DAY = day;
+}
 
 export function newState(): CardState {
   return { phase: "new", due: 0, ivl: 0, ease: START_EASE, reps: 0, lapses: 0, step: 0, first: null, updated: 0 };
@@ -80,7 +86,7 @@ export function effectiveDue(s: CardState, now: number): number {
 }
 
 export function answer(prev: CardState, rating: Rating, now: number): CardState {
-  const s: CardState = { ...prev, reps: prev.reps + 1, first: prev.first ?? now, updated: now };
+  const s: CardState = { ...prev, reps: prev.reps + 1, first: prev.first ?? now, updated: now, last: rating };
 
   if (s.phase === "new" || s.phase === "learn") {
     s.phase = "learn";
@@ -154,4 +160,22 @@ export function previewLabel(prev: CardState, rating: Rating, now: number): stri
 /** Gilt als „sitzt“: aus der Lernphase raus und nicht gerade vergessen. */
 export function isSolid(s: CardState | undefined): boolean {
   return !!s && s.phase === "review";
+}
+
+/**
+ * Zuletzt gegebene Bewertung. Karten, die vor Einführung des Feldes `last` beantwortet wurden, haben keine gespeicherte:
+ * Dann wird sie aus dem Stand geschätzt (Lernschritt und Abstand bis zur Fälligkeit, Leichtigkeit, Vergessen). Eine Schätzung,
+ * sobald die Karte wieder drankommt, steht die echte Bewertung drin.
+ */
+export function lastRating(s: CardState): Rating | null {
+  if (s.last) return s.last;
+  if (s.phase === "new" || s.reps === 0) return null;
+  if (s.phase === "relearn") return 1;
+  if (s.phase === "learn") {
+    if (s.step >= 1) return 3;
+    return s.due - s.updated < 3 * MIN ? 1 : 2; // 1 Min = Nochmal, 5,5 Min = Schwer
+  }
+  if (s.ease > START_EASE + 0.01) return 4;
+  if (s.ease < START_EASE - 0.01) return 2;
+  return 3;
 }

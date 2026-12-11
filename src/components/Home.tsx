@@ -1,22 +1,31 @@
 "use client";
 import { motion } from "framer-motion";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { CARDS, DECKS, PLAN, deckLabel, plannedNewUntil, type CramKind } from "@/lib/plan";
-import { counts } from "@/lib/queue";
-import { dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
+import { isWeak } from "@/lib/tags";
+import { CARDS, DECKS, PLAN, cardsOfDay, deckLabel, plannedNewUntil, type CramKind, type Deck, type PlanConfig } from "@/lib/plan";
+import { counts, dueInfo, dueLabel, unseenIn } from "@/lib/queue";
+import { EXAM_DAY, dayKey, daysUntilExam, isSolid, parseDay, type CardState } from "@/lib/srs";
 import type { Daily, SyncStatus } from "@/lib/store";
-import { CityBackdrop } from "./CityBackdrop";
+import { Atmosphere } from "./Atmosphere";
 import { Logo } from "./Login";
+import { Leaderboard } from "./Leaderboard";
+import { PlanSheet } from "./PlanSheet";
+import { Progress } from "./Progress";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
 import type { Session } from "./Study";
 import { getSoundSettings, play, subscribeSound, updateSoundSettings } from "@/lib/sound";
-import { Button, Ring } from "./ui";
+import { DesignControls, ThemeButton } from "./DesignControls";
+import { ExamTile } from "./ExamTile";
+import { Radar } from "./Radar";
+import { Button, DayPill, DotNumber, LensButton, Ruler, Switch } from "./ui";
 
 const SERVER_SOUND = { volume: 0.7, muted: false };
 
-const WEEKDAY = new Intl.DateTimeFormat("de-DE", { weekday: "short" });
-const DATE = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit" });
+const WEEKDAY = new Intl.DateTimeFormat("de-DE", { weekday: "long" });
+const WEEKDAY_LETTER = new Intl.DateTimeFormat("de-DE", { weekday: "narrow" });
+const DATE = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "numeric" });
+const DAY_MS = 86_400_000;
 
 const PEP = [
   "Jeden Tag ein Stück. Das ist der ganze Trick.",
@@ -56,19 +65,17 @@ export function cramIds(kind: CramKind | `deck:${string}`, states: Record<string
   }
   if (kind === "weak") {
     return seen
-      .filter((c) => {
-        const s = states[c.id];
-        return s.lapses > 0 || s.ease < 2.5 || s.phase === "learn" || s.phase === "relearn";
-      })
+      .filter((c) => isWeak(states[c.id]))
       .map((c) => c.id);
   }
   const deck = kind.slice(5);
   return CARDS.filter((c) => c.deck === deck).map((c) => c.id);
 }
 
-const CRAM_TITLE: Record<CramKind, string> = { exam: "🎯 Klausur-Fokus", weak: "🩹 Schwache Karten", all: "🔁 Alles einmal" };
+const CRAM_TITLE: Record<CramKind, string> = { exam: "Klausur-Fokus", weak: "Schwache Karten", all: "Alles einmal" };
 
 export function Home({
+  uid,
   username,
   isAdmin,
   states,
@@ -82,8 +89,13 @@ export function Home({
   onAutoRate,
   onStart,
   onQuiz,
+  onExam,
   onSignOut,
+  planConfig,
+  regDay,
+  onPlanConfig,
 }: {
+  uid: string;
   username: string;
   isAdmin: boolean;
   states: Record<string, CardState>;
@@ -96,8 +108,12 @@ export function Home({
   autoRate: boolean;
   onAutoRate: (v: boolean) => void;
   onQuiz: (c: QuizConfig) => void;
+  onExam: () => void;
   onStart: (s: Session) => void;
   onSignOut: () => void;
+  planConfig: PlanConfig;
+  regDay?: string;
+  onPlanConfig: (c: PlanConfig) => void;
 }) {
   const now = Date.now();
   const today = dayKey(now);
@@ -107,13 +123,13 @@ export function Home({
   const left = c.newLeft + c.learn + c.review;
   const streak = streakOf(daily, now);
   const solid = CARDS.filter((x) => isSolid(states[x.id])).length;
-  const introduced = CARDS.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
+  const introduced = CARDS.filter((x) => states[x.id] && states[x.id].phase !== "new" && !states[x.id].deleted).length;
   const readiness = Math.round((solid / CARDS.length) * 100);
-  const todayPlan = PLAN.find((p) => p.day === today);
   const [pep, setPep] = useState(PEP[0]);
   useEffect(() => setPep(PEP[Math.floor(Math.random() * PEP.length)]), []);
-  const [showAllPlan, setShowAllPlan] = useState(false);
   const sound = useSyncExternalStore(subscribeSound, getSoundSettings, () => SERVER_SOUND);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [selDay, setSelDay] = useState(() => (PLAN.find((p) => p.day >= today) ?? PLAN[PLAN.length - 1]).day);
 
   // Eingeführte Karten je Tag (für die Plan-Häkchen)
   const introducedBy = useMemo(() => {
@@ -121,265 +137,400 @@ export function Home({
     return (day: string) => firsts.filter((f) => f <= day).length;
   }, [states]);
 
-  const behind = Math.max(0, plannedNewUntil(dayKey(now - 86_400_000)) - introducedBy(dayKey(now - 86_400_000)));
+  const behind = Math.max(0, plannedNewUntil(dayKey(now - DAY_MS)) - introducedBy(dayKey(now - DAY_MS)));
 
-  const startCram = (kind: CramKind | `deck:${string}`, title: string) => {
-    const ids = cramIds(kind, states);
-    if (ids.length) onStart({ kind: "cram", title, ids });
+  // Vorschau-Modus: Karten nur ansehen, ohne Bewertung (nichts wird gespeichert, zählt nicht fürs Leaderboard)
+  const [peek, setPeek] = useState(false);
+  const startIds = (title: string, ids: string[]) => {
+    const live = ids.filter((id) => !states[id]?.deleted);
+    if (live.length) onStart(peek ? { kind: "cram", title: `Vorschau · ${title}`, ids: live, preview: true } : { kind: "cram", title, ids: live });
+  };
+  const startCram = (kind: CramKind | `deck:${string}`, title: string) => startIds(title, cramIds(kind, states));
+
+  // Wochen-Set: normales Anki-Lernen nur mit den Karten dieses Stapels (Intervalle, Wiederholung, Lernstand). Ist nichts offen, bleibt eine Extra-Runde ohne Wertung.
+  const startDeck = (d: Deck) => {
+    const ids = CARDS.filter((x) => x.deck === d.id).map((x) => x.id);
+    const open = ids.some((id) => !states[id]?.deleted && (!states[id] || states[id].phase === "new")) || dueInfo(states, ids, now).due > 0;
+    if (open && !peek) onStart({ kind: "srs", deck: d.id, title: deckLabel(d) });
+    else startIds(peek ? deckLabel(d) : `${deckLabel(d)} · Extra-Runde`, ids);
   };
 
-  const syncDot = { loading: "bg-white/40", synced: "bg-wiesn", pending: "bg-brezn", offline: "bg-hit" }[status];
-  const syncText = { loading: "lädt…", synced: "gespeichert", pending: "speichert…", offline: "offline – wird später gespeichert" }[status];
+  const syncDot = { loading: "bg-fg/40", synced: "bg-sage", pending: "bg-marker", offline: "bg-rose" }[status];
+  const syncText = { loading: "lädt…", synced: "gespeichert", pending: "speichert…", offline: "offline, wird später gespeichert" }[status];
 
-  const visiblePlan = showAllPlan ? PLAN : PLAN.filter((p) => p.day >= today).slice(0, 4);
+  // Skala bis zur Klausur: ein Tag = vier Striche
+  const span = Math.max(1, Math.round((parseDay(EXAM_DAY) - parseDay(PLAN[0].day)) / DAY_MS));
+  const elapsed = Math.max(0, Math.min(span, span - days));
+  const last7 = Array.from({ length: 7 }, (_, i) => !!daily[dayKey(now - (6 - i) * DAY_MS)]?.reviews);
+
+  const planDay = PLAN.find((p) => p.day === selDay) ?? PLAN[0];
+  const planDate = new Date(parseDay(planDay.day));
+  const planPast = planDay.day < today;
+  const planOk = planDay.newCards > 0 ? introducedBy(planDay.day) >= plannedNewUntil(planDay.day) : planPast && !!daily[planDay.day]?.reviews;
+  const todayNo = PLAN.filter((p) => p.newCards > 0).findIndex((p) => p.day === today) + 1;
+  const planNo = PLAN.filter((p) => p.newCards > 0).findIndex((p) => p.day === planDay.day) + 1;
+  const planSeen = planDay.newCards > 0 ? CARDS.slice(planDay.from, planDay.to).filter((x) => states[x.id] && states[x.id].phase !== "new").length : 0;
+
+  // Start bei einem anderen Plan-Tag: dessen noch ungesehene Karten lernen (sind alle gesehen: wiederholen)
+  const planUnseen = planDay.newCards > 0 ? unseenIn(states, planDay).length : 0;
+  const startPlanDay = () => {
+    const title = `Tag ${planNo} · ${planDay.title}`;
+    if (planUnseen > 0 && !peek) onStart({ kind: "srs", day: planDay.day, title });
+    else startIds(title, cardsOfDay(planDay.day).map((x) => x.id));
+  };
+
+  const peekToggle = (
+    <div className="mt-4 flex items-center gap-3 rounded-2xl bg-fg/[0.06] px-4 py-3">
+      <div className="min-w-0 flex-1">
+        <div className="text-sm font-medium">Vorschau-Modus</div>
+        <div className="text-xs text-ink/55">Karten nur ansehen: ohne Bewertung, ohne Timer, zählt nicht fürs Leaderboard.</div>
+      </div>
+      <Switch checked={peek} onChange={setPeek} label="Vorschau-Modus" />
+    </div>
+  );
+
+  const todayTotal = doneToday + left;
+  const todayPos = todayTotal ? doneToday / todayTotal : 1;
+  const todayDate = new Date(now);
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col gap-5 p-4 pb-12 pt-[max(env(safe-area-inset-top),1rem)] sm:p-6">
-      <CityBackdrop />
-      <header className="flex items-center justify-between gap-3">
+    <main className="mx-auto w-full min-w-0 max-w-[1360px] px-4 pb-14 pt-[max(env(safe-area-inset-top),0.75rem)] sm:px-6 lg:px-8">
+      <Atmosphere />
+      <header className="flex h-14 items-center justify-between gap-3">
         <Logo small />
-        <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 text-xs font-bold text-white/60 sm:flex">
-            <span className={`h-2 w-2 rounded-full ${syncDot}`} /> {syncText}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <span className="mr-1 hidden items-center gap-2 text-xs text-ink/55 md:flex">
+            <span className={`h-1.5 w-1.5 rounded-full ${syncDot}`} /> {syncText}
           </span>
-          <span className={`h-2.5 w-2.5 rounded-full sm:hidden ${syncDot}`} title={syncText} />
+          <span className={`h-2 w-2 rounded-full md:hidden ${syncDot}`} title={syncText} />
+          <ThemeButton />
           {isAdmin && (
-            <a href="/fortschritt" className="rounded-full bg-brezn px-4 py-2 text-sm font-extrabold text-night transition hover:brightness-105 active:scale-95">
-              📊 Alle Nutzer
+            <a href="/fortschritt" className="inline-flex h-10 items-center whitespace-nowrap rounded-full bg-ink px-3.5 text-sm font-medium text-void transition hover:bg-ink/90 active:scale-95">
+              <span className="sm:hidden">Nutzer</span>
+              <span className="hidden sm:inline">Alle Nutzer</span>
             </a>
           )}
-          <button onClick={onSignOut} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold transition hover:bg-white/20 active:scale-95">
-            {username} · Abmelden
-          </button>
+          <LensButton onClick={onSignOut} className="whitespace-nowrap !px-3.5">
+            <span className="hidden max-w-[10rem] truncate sm:inline">{username}</span>
+            <span className="text-ink/60">abmelden</span>
+          </LensButton>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.1fr_1fr]">
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Countdown */}
-          <motion.section
-            initial={{ y: 20, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            className="relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-hit to-[#FF8A5B] p-6 shadow-pop"
-          >
-            <div className="absolute -right-6 -top-6 text-[9rem] opacity-20">⏳</div>
-            {days > 0 ? (
-              <>
-                <div className="text-sm font-extrabold uppercase tracking-wider text-white/80">E-Ship-Klausur · Mi, 16.12.</div>
-                <div className="mt-1 font-display text-6xl font-extrabold leading-none sm:text-7xl">
-                  {days} {days === 1 ? "Tag" : "Tage"}
-                </div>
-                <p className="mt-2 font-bold text-white/90">{countdownLine(days)}</p>
-              </>
-            ) : days === 0 ? (
-              <>
-                <div className="font-display text-5xl font-extrabold">Heute ist Klausur! 💪</div>
-                <p className="mt-2 font-bold">Du hast {solid} von {CARDS.length} Karten drauf. Atmen, lesen, abliefern.</p>
-              </>
-            ) : (
-              <>
-                <div className="font-display text-5xl font-extrabold">Klausur geschafft 🎉</div>
-                <p className="mt-2 font-bold">Stolz auf dich. Die Karten bleiben hier, falls du sie nochmal brauchst.</p>
-              </>
-            )}
-          </motion.section>
+      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }} className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:gap-5 [&>*]:min-w-0">
+        {/* Heute: die Hauptkachel */}
+        <section className="tile aura-sage flex flex-col p-6 sm:p-8 lg:col-span-7">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-2xl font-light tracking-tight">{left === 0 ? "Für heute geschafft" : doneToday > 0 ? "Heute noch offen" : "Heute dran"}</h2>
+              <p className="mt-0.5 text-sm text-ink/70">
+                {WEEKDAY.format(todayDate)}, {DATE.format(todayDate)}
+                {todayNo > 0 && <span className="text-ink/45"> · Tag {todayNo}</span>}
+              </p>
+            </div>
+            {doneToday > 0 && <span className="rounded-full bg-shade/30 px-3.5 py-1.5 text-sm tabular-nums backdrop-blur">{doneToday} gelernt</span>}
+          </div>
 
-          {/* Heute */}
-          <motion.section initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.05 }} className="glass p-5">
-            <div className="flex items-center gap-5">
-              <Ring value={left === 0 ? 1 : doneToday / (doneToday + left)} size={112}>
-                <div>
-                  <div className="font-display text-3xl font-extrabold leading-none">{left === 0 ? "✓" : left}</div>
-                  <div className="text-xs font-bold text-white/60">{left === 0 ? "fertig" : "übrig"}</div>
-                </div>
-              </Ring>
-              <div className="min-w-0 flex-1">
-                <h2 className="font-display text-2xl font-extrabold leading-tight">{left === 0 ? "Für heute geschafft!" : "Heute dran"}</h2>
-                <div className="mt-1 flex flex-wrap gap-2 text-sm font-extrabold">
-                  <span className="chip bg-isar/30 text-isar-light">{c.newLeft} neu</span>
-                  <span className="chip bg-hit/25 text-[#FF9AAE]">{c.learn} lernen</span>
-                  <span className="chip bg-wiesn/20 text-wiesn">{c.review} fällig</span>
-                </div>
-                <p className="mt-2 text-sm font-bold text-white/60">{left === 0 ? "Lust auf mehr? Unten gibt's Extra-Runden." : pep}</p>
+          <div className="mt-8 flex flex-col gap-7 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <DotNumber text={left === 0 ? "✓" : left} pitch={left > 99 ? 10 : 13} />
+              <p className="mt-3 text-sm text-ink/80">{left === 0 ? "Alles erledigt" : left === 1 ? "Karte übrig" : "Karten übrig"}</p>
+            </div>
+            <ul className="grid grid-cols-3 gap-x-5 gap-y-2.5 text-sm sm:grid-cols-1" aria-label="Aufteilung">
+              {[
+                { n: c.newLeft, label: "neu", dot: "bg-cobalt" },
+                { n: c.learn, label: "lernen", dot: "bg-rose" },
+                { n: c.review, label: "fällig", dot: "bg-sage" },
+              ].map((x) => (
+                <li key={x.label} className="flex items-center gap-2.5">
+                  <span className={`h-2 w-2 rounded-full ${x.dot}`} />
+                  <span className="w-7 text-lg font-light tabular-nums leading-none">{x.n}</span>
+                  <span className="text-ink/75">{x.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {todayTotal > 0 && (
+            <div className="mt-7">
+              <Ruler count={61} every={6} pos={todayPos} height="h-6" />
+              <div className="mt-1.5 flex justify-between text-xs tabular-nums text-ink/65">
+                <span>{doneToday === 0 ? "Noch nichts heute" : `${doneToday} geschafft`}</span>
+                <span>{left} offen</span>
               </div>
             </div>
-            {behind > 0 && (
-              <p className="mt-3 rounded-2xl bg-brezn/15 px-3 py-2 text-sm font-bold text-brezn">
+          )}
+
+          <p className="mt-5 text-sm text-ink/80">
+            {behind > 0 ? (
+              <span className="inline-block rounded-2xl bg-shade/30 px-4 py-2.5 text-marker-ink backdrop-blur">
                 {behind} Karten von gestern sind noch offen. Kein Stress, die sind heute einfach mit dabei.
-              </p>
-            )}
-            <button
-              onClick={() => onTyped(!typed)}
-              className={`mt-4 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${typed ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
-            >
-              <span className="text-2xl">✍️</span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-lg font-extrabold leading-tight">Antworten eintippen</span>
-                <span className="block text-xs font-bold text-white/60">Du schreibst, die KI prüft in eigenen Worten. Gilt für Lernen und Extra-Runden.</span>
               </span>
-              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${typed ? "bg-wiesn" : "bg-white/20"}`}>
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${typed ? "left-[22px]" : "left-0.5"}`} />
-              </span>
-            </button>
-            {typed && (
-              <button
-                onClick={() => onAutoRate(!autoRate)}
-                className={`mt-2 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${autoRate ? "border-brezn bg-brezn/15" : "border-white/10 bg-white/5 hover:bg-white/10"}`}
-              >
-                <span className="text-2xl">🤖</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-extrabold leading-tight">KI bewertet für mich</span>
-                  <span className="block text-xs font-bold text-white/60">
-                    {autoRate ? "Die KI wählt die Ecke und übernimmt sie automatisch." : "Die KI prüft nur und gibt Feedback. Die Ecke wählst du selbst."}
-                  </span>
-                </span>
-                <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${autoRate ? "bg-wiesn" : "bg-white/20"}`}>
-                  <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${autoRate ? "left-[22px]" : "left-0.5"}`} />
-                </span>
-              </button>
+            ) : left === 0 ? (
+              "Lust auf mehr? Unten gibt es Extra-Runden."
+            ) : (
+              pep
             )}
-            <Button size="lg" className="mt-3 w-full" onClick={() => onStart({ kind: "srs" })}>
-              {left === 0 ? "Trotzdem weiterlernen" : doneToday > 0 ? "Weiterlernen" : "Lernen starten"} 🚀
+          </p>
+
+          <div className="mt-auto pt-7">
+            <Button size="lg" className="w-full justify-between" trailing onClick={() => onStart({ kind: "srs" })}>
+              {left === 0 ? "Trotzdem weiterlernen" : doneToday > 0 ? "Weiterlernen" : "Lernen starten"}
             </Button>
-            {todayPlan && (
-              <div className="mt-4 rounded-2xl bg-white/5 p-3">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-isar-light">Plan für heute</div>
-                <div className="mt-0.5 font-display text-lg font-extrabold">{todayPlan.title}</div>
-                <ul className="mt-1 space-y-0.5 text-sm font-bold text-white/80">
-                  {todayPlan.tasks.map((t) => (
-                    <li key={t}>• {t}</li>
+          </div>
+        </section>
+
+        {/* Klausur + Kennzahlen */}
+        <div className="flex min-w-0 flex-col gap-4 lg:col-span-5 lg:gap-5">
+          <section className="tile aura-rose p-5 sm:p-6">
+            {days > 0 ? (
+              <>
+                <div className="flex items-center gap-5">
+                  <DotNumber text={days} pitch={days > 9 ? 7 : 9} />
+                  <div className="min-w-0">
+                    <p className="text-xl font-light leading-tight tracking-tight">{days === 1 ? "Tag" : "Tage"} bis zur Klausur</p>
+                    <p className="mt-0.5 text-sm text-ink/75">{WEEKDAY.format(new Date(parseDay(EXAM_DAY)))}, {DATE.format(new Date(parseDay(EXAM_DAY)))}</p>
+                  </div>
+                </div>
+                <Ruler className="mt-5" count={span * 4 + 1} every={4} marker={elapsed * 4} lit={elapsed * 4} />
+                <div className="mt-1 flex justify-between text-xs tabular-nums text-ink/65">
+                  <span>{DATE.format(new Date(parseDay(PLAN[0].day)))}</span>
+                  <span>{DATE.format(new Date(parseDay(EXAM_DAY)))}</span>
+                </div>
+                <p className="mt-3 text-sm text-ink/85">{countdownLine(days)}</p>
+              </>
+            ) : days === 0 ? (
+              <div className="flex items-center gap-5">
+                <DotNumber text="0" pitch={9} />
+                <div>
+                  <p className="text-xl font-light tracking-tight">Heute ist Klausur</p>
+                  <p className="mt-0.5 text-sm text-ink/80">
+                    Du hast {solid} von {CARDS.length} Karten drauf. Atmen, lesen, abliefern.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-5">
+                <DotNumber text="✓" pitch={9} />
+                <div>
+                  <p className="text-xl font-light tracking-tight">Klausur geschafft</p>
+                  <p className="mt-0.5 text-sm text-ink/80">Die Karten bleiben hier, falls du sie nochmal brauchst.</p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className="glass grid grid-cols-3 divide-x divide-fg/10 py-5">
+            <div className="flex flex-col justify-between gap-4 px-4 sm:px-5">
+              <span className="text-sm text-ink/60">Serie</span>
+              <div>
+                <div className="mb-2.5 flex gap-1" aria-hidden title="letzte 7 Tage">
+                  {last7.map((on, i) => (
+                    <span key={i} className={`h-1.5 flex-1 rounded-full ${on ? "bg-ember" : "bg-fg/15"}`} />
                   ))}
-                </ul>
-                {todayPlan.cram && (
-                  <Button variant="white" size="sm" className="mt-3" onClick={() => startCram(todayPlan.cram!, CRAM_TITLE[todayPlan.cram!])}>
-                    {CRAM_TITLE[todayPlan.cram]} starten
+                </div>
+                <div className="text-3xl font-light leading-none tracking-tight tabular-nums">{streak}</div>
+                <div className="mt-1 text-sm text-ink/60">{streak === 1 ? "Tag" : "Tage"}</div>
+              </div>
+            </div>
+            <div className="flex flex-col justify-between gap-4 px-4 sm:px-5">
+              <span className="text-sm text-ink/60">Prüfungsreife</span>
+              <div>
+                <Ruler className="mb-2.5" height="h-1.5" count={20} every={5} lit={Math.round(readiness / 5)} />
+                <div className="text-3xl font-light leading-none tracking-tight tabular-nums">
+                  {readiness}
+                  <span className="text-lg text-ink/60"> %</span>
+                </div>
+                <div className="mt-1 text-sm text-ink/60">sicher gewusst</div>
+              </div>
+            </div>
+            <div className="flex flex-col justify-between gap-4 px-4 sm:px-5">
+              <span className="text-sm text-ink/60">Gesehen</span>
+              <div>
+                <div className="mb-2.5 h-1.5 overflow-hidden rounded-full bg-fg/15" aria-hidden>
+                  <div className="h-full rounded-full bg-cobalt" style={{ width: `${(introduced / CARDS.length) * 100}%` }} />
+                </div>
+                <div className="text-3xl font-light leading-none tracking-tight tabular-nums">{introduced}</div>
+                <div className="mt-1 text-sm text-ink/60">von {CARDS.length}</div>
+              </div>
+            </div>
+          </section>
+
+          {/* Lernmodus */}
+          <section className="glass flex flex-1 flex-col justify-center gap-4 p-5 sm:px-6">
+            <div className="flex items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="text-base">Antworten eintippen</div>
+                <div className="text-sm leading-snug text-ink/60">Du schreibst, die KI prüft in eigenen Worten.</div>
+              </div>
+              <Switch checked={typed} onChange={onTyped} label="Antworten eintippen" />
+            </div>
+            {typed && (
+              <>
+                <div className="h-px bg-fg/10" />
+                <div className="flex items-center gap-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-base">KI bewertet für mich</div>
+                    <div className="text-sm leading-snug text-ink/60">{autoRate ? "Die KI wählt die Ecke und übernimmt sie." : "Die KI gibt Feedback, die Ecke wählst du selbst."}</div>
+                  </div>
+                  <Switch checked={autoRate} onChange={onAutoRate} label="KI bewertet für mich" />
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+
+        <Progress states={states} quiz={quiz} daily={daily} today={today} onCram={startIds} className="lg:col-span-12" />
+
+        {/* Lernplan */}
+        <section className="glass flex flex-col p-5 sm:p-6 lg:col-span-5">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xl font-light">Lernplan</h2>
+            <span className="flex items-center gap-3 text-sm text-ink/55">
+              {DATE.format(new Date(parseDay(PLAN[0].day)))} bis {DATE.format(new Date(parseDay(EXAM_DAY)))}
+              <button onClick={() => setPlanOpen(true)} className="lens rounded-full px-3 py-1 text-xs text-ink transition hover:bg-fg/10 active:scale-95">
+                Anpassen
+              </button>
+            </span>
+          </div>
+          <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10" role="group" aria-label="Tag wählen">
+            {PLAN.map((p) => (
+              <DayPill
+                key={p.day}
+                color={p.color}
+                label={WEEKDAY_LETTER.format(new Date(parseDay(p.day)))}
+                title={`${WEEKDAY.format(new Date(parseDay(p.day)))}, ${DATE.format(new Date(parseDay(p.day)))}`}
+                selected={p.day === selDay}
+                done={p.newCards > 0 ? introducedBy(p.day) >= plannedNewUntil(p.day) : p.day < today && !!daily[p.day]?.reviews}
+                onClick={() => setSelDay(p.day)}
+              />
+            ))}
+          </div>
+          <div className="mt-6 flex flex-1 flex-col">
+            <div className="flex items-center justify-between text-sm text-ink/60">
+              <span className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: planDay.color }} />
+                {WEEKDAY.format(planDate)}, {DATE.format(planDate)}
+                {planNo > 0 && <span className="text-ink/40">· Tag {planNo}</span>}
+              </span>
+              <span>{planDay.day === today ? "heute" : planOk ? "erledigt" : planPast ? "vorbei" : ""}</span>
+            </div>
+            <h3 className="mt-1.5 text-2xl font-light leading-tight tracking-tight">{planDay.title}</h3>
+            <ul className="mt-4 space-y-2 text-[15px] text-ink/80">
+              {planDay.tasks.map((t) => (
+                <li key={t} className="flex gap-3">
+                  <span className="mt-[0.6em] h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: planDay.color }} />
+                  <span>{t}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-auto pt-5">
+              {planDay.newCards > 0 && (
+                <div className="mb-4">
+                  <div className="h-1.5 overflow-hidden rounded-full bg-fg/10">
+                    <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${(planSeen / planDay.newCards) * 100}%`, background: planDay.color }} />
+                  </div>
+                  <div className="mt-1.5 text-xs tabular-nums text-ink/60">
+                    {planSeen} von {planDay.newCards} Karten dieses Tages gesehen
+                  </div>
+                </div>
+              )}
+              {peekToggle}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {planDay.newCards > 0 && (
+                  <Button variant="white" size="sm" trailing onClick={startPlanDay}>
+                    {peek ? `Tag ${planNo} ansehen` : planUnseen > 0 ? `Mit Tag ${planNo} starten · ${planUnseen} neu` : `Tag ${planNo} wiederholen`}
+                  </Button>
+                )}
+                {planDay.cram && (
+                  <Button variant="white" size="sm" trailing onClick={() => startCram(planDay.cram!, CRAM_TITLE[planDay.cram!])}>
+                    {CRAM_TITLE[planDay.cram]} starten
                   </Button>
                 )}
               </div>
-            )}
-          </motion.section>
+            </div>
+          </div>
+        </section>
 
-          <QuizSetup stats={quiz} onStart={onQuiz} />
+        <QuizSetup stats={quiz} onStart={onQuiz} />
+        <ExamTile uid={uid} classic={false} onStart={onExam} />
 
-          {/* Statistik */}
-          <section className="grid grid-cols-3 gap-3">
-            {[
-              { emoji: "🔥", value: streak, label: streak === 1 ? "Tag Serie" : "Tage Serie" },
-              { emoji: "🧠", value: `${readiness} %`, label: "Prüfungsreife" },
-              { emoji: "📚", value: `${introduced}/${CARDS.length}`, label: "gesehen" },
-            ].map((s) => (
-              <div key={s.label} className="glass p-3 text-center">
-                <div className="text-2xl">{s.emoji}</div>
-                <div className="font-display text-2xl font-extrabold leading-tight">{s.value}</div>
-                <div className="text-xs font-bold text-white/60">{s.label}</div>
+        {/* Extra-Runden */}
+        <section className="glass p-5 sm:p-6 lg:col-span-7">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h2 className="text-xl font-light">Extra-Runden</h2>
+            <p className="text-sm text-ink/55">Ändern deinen Plan nicht, du übst zusätzlich.</p>
+          </div>
+          {peekToggle}
+          <div className="mt-4 flex flex-wrap gap-2">
+            {(Object.keys(CRAM_TITLE) as CramKind[]).map((k) => {
+              const n = cramIds(k, states).length;
+              return (
+                <Button key={k} variant="ghost" size="sm" disabled={!n} trailing={<span className="text-xs tabular-nums">{n}</span>} onClick={() => startCram(k, CRAM_TITLE[k])}>
+                  {CRAM_TITLE[k]}
+                </Button>
+              );
+            })}
+          </div>
+          <div className="mt-5 grid grid-cols-1 gap-x-6 sm:grid-cols-2 [&>*]:min-w-0">
+            {DECKS.map((d) => {
+              const ids = CARDS.filter((x) => x.deck === d.id);
+              const ok = ids.filter((x) => isSolid(states[x.id])).length;
+              const seen = ids.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
+              const unseen = ids.filter((x) => !states[x.id]?.deleted && (!states[x.id] || states[x.id].phase === "new")).length;
+              const due = dueInfo(states, ids.map((x) => x.id), now);
+              const hint = [unseen > 0 && `${unseen} neu`, due.due > 0 && `${due.due} fällig`].filter(Boolean).join(" · ") || (due.nextAt ? `nächste Wiederholung: ${dueLabel(due.nextAt, now)}` : "");
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => startDeck(d)}
+                  className="block w-full rounded-2xl px-3 py-2.5 text-left transition hover:bg-fg/[0.07] active:scale-[0.99]"
+                >
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="truncate">{deckLabel(d)}</span>
+                    <span className="shrink-0 tabular-nums text-ink/55">
+                      {ok}/{ids.length}
+                    </span>
+                  </div>
+                  <div className="mt-2 h-[3px] overflow-hidden rounded-full bg-fg/10">
+                    <div className="h-full rounded-full bg-ink/35" style={{ width: `${(seen / ids.length) * 100}%` }}>
+                      <div className="h-full rounded-full bg-sage" style={{ width: seen ? `${(ok / seen) * 100}%` : 0 }} />
+                    </div>
+                  </div>
+                  {hint && <div className="mt-1.5 text-xs tabular-nums text-ink/50">{hint}</div>}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <Leaderboard uid={uid} refreshKey={doneToday} className="lg:col-span-5" />
+        <Radar quiz={quiz} classic={false} onQuiz={onQuiz} className="lg:col-span-7" />
+
+        {/* Einstellungen */}
+        <section className="glass p-5 sm:p-6 lg:col-span-12">
+          <h2 className="text-xl font-light">Einstellungen</h2>
+          <div className="mt-4 space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-10 lg:space-y-0">
+            <div className="flex items-center gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="text-base">Ton</div>
+                <div className="text-sm leading-snug text-ink/55">{sound.muted ? "Stumm." : "Klicks, Treffer und Ergebnisse sind zu hören."}</div>
               </div>
-            ))}
-          </section>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-5">
-          {/* Lernplan */}
-          <section className="glass p-5">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-extrabold">📅 Lernplan</h2>
-              <button onClick={() => setShowAllPlan((v) => !v)} className="text-sm font-bold text-isar-light underline">
-                {showAllPlan ? "weniger" : "ganzer Plan"}
-              </button>
+              <Switch
+                checked={!sound.muted}
+                label="Ton"
+                onChange={() => {
+                  updateSoundSettings({ muted: !sound.muted });
+                  if (sound.muted) play("click");
+                }}
+              />
             </div>
-            <ol className="mt-3 space-y-2">
-              {visiblePlan.map((p) => {
-                const isToday = p.day === today;
-                const past = p.day < today;
-                const ok = p.newCards > 0 ? introducedBy(p.day) >= plannedNewUntil(p.day) : past && !!daily[p.day]?.reviews;
-                const d = new Date(parseDay(p.day));
-                return (
-                  <li
-                    key={p.day}
-                    className={`flex items-start gap-3 rounded-2xl p-3 ${isToday ? "bg-brezn text-night" : p.exam ? "bg-hit/20" : "bg-white/5"} ${past && !isToday ? "opacity-60" : ""}`}
-                  >
-                    <div className="w-11 shrink-0 text-center leading-tight">
-                      <div className="text-xs font-extrabold uppercase opacity-70">{WEEKDAY.format(d)}</div>
-                      <div className="font-display text-lg font-extrabold">{DATE.format(d)}</div>
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="font-display font-extrabold leading-snug">{p.title}</div>
-                      <div className={`text-xs font-bold ${isToday ? "text-night/70" : "text-white/60"}`}>{p.tasks.join(" · ")}</div>
-                    </div>
-                    <div className="shrink-0 text-xl">{ok ? "✅" : isToday ? "👉" : p.exam ? "🎓" : ""}</div>
-                  </li>
-                );
-              })}
-            </ol>
-          </section>
-
-          {/* Extra-Runden */}
-          <section className="glass p-5">
-            <h2 className="font-display text-2xl font-extrabold">⚡ Extra-Runden</h2>
-            <p className="text-sm font-bold text-white/60">Ändern deinen Plan nicht – einfach zusätzlich üben.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {(Object.keys(CRAM_TITLE) as CramKind[]).map((k) => {
-                const n = cramIds(k, states).length;
-                return (
-                  <Button key={k} variant="ghost" size="sm" disabled={!n} onClick={() => startCram(k, CRAM_TITLE[k])}>
-                    {CRAM_TITLE[k]} <span className="opacity-60">{n}</span>
-                  </Button>
-                );
-              })}
-            </div>
-            <div className="mt-4 space-y-2">
-              {DECKS.map((d) => {
-                const ids = CARDS.filter((x) => x.deck === d.id);
-                const ok = ids.filter((x) => isSolid(states[x.id])).length;
-                const seen = ids.filter((x) => states[x.id] && states[x.id].phase !== "new").length;
-                return (
-                  <button
-                    key={d.id}
-                    onClick={() => startCram(`deck:${d.id}`, deckLabel(d))}
-                    className="block w-full rounded-2xl bg-white/5 px-3 py-2 text-left transition hover:bg-white/10 active:scale-[0.98]"
-                  >
-                    <div className="flex justify-between gap-2 text-sm font-bold">
-                      <span className="truncate">{deckLabel(d)}</span>
-                      <span className="shrink-0 text-white/60">
-                        {ok}/{ids.length}
-                      </span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10">
-                      <div className="h-full bg-isar/60" style={{ width: `${(seen / ids.length) * 100}%` }}>
-                        <div className="h-full bg-wiesn" style={{ width: seen ? `${(ok / seen) * 100}%` : 0 }} />
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Einstellungen */}
-          <section className="glass p-5">
-            <h2 className="font-display text-2xl font-extrabold">⚙️ Einstellungen</h2>
-            <button
-              onClick={() => {
-                updateSoundSettings({ muted: !sound.muted });
-                if (sound.muted) play("click");
-              }}
-              role="switch"
-              aria-checked={!sound.muted}
-              className={`mt-3 flex w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition active:scale-[0.98] ${sound.muted ? "border-white/10 bg-white/5 hover:bg-white/10" : "border-brezn bg-brezn/15"}`}
-            >
-              <span className="text-2xl">{sound.muted ? "🔇" : "🔊"}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-display text-lg font-extrabold leading-tight">Ton</span>
-                <span className="block text-xs font-bold text-white/60">
-                  {sound.muted ? "Stumm. Die App macht keine Geräusche." : "An. Klicks, Treffer und Ergebnisse sind zu hören."}
-                </span>
-              </span>
-              <span className={`relative h-7 w-12 shrink-0 rounded-full transition ${sound.muted ? "bg-white/20" : "bg-wiesn"}`}>
-                <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${sound.muted ? "left-0.5" : "left-[22px]"}`} />
-              </span>
-            </button>
-          </section>
-        </div>
-      </div>
+            <div className="h-px bg-fg/10 lg:hidden" />
+            <DesignControls />
+          </div>
+        </section>
+      </motion.div>
+      {planOpen && <PlanSheet config={planConfig} regDay={regDay} onSave={onPlanConfig} onClose={() => setPlanOpen(false)} />}
     </main>
   );
 }

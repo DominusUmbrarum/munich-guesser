@@ -5,9 +5,9 @@ import { QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } from "./quest
 const base: QuizConfig = { mode: "random", kind: "both", topics: [], focus: "all", count: 0 };
 
 test("alle Fragen sind gültig", () => {
-  assert.equal(QUESTIONS.length, 676);
+  assert.equal(QUESTIONS.length, 670);
   for (const q of QUESTIONS) {
-    assert.ok(q.opts.length >= 3 && q.ans < q.opts.length, q.id);
+    assert.ok(q.opts.length >= 2 && q.ans < q.opts.length, q.id);
     assert.ok(TOPICS.some((t) => t.id === q.topic), q.id);
   }
   assert.equal(new Set(QUESTIONS.map((q) => q.id)).size, QUESTIONS.length);
@@ -16,15 +16,15 @@ test("alle Fragen sind gültig", () => {
 test("Fragenart filtert", () => {
   assert.equal(matching({ ...base, kind: "exam" }, {}).length, 146);
   assert.equal(matching({ ...base, kind: "practice" }, {}).length, 390);
-  assert.equal(matching({ ...base, kind: "alt" }, {}).length, 75);
-  assert.equal(matching({ ...base, kind: "feeb" }, {}).length, 65);
-  assert.equal(matching(base, {}).length, 676);
+  assert.equal(matching({ ...base, kind: "feeb" }, {}).length, 61);
+  assert.equal(matching({ ...base, kind: "alt" }, {}).length, 73);
+  assert.equal(matching(base, {}).length, 670);
 });
 
 test("Themen-Modus filtert nach Woche", () => {
   const w2 = matching({ ...base, mode: "topic", topics: ["w2"] }, {});
   assert.ok(w2.every((q) => q.topic === "w2"));
-  assert.equal(w2.length, 85);
+  assert.equal(w2.length, 91);
   assert.equal(matching({ ...base, mode: "topic", topics: ["w2"], kind: "exam" }, {}).length, 38);
   assert.equal(matching({ ...base, mode: "topic", topics: [] }, {}).length, 0);
 });
@@ -39,11 +39,21 @@ test("Zufall ignoriert Themen, Anzahl wird begrenzt, keine Duplikate", () => {
 test("Alle mischt die Fragenarten gleichmäßig", () => {
   const r = buildQuiz({ ...base, count: 20 }, {});
   for (const k of ["exam", "practice", "alt", "feeb"]) assert.equal(r.filter((q) => q.kind === k).length, 5);
+  assert.ok(buildQuiz({ ...base, kind: "feeb", count: 0 }, {}).every((q) => q.kind === "feeb"));
   assert.equal(buildQuiz({ ...base, kind: "exam", count: 0 }, {}).length, 146);
 });
 
 test("Ungelöste: zuletzt richtig beantwortete fallen raus", () => {
   const some = QUESTIONS.slice(0, 5);
   const stats = Object.fromEntries(some.map((q, i) => [q.id, { ok: 1, bad: 0, last: i < 3, updated: 1 }]));
-  assert.equal(matching({ ...base, focus: "open" }, stats).length, 676 - 3);
+  assert.equal(matching({ ...base, focus: "open" }, stats).length, 670 - 3);
+});
+
+test("FEEB: Ids eindeutig, Kapitel 5, 6 und 15 fehlen, keine Dublette zu vorhandenen Fragen", () => {
+  const feeb = QUESTIONS.filter((q) => q.kind === "feeb");
+  const nums = feeb.map((q) => Number(q.id.slice(1)));
+  assert.ok(nums.every((n) => !(n >= 86 && n <= 108) && n < 230)); // Scheitern/Überzeugen (86–108), Business Ethics (ab 230)
+  const norm = (s: string) => s.toLowerCase().replace(/&#x27;|&quot;|&amp;/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const have = new Set(QUESTIONS.filter((q) => q.kind !== "feeb").map((q) => norm(q.q) + "|" + q.opts.map(norm).sort().join("|")));
+  for (const q of feeb) assert.ok(!have.has(norm(q.q) + "|" + q.opts.map(norm).sort().join("|")), q.id);
 });

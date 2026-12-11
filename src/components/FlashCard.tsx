@@ -1,22 +1,26 @@
 "use client";
-import { animate, motion, useDragControls, useMotionValue, useTransform } from "framer-motion";
+import { animate, motion, useDragControls, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DECK_BY_ID, deckLabel, type Card } from "@/lib/plan";
+import { DECK_BY_ID, dayOfCard, deckLabel, deckTones, type Card } from "@/lib/plan";
+import { parseDay } from "@/lib/srs";
+import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
+
+const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
 
 /** Jede Ecke ist eine Bewertung: links = nicht gewusst, rechts = gewusst; oben = Extrem, unten = knapp. */
 export const CORNER: Record<Rating, { name: string; vec: [number, number]; color: string; arrow: string }> = {
-  1: { name: "Nochmal", vec: [-1, -1], color: "#FF4D6D", arrow: "↖" },
-  2: { name: "Schwer", vec: [-1, 1], color: "#FFA24D", arrow: "↙" },
-  3: { name: "Gut", vec: [1, 1], color: "#2ED8A3", arrow: "↘" },
-  4: { name: "Einfach", vec: [1, -1], color: "#1E6BFF", arrow: "↗" },
+  1: { name: "Nochmal", vec: [-1, -1], color: "#F0357F", arrow: "↖" },
+  2: { name: "Schwer", vec: [-1, 1], color: "#FF6B2C", arrow: "↙" },
+  3: { name: "Gut", vec: [1, 1], color: "#9CC6AA", arrow: "↘" },
+  4: { name: "Einfach", vec: [1, -1], color: "#3B5BFF", arrow: "↗" },
 };
 
-const THRESHOLD = 90;
+export const THRESHOLD = 90;
 
 /** Welche Ecke liegt in Zugrichtung? Fast waagrecht: links = Nochmal, rechts = Gut. */
-export function cornerAt(dx: number, dy: number): Rating | null {
-  if (Math.hypot(dx, dy) < THRESHOLD) return null;
+export function cornerAt(dx: number, dy: number, min = THRESHOLD): Rating | null {
+  if (Math.hypot(dx, dy) < min) return null;
   const left = dx < 0;
   if (Math.abs(dy) < 28) return left ? 1 : 3;
   const up = dy < 0;
@@ -28,6 +32,8 @@ export function cornerAt(dx: number, dy: number): Rating | null {
  * `suggest`: die KI-Bewertung – die Karte rutscht von selbst ein Stück in die passende Ecke.
  */
 export function FlashCard({
+  x,
+  y,
   card,
   flipped,
   onFlip,
@@ -38,28 +44,41 @@ export function FlashCard({
   fling,
   disableFlip,
   suggest,
+  tags = [],
 }: {
+  /** Position der Karte; liegt beim Aufrufer, damit der Hintergrund auf das Ziehen reagieren kann */
+  x: MotionValue<number>;
+  y: MotionValue<number>;
   card: Card;
   flipped: boolean;
   onFlip: () => void;
   onCommit: (r: Rating) => void;
   onHover: (r: Rating | null) => void;
   onGrab: () => void;
-  /** Rechtsklick (Mac/Laptop): Karte löschen */
+  /** Rechtsklick (Mac/Laptop) oder langes Drücken (Touch): Karte löschen */
   onDelete: () => void;
   /** Von außen (Tasten/Buttons/Auto) ausgelöstes Wegfliegen in eine Ecke */
   fling: { rating: Rating; n: number } | null;
   /** Tipp-Modus: Karte erst nach der Prüfung umdrehen */
   disableFlip?: boolean;
   suggest?: Rating | null;
+  /** Klausur-Fokus / Schwache Karte */
+  tags?: CardTag[];
 }) {
-  const x = useMotionValue(0);
-  const y = useMotionValue(0);
   const rotate = useTransform(x, [-300, 0, 300], [-12, 0, 12]);
   const controls = useDragControls();
   const [hover, setHover] = useState<Rating | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [scrollable, setScrollable] = useState(false);
+  // Touch (Handy/Tablet, iOS kennt kein Kontextmenü): Karte lange gedrückt halten = löschen
+  const press = useRef<{ timer: ReturnType<typeof setTimeout>; x: number; y: number } | null>(null);
+  const pressed = useRef(false);
+  const touchLast = useRef(false);
+  const cancelPress = () => {
+    if (press.current) clearTimeout(press.current.timer);
+    press.current = null;
+  };
+  useEffect(() => cancelPress, []);
   const deck = DECK_BY_ID.get(card.deck)!;
   const active = hover ?? suggest ?? null;
 
@@ -95,6 +114,11 @@ export function FlashCard({
   }, [suggest, fling, x, y]);
 
   const ring = active ? CORNER[active].color : "transparent";
+  // Tag, an dem die Karte im Lernplan zum ersten Mal dran ist (Punkt in der Farbe des Stapels)
+  const day = dayOfCard(card.id);
+  const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
+  // Aura-Stil: Farbfleck des Stapels oben rechts mit Punktraster, leiser Gegenton unten links
+  const [tone, counter] = deckTones(card.deck);
 
   return (
     <motion.div
@@ -106,6 +130,20 @@ export function FlashCard({
       dragMomentum={false}
       dragElastic={1}
       onPointerDown={(e) => {
+        touchLast.current = e.pointerType !== "mouse";
+        pressed.current = false;
+        cancelPress();
+        if (e.pointerType !== "mouse") {
+          press.current = {
+            x: e.clientX,
+            y: e.clientY,
+            timer: setTimeout(() => {
+              press.current = null;
+              pressed.current = true;
+              onDelete();
+            }, 700),
+          };
+        }
         if (!flipped && disableFlip) return;
         // Scrollbare Antwort: dort bleibt Scrollen, gezogen wird an den übrigen Stellen
         // Maus/Trackpad (Mac): Scrollen geht per Rad/Zwei-Finger-Geste, also darf überall gezogen werden
@@ -114,9 +152,15 @@ export function FlashCard({
         if (e.pointerType === "mouse") e.preventDefault(); // kein Text markieren / natives Ziehen beim Mausziehen
         controls.start(e);
       }}
+      onPointerMove={(e) => {
+        if (press.current && Math.hypot(e.clientX - press.current.x, e.clientY - press.current.y) > 10) cancelPress();
+      }}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
       onContextMenu={(e) => {
         e.preventDefault();
-        onDelete();
+        // Touch: das lange Drücken oben übernimmt (sonst käme die Rückfrage doppelt)
+        if (!touchLast.current) onDelete();
       }}
       onDragStart={onGrab}
       onDrag={(_, info) => {
@@ -139,47 +183,74 @@ export function FlashCard({
         animate(y, 0, { type: "spring", stiffness: 400, damping: 28 });
       }}
       onTap={() => {
+        if (pressed.current) return;
         if (!flipped && !disableFlip) onFlip();
       }}
-      initial={{ scale: 0.85, opacity: 0 }}
+      initial={{ scale: 0.9, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ type: "spring", stiffness: 380, damping: 26 }}
+      transition={{ type: "spring", stiffness: 300, damping: 30 }}
     >
       <div
-        className="flip h-full w-full rounded-3xl transition-shadow duration-150"
-        style={{ boxShadow: active ? `0 0 0 5px ${ring}, 0 0 38px ${ring}` : undefined }}
+        className="flip h-full w-full rounded-squircle transition-shadow duration-300"
+        style={{ boxShadow: active ? `0 0 0 2px ${ring}, 0 0 60px ${ring}88` : undefined }}
       >
         <div className={`flip-inner ${flipped ? "is-flipped" : ""}`}>
           {/* Vorderseite */}
-          <div className="flip-face card flex flex-col p-6 sm:p-10">
+          <div className="flip-face tile flex flex-col p-6 sm:p-10">
+            <DeckAura tone={tone} counter={counter} />
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`chip ${deck.guest ? "bg-hit/15 text-hit" : "bg-isar-pale text-isar"}`}>{deckLabel(deck)}</span>
+              {day && (
+                <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: tone, boxShadow: `0 0 8px ${tone}` }} />
+                  {dayLabel}
+                </span>
+              )}
+              <span className="rounded-full bg-shade/35 px-3 py-1 text-sm text-ink/85 backdrop-blur">{deckLabel(deck)}</span>
+              {deck.guest && <span className="rounded-full bg-marker px-3 py-1 text-sm font-medium text-[#0B0B0D]">Gast</span>}
+              {tags.map((t) => (
+                <span key={t.key} className="inline-flex items-center gap-2 rounded-full bg-shade/35 px-3 py-1 text-sm text-ink/90 backdrop-blur" style={{ boxShadow: `inset 0 0 0 1.5px ${t.color}` }}>
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: t.color, boxShadow: `0 0 8px ${t.color}` }} />
+                  {t.label}
+                </span>
+              ))}
             </div>
-            <div className="mt-2 text-xs font-extrabold uppercase tracking-wider text-night/40">{card.topic}</div>
-            <div className="flex flex-1 items-center justify-center py-6">
-              <h2 className="text-center font-display text-2xl font-extrabold leading-tight sm:text-4xl" dangerouslySetInnerHTML={{ __html: card.front }} />
+            <div className="mt-3 pl-1 text-sm text-ink/55">{card.topic}</div>
+            <div className="flex flex-1 items-center py-6">
+              <h2 className="text-3xl font-light leading-[1.15] tracking-tight sm:text-4xl lg:text-5xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
-            <div className="text-center text-sm font-bold text-night/40">{disableFlip ? "Tippe unten deine Antwort ein" : "Tippen zum Umdrehen · Leertaste"}</div>
+            <div className="text-sm text-ink/70">
+              {disableFlip ? (
+                "Tippe unten deine Antwort ein"
+              ) : (
+                <>
+                  <span className="sm:hidden">Tippen zum Umdrehen</span>
+                  <span className="hidden sm:inline">Klicken oder Leertaste zum Umdrehen</span>
+                </>
+              )}
+            </div>
           </div>
 
           {/* Rückseite */}
-          <div className="flip-face flip-back card flex flex-col overflow-hidden">
-            <div className="border-b-2 border-isar-pale px-6 pb-3 pt-5 sm:px-10">
-              <div className="text-xs font-extrabold uppercase tracking-wider text-night/40">{card.topic}</div>
-              <div className="font-display text-lg font-extrabold leading-snug text-night/70 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
+          <div className="flip-face flip-back tile flex flex-col overflow-hidden" style={{ backgroundColor: "rgb(var(--void2))" }}>
+            <DeckAura tone={tone} counter={counter} soft />
+            <div className="border-b border-fg/10 px-6 pb-4 pt-6 sm:px-10">
+              <div className="text-sm text-ink/50">{card.topic}</div>
+              <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
             <div
               ref={scroller}
               data-scroll
               style={{ touchAction: scrollable ? "pan-y" : "none" }}
-              className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-4 text-base font-semibold sm:px-10 sm:text-lg"
+              className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-5 text-base sm:px-10 sm:text-lg"
             >
               <div dangerouslySetInnerHTML={{ __html: card.back }} />
               {card.exam && (
-                <div className="mt-4 rounded-2xl bg-brezn/25 p-3 text-sm font-bold text-night sm:text-base">
-                  <span className="mr-1">🎯</span>
-                  <span className="font-extrabold">Klausur-Tipp: </span>
-                  <span dangerouslySetInnerHTML={{ __html: card.exam }} />
+                <div className="mt-5 flex gap-3 rounded-3xl bg-fg/[0.07] p-4 text-sm sm:text-base">
+                  <span className="mt-[0.5em] h-2 w-2 shrink-0 rounded-full bg-marker shadow-[0_0_10px_rgb(var(--marker)/0.7)]" />
+                  <span>
+                    <span className="font-medium">Klausur-Tipp: </span>
+                    <span className="text-ink/85" dangerouslySetInnerHTML={{ __html: card.exam }} />
+                  </span>
                 </div>
               )}
             </div>
@@ -190,12 +261,47 @@ export function FlashCard({
       {/* Stempel der Ecke, in die gerade gezogen wird */}
       {flipped && hover && (
         <div
-          className="pointer-events-none absolute left-1/2 top-4 -translate-x-1/2 rounded-2xl border-4 bg-white/95 px-5 py-1 font-display text-3xl font-extrabold"
-          style={{ borderColor: CORNER[hover].color, color: CORNER[hover].color }}
+          className="lens pointer-events-none absolute left-1/2 top-5 flex -translate-x-1/2 items-center gap-3 rounded-full py-2 pl-3 pr-6 text-2xl font-light tracking-tight"
+          style={{ boxShadow: `inset 0 0 0 1.5px ${CORNER[hover].color}, 0 0 40px ${CORNER[hover].color}66` }}
         >
+          <span className="h-3 w-3 rounded-full" style={{ background: CORNER[hover].color }} />
           {CORNER[hover].name}
         </div>
       )}
     </motion.div>
+  );
+}
+
+/**
+ * Aura nach der Vorlage „C · Aura“: weicher Fleck in der Stapelfarbe oben rechts, das Punktraster genau in seiner Mitte,
+ * leiser Gegenton unten links. Der Mittelpunkt des Lichts sitzt in festem Abstand zur Ecke, damit es auf schmalen und breiten Karten gleich wirkt.
+ */
+function DeckAura({ tone, counter, soft = false }: { tone: string; counter: string; soft?: boolean }) {
+  const c = "clamp(70px, 11%, 150px)"; // Abstand des Lichtmittelpunkts von oberer und rechter Kante
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
+      <div className="absolute aspect-square w-[min(80%,440px)] -translate-y-1/2 translate-x-1/2" style={{ right: c, top: c }}>
+        <div
+          className="absolute inset-0 rounded-full blur-[30px]"
+          style={{ background: `radial-gradient(circle, ${tone} 0%, ${tone}d9 34%, ${tone}00 70%)`, opacity: soft ? 0.28 : 0.6 }}
+        />
+        {!soft && (
+          <div
+            className="absolute left-1/2 top-1/2 aspect-square w-[48%] -translate-x-1/2 -translate-y-1/2"
+            style={{
+              backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.55) 1.1px, transparent 1.7px)",
+              backgroundSize: "8px 8px",
+              backgroundPosition: "center",
+              WebkitMaskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+              maskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+            }}
+          />
+        )}
+      </div>
+      <div
+        className="absolute -bottom-[18%] -left-[16%] aspect-square w-[min(62%,340px)] rounded-full blur-[32px]"
+        style={{ background: `radial-gradient(circle, ${counter} 0%, ${counter}00 70%)`, opacity: soft ? 0.12 : 0.26 }}
+      />
+    </div>
   );
 }

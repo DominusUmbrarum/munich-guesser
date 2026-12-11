@@ -3,18 +3,17 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import { supabase, usernameToEmail } from "@/lib/supabase";
 import { checkLoginId, checkNewPassword, checkNewUsername, normalizeUsername, PASSWORD_MAX, USERNAME_MAX } from "@/lib/validate";
-import { CityBackdrop } from "./CityBackdrop";
-import { Button } from "./ui";
+import { Atmosphere } from "./Atmosphere";
+import { ThemeButton } from "./DesignControls";
+import { Button, DotNumber } from "./ui";
+import { setDesign } from "@/lib/design";
 
 export function Logo({ small }: { small?: boolean }) {
   return (
-    <div className={`select-none font-display font-extrabold leading-[0.85] ${small ? "text-2xl" : "text-6xl sm:text-7xl"}`}>
-      <span className="text-white">E-Ship</span>
-      {small ? " " : <br />}
-      <span className="text-brezn">Lernkarten</span>
-      <motion.span className="ml-2 inline-block" animate={{ rotate: [0, -12, 12, 0] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-        🚀
-      </motion.span>
+    <div className={`select-none leading-[0.9] tracking-tight ${small ? "flex shrink-0 items-baseline gap-1.5 whitespace-nowrap text-lg sm:gap-2 sm:text-xl" : "text-6xl sm:text-7xl"}`}>
+      <span className="font-light text-ink">e-ship</span>
+      {!small && <br />}
+      <span className={`font-light text-ink/45 ${small ? "" : "text-4xl sm:text-5xl"}`}>lernkarten</span>
     </div>
   );
 }
@@ -98,24 +97,28 @@ export function Login() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-8 p-5">
-      <CityBackdrop />
-      <motion.div initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", damping: 14 }} className="text-center">
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-10 p-5">
+      <Atmosphere />
+      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }} className="flex w-full max-w-sm flex-col gap-8">
         <Logo />
-        <p className="mt-3 text-lg font-bold text-isar-light">Klausur am 16.12. – wir rocken das.</p>
+        <div className="tile aura-rose flex items-end justify-between gap-3 p-6 pt-24">
+          <p className="max-w-[9rem] text-sm leading-snug text-ink/80">Klausur am Mittwoch, 16. Dezember</p>
+          <DotNumber text="16.12" pitch={7} />
+        </div>
       </motion.div>
       <motion.form
         onSubmit={submit}
         noValidate
-        initial={{ y: 30, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ delay: 0.15, type: "spring", damping: 16 }}
-        className="card w-full max-w-sm space-y-3 p-6"
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15, duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }}
+        className="glass w-full max-w-sm space-y-3 p-6"
       >
-        {signup && <p className="text-center font-display text-xl font-extrabold">Neuen Account erstellen</p>}
+        {signup && <p className="px-1 pb-1 text-xl font-light tracking-tight">Neuen Account erstellen</p>}
         <input
           className="input"
           placeholder={signup ? "Username wählen" : "Username oder E-Mail"}
+          aria-label="Username"
           autoComplete="username"
           autoCapitalize="none"
           autoCorrect="off"
@@ -128,6 +131,7 @@ export function Login() {
           className="input"
           type="password"
           placeholder={signup ? "Passwort wählen (mind. 6 Zeichen)" : "Passwort"}
+          aria-label="Passwort"
           autoComplete={signup ? "new-password" : "current-password"}
           maxLength={PASSWORD_MAX}
           value={password}
@@ -138,6 +142,7 @@ export function Login() {
             className="input"
             type="password"
             placeholder="Passwort wiederholen"
+            aria-label="Passwort wiederholen"
             autoComplete="new-password"
             maxLength={PASSWORD_MAX}
             value={password2}
@@ -145,26 +150,32 @@ export function Login() {
           />
         )}
         {error && (
-          <p role="alert" className="rounded-2xl bg-hit/10 px-3 py-2 text-sm font-bold text-hit">
+          <p role="alert" className="rounded-2xl bg-rose/15 px-4 py-2.5 text-sm text-rose-ink">
             {error}
           </p>
         )}
-        <Button type="submit" className="w-full" disabled={busy}>
-          {busy ? "Moment…" : signup ? "Account erstellen" : "Los geht's"}
+        <Button type="submit" size="lg" className="w-full justify-between" trailing disabled={busy}>
+          {busy ? "Moment…" : signup ? "Account erstellen" : "Anmelden"}
         </Button>
         <button
           type="button"
           onClick={() => switchMode(signup ? "login" : "signup")}
-          className="block w-full rounded-full py-1 text-center text-sm font-extrabold text-isar underline-offset-2 hover:underline"
+          className="block w-full rounded-full py-1.5 text-center text-sm text-ink/70 underline-offset-4 transition hover:text-ink hover:underline"
         >
-          {signup ? "Ich habe schon einen Account → Anmelden" : "Noch keinen Account? Hier registrieren"}
+          {signup ? "Ich habe schon einen Account" : "Noch keinen Account? Hier registrieren"}
         </button>
-        <p className="text-center text-xs font-bold text-night/50">
+        <p className="px-2 text-center text-xs leading-relaxed text-ink/45">
           {signup
             ? "Der Account gilt auch bei München Guessr. Dein Lernstand wird gespeichert und ist auf Handy und Laptop gleich."
             : "Gleicher Account wie bei München Guessr. Dein Lernstand wird gespeichert und ist auf Handy und Laptop gleich."}
         </p>
       </motion.form>
+      <button onClick={() => setDesign("classic")} className="-mt-4 rounded-full px-3 py-1.5 text-sm text-ink/55 underline-offset-4 transition hover:text-ink hover:underline">
+        Klassisches Design verwenden
+      </button>
+      <div className="fixed right-4 top-4 z-10">
+        <ThemeButton />
+      </div>
     </main>
   );
 }
