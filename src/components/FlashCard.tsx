@@ -1,7 +1,7 @@
 "use client";
 import { animate, motion, useDragControls, useTransform, type MotionValue } from "framer-motion";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DECK_BY_ID, dayOfCard, deckAura, deckLabel, type Card } from "@/lib/plan";
+import { DECK_BY_ID, dayOfCard, deckLabel, deckTones, type Card } from "@/lib/plan";
 import { parseDay } from "@/lib/srs";
 import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
@@ -114,12 +114,11 @@ export function FlashCard({
   }, [suggest, fling, x, y]);
 
   const ring = active ? CORNER[active].color : "transparent";
-  // Die Karte trägt die Farbe des Tages, an dem sie im Lernplan zum ersten Mal dran ist
+  // Tag, an dem die Karte im Lernplan zum ersten Mal dran ist (Punkt in der Farbe des Stapels)
   const day = dayOfCard(card.id);
-  const glow = day?.color ?? "#B9B6AE";
   const dayLabel = day ? DAY_SHORT.format(new Date(parseDay(day.day))) : "";
-  const frontAura = deckAura(card.deck, 0.8);
-  const backAura = deckAura(card.deck, 0.35);
+  // Aura-Stil: Farbfleck des Stapels oben rechts mit Punktraster, leiser Gegenton unten links
+  const [tone, counter] = deckTones(card.deck);
 
   return (
     <motion.div
@@ -197,11 +196,12 @@ export function FlashCard({
       >
         <div className={`flip-inner ${flipped ? "is-flipped" : ""}`}>
           {/* Vorderseite */}
-          <div className="flip-face tile flex flex-col p-6 sm:p-10 [&::before]:!filter-none [&::before]:!inset-0" style={{ ["--aura" as string]: frontAura }}>
+          <div className="flip-face tile flex flex-col p-6 sm:p-10">
+            <DeckAura tone={tone} counter={counter} />
             <div className="flex flex-wrap items-center gap-2">
               {day && (
                 <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
-                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: glow, boxShadow: `0 0 8px ${glow}` }} />
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ background: tone, boxShadow: `0 0 8px ${tone}` }} />
                   {dayLabel}
                 </span>
               )}
@@ -231,7 +231,8 @@ export function FlashCard({
           </div>
 
           {/* Rückseite */}
-          <div className="flip-face flip-back tile flex flex-col overflow-hidden [&::before]:!filter-none [&::before]:!inset-0" style={{ ["--aura" as string]: backAura, backgroundColor: "rgb(var(--void2))" }}>
+          <div className="flip-face flip-back tile flex flex-col overflow-hidden" style={{ backgroundColor: "rgb(var(--void2))" }}>
+            <DeckAura tone={tone} counter={counter} soft />
             <div className="border-b border-fg/10 px-6 pb-4 pt-6 sm:px-10">
               <div className="text-sm text-ink/50">{card.topic}</div>
               <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
@@ -268,5 +269,39 @@ export function FlashCard({
         </div>
       )}
     </motion.div>
+  );
+}
+
+/**
+ * Aura nach der Vorlage „C · Aura“: weicher Fleck in der Stapelfarbe oben rechts, das Punktraster genau in seiner Mitte,
+ * leiser Gegenton unten links. Der Mittelpunkt des Lichts sitzt in festem Abstand zur Ecke, damit es auf schmalen und breiten Karten gleich wirkt.
+ */
+function DeckAura({ tone, counter, soft = false }: { tone: string; counter: string; soft?: boolean }) {
+  const c = "clamp(70px, 11%, 150px)"; // Abstand des Lichtmittelpunkts von oberer und rechter Kante
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
+      <div className="absolute aspect-square w-[min(80%,440px)] -translate-y-1/2 translate-x-1/2" style={{ right: c, top: c }}>
+        <div
+          className="absolute inset-0 rounded-full blur-[30px]"
+          style={{ background: `radial-gradient(circle, ${tone} 0%, ${tone}d9 34%, ${tone}00 70%)`, opacity: soft ? 0.28 : 0.6 }}
+        />
+        {!soft && (
+          <div
+            className="absolute left-1/2 top-1/2 aspect-square w-[48%] -translate-x-1/2 -translate-y-1/2"
+            style={{
+              backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.55) 1.1px, transparent 1.7px)",
+              backgroundSize: "8px 8px",
+              backgroundPosition: "center",
+              WebkitMaskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+              maskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+            }}
+          />
+        )}
+      </div>
+      <div
+        className="absolute -bottom-[18%] -left-[16%] aspect-square w-[min(62%,340px)] rounded-full blur-[32px]"
+        style={{ background: `radial-gradient(circle, ${counter} 0%, ${counter}00 70%)`, opacity: soft ? 0.12 : 0.26 }}
+      />
+    </div>
   );
 }
