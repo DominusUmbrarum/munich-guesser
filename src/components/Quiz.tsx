@@ -2,7 +2,7 @@
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { KIND_LABEL, buildQuiz, type QStat, type Question, type QuizConfig } from "@/lib/questions";
+import { KIND_LABEL, buildQuiz, type Kind, type QStat, type Question, type QuizConfig } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
 import { Button, Ring } from "./ui";
@@ -96,7 +96,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
 
   const wrong = useMemo(() => results.filter((r) => !r.ok), [results]);
   const byKind = useMemo(() => {
-    const r: Record<string, [number, number]> = { exam: [0, 0], practice: [0, 0] };
+    const r: Record<string, [number, number]> = { exam: [0, 0], practice: [0, 0], alt: [0, 0], feeb: [0, 0] };
     for (const x of results) {
       r[x.q.kind][1]++;
       if (x.ok) r[x.q.kind][0]++;
@@ -169,8 +169,8 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             className="flex flex-1 flex-col"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`chip ${q.kind === "exam" ? "bg-hit text-white" : "bg-isar text-white"}`}>{KIND_LABEL[q.kind]}</span>
-              <span className="chip bg-white/10 text-white/80">{q.topic === "g" ? (q.sub ? `Gast: ${q.sub}` : "Gastvorträge") : `Woche ${q.topic.slice(1)}`}</span>
+              <span className={`chip ${q.kind === "exam" ? "bg-hit text-white" : q.kind === "alt" ? "bg-brezn text-night" : q.kind === "feeb" ? "bg-white/20 text-white" : "bg-isar text-white"}`}>{KIND_LABEL[q.kind]}</span>
+              <span className="chip bg-white/10 text-white/80">{q.topic === "g" ? (q.sub ? `Gast: ${q.sub.replace(/^Guest Lectures - /, "")}` : "Gastvorträge") : q.topic === "x" ? "Extras" : `Woche ${q.topic.slice(1)}`}</span>
               <span className="ml-auto text-sm font-bold text-white/50">
                 {i + 1}/{list.length}
               </span>
@@ -249,7 +249,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                 <h2 className="mt-3 font-display text-4xl font-extrabold">{pct >= 90 ? "Überragend! 🏆" : pct >= 70 ? "Stark! 💪" : pct >= 50 ? "Solide, weiter so 👍" : "Dranbleiben, das sitzt bald 🌱"}</h2>
                 {config.kind === "both" && (
                   <p className="mt-2 text-sm font-bold text-isar-light">
-                    Echte Klausur: {byKind.exam[0]}/{byKind.exam[1]} · Übung: {byKind.practice[0]}/{byKind.practice[1]}
+                    {(Object.keys(KIND_LABEL) as Kind[]).filter((k) => byKind[k][1] > 0).map((k) => `${KIND_LABEL[k]}: ${byKind[k][0]}/${byKind[k][1]}`).join(" · ")}
                   </p>
                 )}
               </>

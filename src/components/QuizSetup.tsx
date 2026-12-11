@@ -5,9 +5,9 @@ import { Button } from "./ui";
 
 const KEY = "eship-quiz-config";
 
-function Seg<T extends string | number>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { v: T; label: string; hint?: string }[] }) {
+function Seg<T extends string | number>({ value, onChange, options, cols }: { value: T; onChange: (v: T) => void; options: { v: T; label: string; hint?: string }[]; cols?: number }) {
   return (
-    <div className="flex rounded-full bg-white/10 p-1">
+    <div className={cols ? "grid gap-1 rounded-3xl bg-white/10 p-1" : "flex rounded-full bg-white/10 p-1"} style={cols ? { gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` } : undefined}>
       {options.map((o) => (
         <button
           key={String(o.v)}
@@ -54,7 +54,7 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
     <section className="glass p-5">
       <h2 className="font-display text-2xl font-extrabold">📝 Prüfungsfragen</h2>
       <p className="text-sm font-bold text-white/60">
-        {total("exam")} echte Klausurfragen + {total("practice")} Übungsfragen · {answered} schon beantwortet
+        {total("exam")} echte Klausur · {total("alt")} Altklausuren · {total("feeb")} FEEB · {total("practice")} Übung · {answered} beantwortet
       </p>
 
       <div className="mt-4 space-y-3">
@@ -78,8 +78,11 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
             options={[
               { v: "practice", label: "Übung", hint: `${total("practice")}` },
               { v: "exam", label: "Echte Klausur", hint: `${total("exam")}` },
-              { v: "both", label: "Beides", hint: `${total("both")}` },
+              { v: "alt", label: "Altklausuren", hint: `${total("alt")}` },
+              { v: "feeb", label: "FEEB", hint: `${total("feeb")}` },
+              { v: "both", label: "Alle", hint: `${total("both")}` },
             ]}
+            cols={3}
           />
         </div>
 

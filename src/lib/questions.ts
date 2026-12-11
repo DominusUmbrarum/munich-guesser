@@ -1,6 +1,7 @@
 import raw from "./questions.json";
 
-export type Kind = "exam" | "practice";
+export type Kind = "exam" | "practice" | "alt" | "feeb";
+export const KINDS: Kind[] = ["practice", "exam", "alt", "feeb"];
 export type Question = {
   id: string;
   kind: Kind;
@@ -24,12 +25,13 @@ export const TOPICS = [
   { id: "w6", label: "Woche 6", sub: "Strategy & Growth" },
   { id: "w7", label: "Woche 7", sub: "Sustainable & Social" },
   { id: "g", label: "Gäste", sub: "Alle Gastvorträge" },
+  { id: "x", label: "Extras", sub: "Verhandeln, Führung, Scheitern" },
 ] as const;
 
 export type KindChoice = Kind | "both";
 export type QuizConfig = {
   mode: "topic" | "random"; // nach Thema oder zufällig aus allen Wochen
-  kind: KindChoice; // nur Übung, nur echte Klausur oder beides
+  kind: KindChoice; // eine Fragenart oder alle
   topics: string[]; // nur im Themen-Modus
   focus: "all" | "open"; // alle oder nur ungelöste (nie richtig beantwortet / zuletzt falsch)
   count: number; // 0 = alle
@@ -61,20 +63,18 @@ export function matching(cfg: QuizConfig, stats: Record<string, QStat>): Questio
   });
 }
 
-/** Zufällig gemischt; bei „beides“ sind echte Klausurfragen und Übungsfragen gleichmäßig verteilt. */
+/** Zufällig gemischt; bei „alle“ sind die Fragenarten gleichmäßig verteilt (seltene Arten kommen so nicht zu kurz). */
 export function buildQuiz(cfg: QuizConfig, stats: Record<string, QStat>): Question[] {
   const pool = matching(cfg, stats);
   const n = cfg.count > 0 ? cfg.count : pool.length;
   if (cfg.kind !== "both") return shuffle(pool).slice(0, n);
-  const ex = shuffle(pool.filter((q) => q.kind === "exam"));
-  const pr = shuffle(pool.filter((q) => q.kind === "practice"));
+  const buckets = KINDS.map((k) => shuffle(pool.filter((q) => q.kind === k))).filter((b) => b.length);
   const out: Question[] = [];
-  // echte Fragen sind seltener: abwechselnd ziehen, solange beide Töpfe voll sind
-  while (out.length < n && (ex.length || pr.length)) {
-    if (ex.length && (out.length % 2 === 0 || !pr.length)) out.push(ex.pop()!);
-    else if (pr.length) out.push(pr.pop()!);
+  // reihum aus jedem Topf ziehen, bis genug da sind oder alle leer
+  while (out.length < n && buckets.some((b) => b.length)) {
+    for (const b of buckets) if (b.length && out.length < n) out.push(b.pop()!);
   }
   return shuffle(out);
 }
 
-export const KIND_LABEL: Record<Kind, string> = { exam: "Echte Klausur", practice: "Übung" };
+export const KIND_LABEL: Record<Kind, string> = { exam: "Echte Klausur", practice: "Übung", alt: "Altklausur", feeb: "FEEB" };
