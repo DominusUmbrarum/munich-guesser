@@ -1,6 +1,6 @@
 "use client";
 import { useMemo } from "react";
-import type { QStat, QuizConfig } from "@/lib/questions";
+import { DEFAULT_QUIZ, type QStat, type QuizConfig } from "@/lib/questions";
 import { topicRadar, weakestFirst } from "@/lib/radar";
 import { Button as AuraButton } from "./ui";
 import { Button as ClassicButton } from "./classic/ui";
@@ -11,7 +11,7 @@ export function Radar({ quiz, classic, onQuiz, className = "" }: { quiz: Record<
   const rows = useMemo(() => weakestFirst(topicRadar(quiz)), [quiz]);
   const openTotal = rows.reduce((a, r) => a + r.open, 0);
   const muted = classic ? "text-white/60" : "text-ink/55";
-  const practice = (id: string) => onQuiz({ mode: "topic", kind: "both", topics: [id], focus: "all", count: 20 });
+  const practice = (id: string) => onQuiz({ mode: "topic", kinds: DEFAULT_QUIZ.kinds, topics: [id], focus: "all", count: 20 });
 
   return (
     <section className={`${classic ? "cl-glass p-5" : "glass p-5 sm:p-6"} flex flex-col gap-4 ${className}`} aria-label="Schwächen-Radar">
@@ -53,7 +53,7 @@ export function Radar({ quiz, classic, onQuiz, className = "" }: { quiz: Record<
         className="w-full justify-between"
         {...(classic ? {} : { trailing: true })}
         disabled={openTotal === 0}
-        onClick={() => onQuiz({ mode: "random", kind: "both", topics: [], focus: "open", count: 20 })}
+        onClick={() => onQuiz({ mode: "random", kinds: DEFAULT_QUIZ.kinds, topics: [], focus: "open", count: 20 })}
       >
         Alle offenen Fragen üben
       </Button>

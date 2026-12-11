@@ -28,16 +28,15 @@ export const TOPICS = [
   { id: "g", label: "Gäste", sub: "Alle Gastvorträge" },
 ] as const;
 
-export type KindChoice = Kind | "both";
 export type QuizConfig = {
   mode: "topic" | "random"; // nach Thema oder zufällig aus allen Wochen
-  kind: KindChoice; // nur Übung, nur echte Klausur oder beides
+  kinds: Kind[]; // beliebige Kombination der Fragenarten (mindestens eine)
   topics: string[]; // nur im Themen-Modus
   focus: "all" | "open"; // alle oder nur ungelöste (nie richtig beantwortet / zuletzt falsch)
   count: number; // 0 = alle
 };
 
-export const DEFAULT_QUIZ: QuizConfig = { mode: "random", kind: "both", topics: [], focus: "all", count: 20 };
+export const DEFAULT_QUIZ: QuizConfig = { mode: "random", kinds: ["exam", "practice", "alt", "feeb"], topics: [], focus: "all", count: 20 };
 
 export type QStat = { ok: number; bad: number; last: boolean; updated: number };
 
@@ -53,7 +52,7 @@ export function shuffle<T>(a: T[]): T[] {
 /** Alle Fragen, die zur Auswahl passen (noch nicht gemischt/gekürzt). */
 export function matching(cfg: QuizConfig, stats: Record<string, QStat>): Question[] {
   return QUESTIONS.filter((q) => {
-    if (cfg.kind !== "both" && q.kind !== cfg.kind) return false;
+    if (!cfg.kinds.includes(q.kind)) return false;
     if (cfg.mode === "topic" && !cfg.topics.includes(q.topic)) return false;
     if (cfg.focus === "open") {
       const s = stats[q.id];
@@ -63,11 +62,10 @@ export function matching(cfg: QuizConfig, stats: Record<string, QStat>): Questio
   });
 }
 
-/** Zufällig gemischt; bei „alle“ sind die Fragenarten gleichmäßig verteilt. */
+/** Zufällig gemischt; bei mehreren gewählten Fragenarten sind sie gleichmäßig verteilt. */
 export function buildQuiz(cfg: QuizConfig, stats: Record<string, QStat>): Question[] {
   const pool = matching(cfg, stats);
   const n = cfg.count > 0 ? cfg.count : pool.length;
-  if (cfg.kind !== "both") return shuffle(pool).slice(0, n);
   // reihum aus den Töpfen ziehen (Klausur, Übung, FEEB), solange noch welche voll sind
   const bins = KINDS.map((k) => shuffle(pool.filter((q) => q.kind === k))).filter((b) => b.length);
   const out: Question[] = [];

@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } from "./questions";
 
-const base: QuizConfig = { mode: "random", kind: "both", topics: [], focus: "all", count: 0 };
+const base: QuizConfig = { mode: "random", kinds: ["exam", "practice", "alt", "feeb"], topics: [], focus: "all", count: 0 };
 
 test("alle Fragen sind gültig", () => {
-  assert.equal(QUESTIONS.length, 670);
+  assert.equal(QUESTIONS.length, 644);
   for (const q of QUESTIONS) {
     assert.ok(q.opts.length >= 2 && q.ans < q.opts.length, q.id);
     assert.ok(TOPICS.some((t) => t.id === q.topic), q.id);
@@ -14,18 +14,18 @@ test("alle Fragen sind gültig", () => {
 });
 
 test("Fragenart filtert", () => {
-  assert.equal(matching({ ...base, kind: "exam" }, {}).length, 146);
-  assert.equal(matching({ ...base, kind: "practice" }, {}).length, 390);
-  assert.equal(matching({ ...base, kind: "feeb" }, {}).length, 61);
-  assert.equal(matching({ ...base, kind: "alt" }, {}).length, 73);
-  assert.equal(matching(base, {}).length, 670);
+  assert.equal(matching({ ...base, kinds: ["exam"] }, {}).length, 146);
+  assert.equal(matching({ ...base, kinds: ["practice"] }, {}).length, 390);
+  assert.equal(matching({ ...base, kinds: ["feeb"] }, {}).length, 61);
+  assert.equal(matching({ ...base, kinds: ["alt"] }, {}).length, 47);
+  assert.equal(matching(base, {}).length, 644);
 });
 
 test("Themen-Modus filtert nach Woche", () => {
   const w2 = matching({ ...base, mode: "topic", topics: ["w2"] }, {});
   assert.ok(w2.every((q) => q.topic === "w2"));
   assert.equal(w2.length, 91);
-  assert.equal(matching({ ...base, mode: "topic", topics: ["w2"], kind: "exam" }, {}).length, 38);
+  assert.equal(matching({ ...base, mode: "topic", topics: ["w2"], kinds: ["exam"] }, {}).length, 38);
   assert.equal(matching({ ...base, mode: "topic", topics: [] }, {}).length, 0);
 });
 
@@ -39,14 +39,14 @@ test("Zufall ignoriert Themen, Anzahl wird begrenzt, keine Duplikate", () => {
 test("Alle mischt die Fragenarten gleichmäßig", () => {
   const r = buildQuiz({ ...base, count: 20 }, {});
   for (const k of ["exam", "practice", "alt", "feeb"]) assert.equal(r.filter((q) => q.kind === k).length, 5);
-  assert.ok(buildQuiz({ ...base, kind: "feeb", count: 0 }, {}).every((q) => q.kind === "feeb"));
-  assert.equal(buildQuiz({ ...base, kind: "exam", count: 0 }, {}).length, 146);
+  assert.ok(buildQuiz({ ...base, kinds: ["feeb"], count: 0 }, {}).every((q) => q.kind === "feeb"));
+  assert.equal(buildQuiz({ ...base, kinds: ["exam"], count: 0 }, {}).length, 146);
 });
 
 test("Ungelöste: zuletzt richtig beantwortete fallen raus", () => {
   const some = QUESTIONS.slice(0, 5);
   const stats = Object.fromEntries(some.map((q, i) => [q.id, { ok: 1, bad: 0, last: i < 3, updated: 1 }]));
-  assert.equal(matching({ ...base, focus: "open" }, stats).length, 670 - 3);
+  assert.equal(matching({ ...base, focus: "open" }, stats).length, 644 - 3);
 });
 
 test("FEEB: Ids eindeutig, Kapitel 5, 6 und 15 fehlen, keine Dublette zu vorhandenen Fragen", () => {
@@ -56,4 +56,18 @@ test("FEEB: Ids eindeutig, Kapitel 5, 6 und 15 fehlen, keine Dublette zu vorhand
   const norm = (s: string) => s.toLowerCase().replace(/&#x27;|&quot;|&amp;/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const have = new Set(QUESTIONS.filter((q) => q.kind !== "feeb").map((q) => norm(q.q) + "|" + q.opts.map(norm).sort().join("|")));
   for (const q of feeb) assert.ok(!have.has(norm(q.q) + "|" + q.opts.map(norm).sort().join("|")), q.id);
+});
+
+test("Fragenarten lassen sich kombinieren", () => {
+  const r = matching({ ...base, kinds: ["alt", "feeb"] }, {});
+  assert.equal(r.length, 47 + 61);
+  assert.ok(r.every((x) => x.kind === "alt" || x.kind === "feeb"));
+  const b = buildQuiz({ ...base, kinds: ["alt", "feeb"], count: 10 }, {});
+  assert.equal(b.filter((x) => x.kind === "alt").length, 5);
+  assert.equal(b.filter((x) => x.kind === "feeb").length, 5);
+});
+
+test("keine Gast-Fragen zu Vorträgen, die wir nicht hatten", () => {
+  const ok = ["Streavent", "Medea", "FarmInsect", "Hyperloop", "Einklang", "Venture Capital", "RideBee", "Orbem"];
+  for (const q of QUESTIONS.filter((x) => x.kind === "alt" && x.topic === "g")) assert.ok(ok.some((n) => q.sub.includes(n)), q.id);
 });

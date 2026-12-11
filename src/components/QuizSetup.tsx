@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_QUIZ, QUESTIONS, TOPICS, matching, type KindChoice, type QStat, type QuizConfig } from "@/lib/questions";
+import { DEFAULT_QUIZ, KINDS, KIND_LABEL, QUESTIONS, TOPICS, matching, type Kind, type QStat, type QuizConfig } from "@/lib/questions";
 import { Button, Ruler, Seg } from "./ui";
 
 const KEY = "eship-quiz-config";
@@ -84,7 +84,11 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
   useEffect(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null");
-      if (saved) setCfg({ ...DEFAULT_QUIZ, ...saved });
+      if (saved) {
+        const { kind, ...rest } = saved; // alter Stand: eine Fragenart oder „both“
+        const kinds: Kind[] = (Array.isArray(rest.kinds) ? rest.kinds : kind && kind !== "both" ? [kind] : []).filter((k: Kind) => KINDS.includes(k));
+        setCfg({ ...DEFAULT_QUIZ, ...rest, kinds: kinds.length ? kinds : DEFAULT_QUIZ.kinds });
+      }
     } catch {}
   }, []);
   const set = (patch: Partial<QuizConfig>) =>
@@ -97,8 +101,8 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
     });
 
   const n = useMemo(() => matching(cfg, stats).length, [cfg, stats]);
-  const total = (k: KindChoice) => QUESTIONS.filter((q) => k === "both" || q.kind === k).length;
-  const perTopic = (id: string) => QUESTIONS.filter((q) => q.topic === id && (cfg.kind === "both" || q.kind === cfg.kind)).length;
+  const total = (k: Kind) => QUESTIONS.filter((q) => q.kind === k).length;
+  const perTopic = (id: string) => QUESTIONS.filter((q) => q.topic === id && cfg.kinds.includes(q.kind)).length;
   const answered = Object.keys(stats).length;
   const allTopics = cfg.topics.length === TOPICS.length;
 
@@ -133,18 +137,25 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
           </div>
           <div>
             <div className="mb-1.5 pl-1 text-sm text-ink/60">Fragenart</div>
-            <Seg
-              label="Fragenart"
-              value={cfg.kind}
-              onChange={(kind) => set({ kind })}
-              options={[
-                { v: "practice", label: "Übung", hint: `${total("practice")}` },
-                { v: "exam", label: "Klausur", hint: `${total("exam")}` },
-                { v: "alt", label: "Altklausur", hint: `${total("alt")}` },
-                { v: "feeb", label: "FEEB", hint: `${total("feeb")}` },
-                { v: "both", label: "Alle", hint: `${total("both")}` },
-              ]}
-            />
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Fragenart">
+              {([["practice", "Übung"], ["exam", "Klausur"], ["alt", "Altklausur"], ["feeb", "FEEB"]] as [Kind, string][]).map(([k, label]) => {
+                const on = cfg.kinds.includes(k);
+                return (
+                  <button
+                    key={k}
+                    role="checkbox"
+                    aria-checked={on}
+                    onClick={() => set({ kinds: on ? (cfg.kinds.length > 1 ? cfg.kinds.filter((x) => x !== k) : cfg.kinds) : [...cfg.kinds, k] })}
+                    className={`rounded-full px-4 py-2 text-sm leading-tight transition active:scale-[0.97] ${on ? "bg-fg/[0.14] font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.25)]" : "bg-fg/[0.05] text-ink/55 hover:text-ink"}`}
+                  >
+                    {label} <span className="tabular-nums text-ink/45">{total(k)}</span>
+                  </button>
+                );
+              })}
+              <button onClick={() => set({ kinds: KINDS })} className="px-2 text-sm text-ink/55 underline-offset-4 hover:text-ink hover:underline">
+                Alle
+              </button>
+            </div>
           </div>
         </div>
         <div className="space-y-4">

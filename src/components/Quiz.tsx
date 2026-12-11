@@ -256,7 +256,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                   </Ring>
                 </div>
                 <h2 className="mt-8 text-4xl font-light tracking-tight">{pct >= 90 ? "Überragend" : pct >= 70 ? "Stark" : pct >= 50 ? "Solide, weiter so" : "Dranbleiben, das sitzt bald"}</h2>
-                {config.kind === "both" && (
+                {config.kinds.length > 1 && (
                   <p className="mt-3 text-sm text-ink/65">
                     {(Object.keys(KIND_LABEL) as Kind[]).filter((k) => byKind[k][1] > 0).map((k) => `${KIND_LABEL[k]}: ${byKind[k][0]}/${byKind[k][1]}`).join(" · ")}
                   </p>

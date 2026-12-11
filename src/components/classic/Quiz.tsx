@@ -247,7 +247,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                   </Ring>
                 </div>
                 <h2 className="mt-3 font-display text-4xl font-extrabold">{pct >= 90 ? "Überragend! 🏆" : pct >= 70 ? "Stark! 💪" : pct >= 50 ? "Solide, weiter so 👍" : "Dranbleiben, das sitzt bald 🌱"}</h2>
-                {config.kind === "both" && (
+                {config.kinds.length > 1 && (
                   <p className="mt-2 text-sm font-bold text-isar-light">
                     Echte Klausur: {byKind.exam[0]}/{byKind.exam[1]} · Übung: {byKind.practice[0]}/{byKind.practice[1]} · FEEB: {byKind.feeb[0]}/{byKind.feeb[1]}
                   </p>
