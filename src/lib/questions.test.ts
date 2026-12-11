@@ -5,7 +5,7 @@ import { QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } from "./quest
 const base: QuizConfig = { mode: "random", kinds: ["exam", "practice", "alt", "feeb"], topics: [], focus: "all", count: 0 };
 
 test("alle Fragen sind gültig", () => {
-  assert.equal(QUESTIONS.length, 644);
+  assert.equal(QUESTIONS.length, 606);
   for (const q of QUESTIONS) {
     assert.ok(q.opts.length >= 2 && q.ans < q.opts.length, q.id);
     assert.ok(TOPICS.some((t) => t.id === q.topic), q.id);
@@ -16,15 +16,15 @@ test("alle Fragen sind gültig", () => {
 test("Fragenart filtert", () => {
   assert.equal(matching({ ...base, kinds: ["exam"] }, {}).length, 146);
   assert.equal(matching({ ...base, kinds: ["practice"] }, {}).length, 390);
-  assert.equal(matching({ ...base, kinds: ["feeb"] }, {}).length, 61);
+  assert.equal(matching({ ...base, kinds: ["feeb"] }, {}).length, 23);
   assert.equal(matching({ ...base, kinds: ["alt"] }, {}).length, 47);
-  assert.equal(matching(base, {}).length, 644);
+  assert.equal(matching(base, {}).length, 606);
 });
 
 test("Themen-Modus filtert nach Woche", () => {
   const w2 = matching({ ...base, mode: "topic", topics: ["w2"] }, {});
   assert.ok(w2.every((q) => q.topic === "w2"));
-  assert.equal(w2.length, 91);
+  assert.equal(w2.length, 86);
   assert.equal(matching({ ...base, mode: "topic", topics: ["w2"], kinds: ["exam"] }, {}).length, 38);
   assert.equal(matching({ ...base, mode: "topic", topics: [] }, {}).length, 0);
 });
@@ -46,13 +46,16 @@ test("Alle mischt die Fragenarten gleichmäßig", () => {
 test("Ungelöste: zuletzt richtig beantwortete fallen raus", () => {
   const some = QUESTIONS.slice(0, 5);
   const stats = Object.fromEntries(some.map((q, i) => [q.id, { ok: 1, bad: 0, last: i < 3, updated: 1 }]));
-  assert.equal(matching({ ...base, focus: "open" }, stats).length, 644 - 3);
+  assert.equal(matching({ ...base, focus: "open" }, stats).length, 606 - 3);
 });
 
 test("FEEB: Ids eindeutig, Kapitel 5, 6 und 15 fehlen, keine Dublette zu vorhandenen Fragen", () => {
   const feeb = QUESTIONS.filter((q) => q.kind === "feeb");
   const nums = feeb.map((q) => Number(q.id.slice(1)));
   assert.ok(nums.every((n) => !(n >= 86 && n <= 108) && n < 230)); // Scheitern/Überzeugen (86–108), Business Ethics (ab 230)
+  // Nicht behandelter Stoff: Startup-Definition, Manager-Haltungen, Pitch, Baron, SMART-Ziele, Leadership, internationales Marketing/FDI
+  const gone = [1, 8, 9, 21, 22, 36, 43, 83, 84, 85, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 208, 209, 210, 212, 213, 215, 216, 217, 218, 219, 220, 221, 222, 223];
+  assert.ok(gone.every((n) => !nums.includes(n)));
   const norm = (s: string) => s.toLowerCase().replace(/&#x27;|&quot;|&amp;/g, "").replace(/[^a-z0-9]+/g, " ").trim();
   const have = new Set(QUESTIONS.filter((q) => q.kind !== "feeb").map((q) => norm(q.q) + "|" + q.opts.map(norm).sort().join("|")));
   for (const q of feeb) assert.ok(!have.has(norm(q.q) + "|" + q.opts.map(norm).sort().join("|")), q.id);
@@ -60,7 +63,7 @@ test("FEEB: Ids eindeutig, Kapitel 5, 6 und 15 fehlen, keine Dublette zu vorhand
 
 test("Fragenarten lassen sich kombinieren", () => {
   const r = matching({ ...base, kinds: ["alt", "feeb"] }, {});
-  assert.equal(r.length, 47 + 61);
+  assert.equal(r.length, 47 + 23);
   assert.ok(r.every((x) => x.kind === "alt" || x.kind === "feeb"));
   const b = buildQuiz({ ...base, kinds: ["alt", "feeb"], count: 10 }, {});
   assert.equal(b.filter((x) => x.kind === "alt").length, 5);
