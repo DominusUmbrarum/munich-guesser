@@ -53,7 +53,7 @@ export function DeleteHint({ classic = false }: { classic?: boolean }) {
         className={
           classic
             ? "rounded-2xl bg-white/10 p-3 text-sm font-bold leading-snug text-white/90"
-            : "lens rounded-2xl p-3 text-sm leading-snug text-ink/85"
+            : "glass-btn rounded-2xl p-3 text-sm leading-snug text-ink/85"
         }
       >
         <div className={classic ? "font-display text-base font-extrabold text-brezn" : "font-medium text-ink"}>Karten löschen</div>

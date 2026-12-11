@@ -1,6 +1,6 @@
 "use client";
 import { cardTags } from "@/lib/tags";
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type MotionValue } from "framer-motion";
+import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring, useTransform, type MotionValue } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ratingFor, type Verdict } from "@/lib/grade";
 import { CARDS, deckRange, deckTones, planFor } from "@/lib/plan";
@@ -280,7 +280,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
         <button
           onClick={onClose}
           aria-label="Schließen"
-          className="lens grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition hover:bg-fg/10 active:scale-90"
+          className="glass-btn grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition hover:bg-fg/10 active:scale-90"
         >
           <Icon name="close" size={18} />
         </button>
@@ -303,9 +303,9 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Ecken oben: Nochmal ↖ · Einfach ↗ */}
       {card && (
-        <div className={`relative mx-auto mt-3 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:top-24 xl:mx-0 xl:mt-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
-          <Corner r={1} label={labels?.[0]} active={hover === 1} suggested={suggest === 1} onPick={rate} />
-          <Corner r={4} label={labels?.[3]} active={hover === 4} suggested={suggest === 4} onPick={rate} />
+        <div className={`relative z-20 mx-auto mt-3 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:top-24 xl:mx-0 xl:mt-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
+          <Corner x={x} y={y} r={1} label={labels?.[0]} active={hover === 1} suggested={suggest === 1} onPick={rate} />
+          <Corner x={x} y={y} r={4} label={labels?.[3]} active={hover === 4} suggested={suggest === 4} onPick={rate} />
         </div>
       )}
 
@@ -381,9 +381,9 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
       {/* Ecken unten: Schwer ↙ · Gut ↘ */}
       {card && (
-        <div className={`relative mx-auto mb-2 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:bottom-8 xl:mx-0 xl:mb-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
-          <Corner r={2} label={labels?.[1]} active={hover === 2} suggested={suggest === 2} onPick={rate} />
-          <Corner r={3} label={labels?.[2]} active={hover === 3} suggested={suggest === 3} onPick={rate} />
+        <div className={`relative z-20 mx-auto mb-2 flex w-full ${W} justify-between px-4 xl:pointer-events-none xl:absolute xl:inset-x-8 xl:bottom-8 xl:mx-0 xl:mb-0 xl:w-auto xl:max-w-none xl:px-0 ${showCorners ? "" : "invisible"}`}>
+          <Corner x={x} y={y} r={2} label={labels?.[1]} active={hover === 2} suggested={suggest === 2} onPick={rate} />
+          <Corner x={x} y={y} r={3} label={labels?.[2]} active={hover === 3} suggested={suggest === 3} onPick={rate} />
         </div>
       )}
 
@@ -442,20 +442,25 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 }
 
 /** Eine der vier Ecken: zeigt die Bewertung samt nächstem Termin und ist antippbar. */
-function Corner({ r, label, active, suggested, onPick }: { r: Rating; label?: string; active: boolean; suggested: boolean; onPick: (r: Rating) => void }) {
+function Corner({ r, x, y, label, active, suggested, onPick }: { r: Rating; x: MotionValue<number>; y: MotionValue<number>; label?: string; active: boolean; suggested: boolean; onPick: (r: Rating) => void }) {
   const cfg = CORNER[r];
   const left = cfg.vec[0] < 0;
+  const calm = useReducedMotion();
+  // Je näher die Karte dieser Ecke kommt, desto stärker füllt sich das Glas mit ihrer Farbe (bis 85 %); beim Einrasten ganz
+  const near = useTransform([x, y], ([a, b]: number[]) => (cornerAt(a, b, 14) === r ? Math.min(0.85, Math.hypot(a, b) / (THRESHOLD * 1.6)) : 0));
+  const fill = useSpring(near, { stiffness: 260, damping: 30 });
   return (
     <motion.button
       onClick={() => onPick(r)}
-      animate={{ scale: active ? 1.1 : suggested ? [1, 1.06, 1] : 1 }}
-      transition={suggested && !active ? { repeat: Infinity, duration: 1.4 } : { type: "spring", stiffness: 400, damping: 26 }}
+      animate={{ scale: calm ? 1 : active ? 1.1 : suggested ? [1, 1.06, 1] : 1 }}
+      transition={suggested && !active && !calm ? { repeat: Infinity, duration: 1.4 } : { type: "spring", stiffness: 400, damping: 26 }}
       style={{
-        ...(active ? { background: cfg.color, color: "#0B0B0D", boxShadow: `0 0 36px ${cfg.color}99` } : suggested ? { boxShadow: `inset 0 0 0 1.5px ${cfg.color}, 0 0 24px ${cfg.color}66` } : undefined),
+        ...(active ? { color: "#0B0B0D", textShadow: "none", boxShadow: `0 0 36px ${cfg.color}99, inset 0 1px 0 rgba(255,255,255,0.6)` } : suggested ? { boxShadow: `inset 0 0 0 1.5px ${cfg.color}, 0 0 24px ${cfg.color}66` } : undefined),
       }}
-      className={`${active ? "" : "lens"} flex items-center gap-2.5 rounded-full px-4 py-2 xl:pointer-events-auto ${left ? "" : "flex-row-reverse"}`}
+      className={`glass-btn flex items-center gap-2.5 rounded-full px-5 py-3 transition-colors xl:pointer-events-auto ${left ? "" : "flex-row-reverse"}`}
     >
-      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: active ? "#0B0B0D" : cfg.color, boxShadow: active ? undefined : `0 0 10px ${cfg.color}` }} />
+      <motion.span aria-hidden className="absolute inset-0 -z-10 rounded-[inherit]" style={{ background: cfg.color, opacity: active ? 1 : fill }} />
+      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: active ? "#0B0B0D" : cfg.color, boxShadow: active ? undefined : `0 0 8px ${cfg.color}` }} />
       <span className={`text-sm font-medium leading-tight ${left ? "text-left" : "text-right"}`}>
         {cfg.name}
         {label ? <span className="block text-[11px] font-normal opacity-60">{label}</span> : null}
