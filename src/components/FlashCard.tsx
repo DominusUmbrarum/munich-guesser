@@ -272,29 +272,36 @@ export function FlashCard({
   );
 }
 
-/** Aura nach der Vorlage „C · Aura“: weicher Fleck in der Stapelfarbe oben rechts, Punktraster darüber, leiser Gegenton unten links. */
+/**
+ * Aura nach der Vorlage „C · Aura“: weicher Fleck in der Stapelfarbe oben rechts, das Punktraster genau in seiner Mitte,
+ * leiser Gegenton unten links. Der Mittelpunkt des Lichts sitzt in festem Abstand zur Ecke, damit es auf schmalen und breiten Karten gleich wirkt.
+ */
 function DeckAura({ tone, counter, soft = false }: { tone: string; counter: string; soft?: boolean }) {
+  const c = "clamp(70px, 11%, 150px)"; // Abstand des Lichtmittelpunkts von oberer und rechter Kante
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]">
-      <div
-        className="absolute -right-[18%] -top-[16%] aspect-square w-[min(78%,440px)] rounded-full blur-[30px]"
-        style={{ background: `radial-gradient(circle, ${tone} 0%, ${tone}d9 34%, ${tone}00 70%)`, opacity: soft ? 0.28 : 0.6 }}
-      />
+      <div className="absolute aspect-square w-[min(80%,440px)] -translate-y-1/2 translate-x-1/2" style={{ right: c, top: c }}>
+        <div
+          className="absolute inset-0 rounded-full blur-[30px]"
+          style={{ background: `radial-gradient(circle, ${tone} 0%, ${tone}d9 34%, ${tone}00 70%)`, opacity: soft ? 0.28 : 0.6 }}
+        />
+        {!soft && (
+          <div
+            className="absolute left-1/2 top-1/2 aspect-square w-[48%] -translate-x-1/2 -translate-y-1/2"
+            style={{
+              backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.55) 1.1px, transparent 1.7px)",
+              backgroundSize: "8px 8px",
+              backgroundPosition: "center",
+              WebkitMaskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+              maskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
+            }}
+          />
+        )}
+      </div>
       <div
         className="absolute -bottom-[18%] -left-[16%] aspect-square w-[min(62%,340px)] rounded-full blur-[32px]"
         style={{ background: `radial-gradient(circle, ${counter} 0%, ${counter}00 70%)`, opacity: soft ? 0.12 : 0.26 }}
       />
-      {!soft && (
-        <div
-          className="absolute right-[5%] top-[4%] aspect-square w-[min(42%,190px)]"
-          style={{
-            backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.55) 1.1px, transparent 1.7px)",
-            backgroundSize: "8px 8px",
-            WebkitMaskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
-            maskImage: "radial-gradient(circle, #000 22%, transparent 68%)",
-          }}
-        />
-      )}
     </div>
   );
 }
