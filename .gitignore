@@ -9,3 +9,4 @@ next-env.d.ts
 
 # Kursmaterial (Transkripte, Zusammenfassung): nur lokal, das Repo ist öffentlich
 data/material/
+__pycache__/

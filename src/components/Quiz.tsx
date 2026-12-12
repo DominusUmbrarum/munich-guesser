@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KINDS, KIND_LABEL, buildQuiz, type Kind, type QStat, type Question, type QuizConfig } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
+import { ExplainableHtml, WhyButton } from "./AiExplain";
 import { QuestionLabels } from "./QuestionLabels";
 import { Button, DotNumber, Icon, Ring } from "./ui";
 
@@ -184,7 +185,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
 
             <div className="mt-3 flex flex-col gap-3 lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-5">
             <div className="tile aura-cobalt p-6 sm:p-8 lg:sticky lg:top-0">
-              <h2 className="answer text-2xl font-light leading-snug tracking-tight sm:text-3xl" dangerouslySetInnerHTML={{ __html: q.q }} />
+              <ExplainableHtml as="h2" q={q} html={q.q} highlight={false} className="answer text-2xl font-light leading-snug tracking-tight sm:text-3xl" />
               {/figure|graph|chart|diagram/i.test(q.q) && (
                 <p className="mt-4 rounded-2xl bg-shade/35 px-4 py-2 text-sm text-marker-ink backdrop-blur">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
               )}
@@ -231,8 +232,9 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                   <span className={`h-2.5 w-2.5 rounded-full ${picked === q.ans ? "bg-sage shadow-[0_0_10px_#9CC6AA]" : "bg-rose shadow-[0_0_10px_#F0357F]"}`} />
                   {picked === q.ans ? "Richtig" : `Falsch. Richtig ist ${LETTERS[q.ans]})`}
                 </div>
-                {q.why && <div className="answer mt-2 text-ink/85" dangerouslySetInnerHTML={{ __html: q.why }} />}
+                {q.why && <ExplainableHtml q={q} html={q.why} className="answer mt-2 text-ink/85" />}
                 {q.src && <div className="mt-3 text-xs text-ink/50">Quelle: {q.src}</div>}
+                <WhyButton q={q} pick={picked} />
               </motion.div>
             )}
             </div>

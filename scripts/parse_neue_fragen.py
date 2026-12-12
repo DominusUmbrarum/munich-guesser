@@ -7,7 +7,7 @@ Aufruf: python3 -I scripts/parse_neue_fragen.py
 - `conf`  = wie belastbar die Lösung ist: sicher / ziemlich sicher / unsicher (Angabe von Claude),
             geschätzt (keine Lösung vorhanden, nach bestem Wissen gewählt), inoffiziell (nicht offizieller Schlüssel).
 - `topic` = Vorlesungswoche aus src/lib/ai/neu-weeks.json (per Skript bestimmt), Gast-Abschnitte immer „g“.
-Bricht ab, wenn nicht genau 183 Fragen herauskommen.
+Bricht ab, wenn die Datei nicht genau 183 Fragen enthält oder nach dem Entfernen (REMOVE) nicht 67 übrig bleiben.
 """
 import json
 import os
@@ -18,7 +18,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "data", "fehlende_fragen.txt")
 OUT = os.path.join(ROOT, "src", "lib", "neu.json")
 WEEKS = os.path.join(ROOT, "src", "lib", "ai", "neu-weeks.json")
-EXPECTED = 183
+EXPECTED = 183  # Fragen in der Datei
+r = lambda a, b: list(range(a, b + 1))
+# Entfernt (Stand 12.12.2026): Gastvorträge früherer Jahrgänge, Themen, die dieses Jahr nicht in den Lectures
+# vorkommen (Verhandeln, Scheitern, Leadership, SMART-Ziele, Generalized attitudes, TUM-Geschichte,
+# internationales Management, Sustainable BMC) und fragliche Begriffe (Startup-Definition, Decacorn, Zebra, John Osher).
+REMOVE = {
+    "WS 2025/26 · Prof. Patzelt": [31, 32, 37, 38, 39],  # 31/32: Building Atlas (nicht in diesem Jahr)
+    "WS 2021/22 · Prof. Patzelt": r(1, 6),
+    "WS 2019/20 · Prof. Patzelt": r(1, 6),
+    "Moodle-Beispielfragen · Prof. Patzelt": [1],
+    "Moodle-Beispielfragen Gastvorträge · Prof. Patzelt": r(1, 10),
+    "SS 2025 (Version A) · Prof. Breugst": [4, 5, 6, 7, 9, 12, 14, 15, 16],
+    "SS 2025 Wiederholung · Prof. Breugst": r(1, 6),
+    "SS 2023 · Prof. Breugst": [1, 3, 4, 5, 7, 9, 11, 13, 14, 16],
+    "WS 2022/23 · Prof. Breugst": [1, 2, 4, 5],  # 1/4: pina.earth, ATLAS (nicht in diesem Jahr)
+    "Übungsklausur WS 15/16 · Prof. Patzelt": [1, *r(4, 19), *r(21, 49)],
+    "Übungsklausur WS 15/16 · ohne Schlüssel (Teil B)": [*r(3, 9), 12, *r(15, 23)],
+}
+EXPECTED_KEPT = 63
 TEIL_B = "Übungsklausur WS 15/16 · ohne Schlüssel (Teil B)"
 GUEST_SECTIONS = ("Gastvorträge", "WS 2021/22")  # Abschnitte, die nur Gastvorträge abfragen
 
@@ -110,7 +128,7 @@ def parse(text: str) -> list[dict]:
 
 def build(text: str, weeks: dict[str, str]) -> list[dict]:
     out = []
-    for i, r in enumerate(parse(text), 1):
+    for i, r in enumerate(parse(text), 1):  # Ids zählen über alle 183, damit sie stabil bleiben
         f = r["fields"]
         qid = f"n{i:03d}"
         sol = f.get("Lösung", "")
@@ -148,8 +166,17 @@ def build(text: str, weeks: dict[str, str]) -> list[dict]:
         c = conf_of(q["src"], no_key)
         if c:
             q["conf"] = c
+        q["_num"] = r["num"]
         out.append(q)
     return out
+
+
+def keep(qs: list[dict]) -> list[dict]:
+    assert all(k in {q["sub"] for q in qs} for k in REMOVE), "unbekannter Abschnitt in REMOVE"
+    kept = [q for q in qs if q["_num"] not in REMOVE.get(q["sub"], [])]
+    for q in kept:
+        del q["_num"]
+    return kept
 
 
 def main():
@@ -158,6 +185,9 @@ def main():
     qs = build(text, weeks)
     if len(qs) != EXPECTED:
         sys.exit(f"Fehler: {len(qs)} Fragen statt {EXPECTED}")
+    qs = keep(qs)
+    if len(qs) != EXPECTED_KEPT:
+        sys.exit(f"Fehler: nach dem Entfernen {len(qs)} Fragen statt {EXPECTED_KEPT}")
     json.dump(qs, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     by = {}
     for q in qs:
