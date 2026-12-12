@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } from "./questions";
+import { NEU_SUBS, QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } from "./questions";
 
 const base: QuizConfig = { mode: "random", kinds: ["exam", "practice", "alt", "feeb"], topics: [], focus: "all", count: 0 };
 
 test("alle Fragen sind gültig", () => {
-  assert.equal(QUESTIONS.length, 606);
+  assert.equal(QUESTIONS.length, 606 + 183);
   for (const q of QUESTIONS) {
     assert.ok(q.opts.length >= 2 && q.ans < q.opts.length, q.id);
     assert.ok(TOPICS.some((t) => t.id === q.topic), q.id);
@@ -73,4 +73,29 @@ test("Fragenarten lassen sich kombinieren", () => {
 test("keine Gast-Fragen zu Vorträgen, die wir nicht hatten", () => {
   const ok = ["Streavent", "Medea", "FarmInsect", "Hyperloop", "Einklang", "Venture Capital", "RideBee", "Orbem"];
   for (const q of QUESTIONS.filter((x) => x.kind === "alt" && x.topic === "g")) assert.ok(ok.some((n) => q.sub.includes(n)), q.id);
+});
+
+test("Neue Altklausurfragen: 183 Fragen, nach Klausur unterteilt, Labels und Sicherheit", () => {
+  const neu = QUESTIONS.filter((q) => q.kind === "neu");
+  assert.equal(neu.length, 183);
+  assert.equal(matching({ ...base, kinds: ["neu"] }, {}).length, 183);
+  assert.equal(NEU_SUBS.length, 11);
+  assert.ok(NEU_SUBS.every((s) => neu.some((q) => q.sub === s)));
+  const ws15 = matching({ ...base, kinds: ["neu"], subs: ["Übungsklausur WS 15/16 · Prof. Patzelt"] }, {});
+  assert.equal(ws15.length, 50);
+  assert.ok(ws15.every((q) => q.sub === "Übungsklausur WS 15/16 · Prof. Patzelt"));
+  // Klausur-Filter wirkt nur auf die neuen Fragen
+  assert.equal(matching({ ...base, kinds: ["neu", "feeb"], subs: [NEU_SUBS[0]] }, {}).length, 44 + 23);
+  // Teil B: Sicherheitsangabe von Claude
+  const b = neu.filter((q) => q.sub.includes("Teil B"));
+  assert.equal(b.length, 23);
+  assert.deepEqual(
+    ["sicher", "ziemlich sicher", "unsicher"].map((c) => b.filter((q) => q.conf === c).length),
+    [13, 6, 4],
+  );
+  // keine Lösung vorhanden: nach bestem Wissen gewählt, als nicht offiziell gekennzeichnet
+  const guess = neu.filter((q) => q.conf === "geschätzt");
+  assert.equal(guess.length, 5);
+  assert.ok(guess.every((q) => q.hints?.some((h) => h.includes("Keine offizielle Lösung")) && !q.opts.some((o) => o.includes("Keine Lösung"))));
+  assert.equal(neu.filter((q) => q.hints?.some((h) => h.startsWith("Variante"))).length, 29);
 });

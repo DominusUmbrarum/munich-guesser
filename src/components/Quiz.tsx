@@ -2,9 +2,10 @@
 import confetti from "canvas-confetti";
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { KIND_LABEL, buildQuiz, type Kind, type QStat, type Question, type QuizConfig } from "@/lib/questions";
+import { KINDS, KIND_LABEL, buildQuiz, type Kind, type QStat, type Question, type QuizConfig } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
+import { QuestionLabels } from "./QuestionLabels";
 import { Button, DotNumber, Icon, Ring } from "./ui";
 
 const LETTERS = ["a", "b", "c", "d"];
@@ -96,7 +97,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
 
   const wrong = useMemo(() => results.filter((r) => !r.ok), [results]);
   const byKind = useMemo(() => {
-    const r: Record<string, [number, number]> = { exam: [0, 0], practice: [0, 0], feeb: [0, 0], alt: [0, 0] };
+    const r = Object.fromEntries(KINDS.map((k) => [k, [0, 0]])) as Record<Kind, [number, number]>;
     for (const x of results) {
       r[x.q.kind][1]++;
       if (x.ok) r[x.q.kind][0]++;
@@ -169,12 +170,17 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             className="flex flex-1 flex-col"
           >
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-3 py-1 text-sm font-medium ${q.kind === "exam" || q.kind === "alt" ? "bg-marker text-[#0B0B0D]" : "bg-fg/10 text-ink/85"}`}>{KIND_LABEL[q.kind]}</span>
-              <span className="chip">{q.topic === "g" ? (q.sub ? `Gast: ${q.sub.replace(/^Guest Lectures - /, "")}` : "Gastvorträge") : `Woche ${q.topic.slice(1)}`}</span>
+              <span className={`rounded-full px-3 py-1 text-sm font-medium ${q.kind === "exam" || q.kind === "alt" || q.kind === "neu" ? "bg-marker text-[#0B0B0D]" : "bg-fg/10 text-ink/85"}`}>{KIND_LABEL[q.kind]}</span>
+              <span className="chip">{q.topic === "g" ? (q.sub && q.kind !== "neu" ? `Gast: ${q.sub.replace(/^Guest Lectures - /, "")}` : "Gastvorträge") : `Woche ${q.topic.slice(1)}`}</span>
               <span className="ml-auto text-sm tabular-nums text-ink/50">
                 {i + 1}/{list.length}
               </span>
             </div>
+            {q.kind === "neu" && (
+              <div className="mt-2">
+                <QuestionLabels q={q} />
+              </div>
+            )}
 
             <div className="mt-3 flex flex-col gap-3 lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-5">
             <div className="tile aura-cobalt p-6 sm:p-8 lg:sticky lg:top-0">

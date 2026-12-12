@@ -1,0 +1,1595 @@
+FEHLENDE FRAGEN AUS DEN PDFs (ohne Business Ethics) (Abgleich mit pruefungsfragen.txt, Stand 12.12.2026)
+
+######################################################################
+# TEIL A: AUS Altklausuren_Lösungen.pdf (160 Fragen, mit Lösung)
+# (Altklausuren_Fragen.pdf enthält exakt dieselben Fragen ohne Lösungen)
+######################################################################
+
+=== WS 2025/26 · Prof. Patzelt (44) ===
+
+1. Imagine your friend wants to become an entrepreneur. After she heard about the entrepreneur's Big Five model, she is disappointed that she doesn't have the typical personality traits. What is NOT a valid argument to motivate her?
+   ✔ a) You should work on your personality traits and make them fit with the typical entrepreneur's scores.
+     b) Besides personality traits there are other important factors such as your desire for success and your ambition.
+     c) The entrepreneur's Big Five model is only based on average values - not every successful entrepreneur shows these personality traits.
+     d) You can consider your weaknesses when forming the founding team - your team mates can compensate for your weaknesses.
+   Lösung: a)
+   Erklärung: Personality is fairly stable, and the lecture's message is the opposite: know your profile and choose your role, team and strategy around it, instead of trying to change who you are.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+2. What is NOT true of the relationship between entrepreneurial activity in a country and the country's economic development?
+     a) On average, more entrepreneurial activity is associated with more economic growth.
+   ✔ b) All developed countries have higher levels of entrepreneurial activity than developing countries.
+     c) Many people in developed countries engage in opportunity-driven entrepreneurial activity.
+     d) Many people in developing countries engage in necessity-driven entrepreneurial activity.
+   Lösung: b)
+   Erklärung: Because of necessity-driven entrepreneurship, some developing countries have MORE founding activity than some developed countries. The positive link only holds on average.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+3. Entrepreneurs are often characterized by a strong need for achievement. What is true about the need for achievement?
+     a) High achievers believe that they can organize and effectively execute actions to produce certain outcomes.
+   ✔ b) It is an internal force that pushes people to engage in task-oriented behavior.
+     c) The need for achievement is linked to a high need for autonomy.
+     d) It is a preference for making decisions independently and being in control.
+   Lösung: b)
+   Erklärung: Same question as in SS 2023, where the official key is this option: need for achievement is an inner drive towards task-oriented behavior and high standards.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+4. A group of engineers develops a new biodegradable plastic and later searches for applications. Another team notices consumers' demand for plastic-free packaging and builds a business around that. What do these two cases illustrate?
+     a) Both are examples of technology push.
+     b) Both are examples of market pull.
+   ✔ c) The first shows technology push; the second shows market pull.
+     d) The first is market pull; the second is unrelated to innovation.
+   Lösung: c)
+   Erklärung: Technology push: the technology comes first and a market is searched for it. Market pull: a customer need comes first and the solution is built for it.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+5. Mara is constantly exploring new ideas and enjoys testing creative concepts, but she often struggles with structure and deadlines. Based on this description, which Big Five personality trait is she displaying that positively contributes to her entrepreneurial potential?
+     a) Agreeableness
+     b) Neuroticism
+   ✔ c) Openness to experience
+     d) Conscientiousness
+   Lösung: c)
+   Erklärung: Curiosity and creativity describe openness to experience, which is positively linked to founding and to success.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+6. A startup adapts its solar panels after new EU regulations take effect, while another invents an energy-storage system years before such regulation exists. What type of creativity does each show?
+     a) Both startups show reactive creativity.
+     b) Both startups show proactive creativity.
+   ✔ c) First startup shows reactive creativity, second shows proactive creativity.
+     d) First startup shows reactive creativity, second startup shows incremental creativity.
+   Lösung: c)
+   Erklärung: Reactive creativity responds to a concrete trigger (here the new regulation). Proactive creativity happens without such a trigger.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+7. Consider the following cases: 1) Radical Dot built first prototypes using immediately available resources and favors (i.e., access to Venture Labs). 2) Another deep-tech startup postponed building anything until it had secured a large grant based on a detailed upfront plan. Which description best matches the two different logics of entrepreneurial decision-making?
+   ✔ a) 1) Effectuation; 2) Causation
+     b) 1) Imitation; 2) Discovery
+     c) 1) Experimentation; 2) Improvisation
+     d) 1) Causation; 2) Effectuation
+   Lösung: a)
+   Erklärung: Starting with the means at hand and favors from your network is effectuation. Planning first and acquiring the resources the plan needs is causation.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+8. The first key principle of effectual decision making is to start with your resources. Which of the following is NOT an advantage of this principle?
+   ✔ a) You have to chase after investors.
+     b) You are able to start without having to wait for the perfect startup idea.
+     c) You are able to work based on your own strengths.
+     d) You are more likely to find or create opportunities that fit you.
+   Lösung: a)
+   Erklärung: The advantage is the opposite: because you start with what you have, you are NOT chasing investors first.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+9. What is NOT true about the creativity technique "analogical reasoning"?
+   ✔ a) Analogical reasoning requires thinking about the needs of different customer groups to combine unrelated concepts.
+     b) One example of this technique is the invention of Velcro being inspired by observing how well the small hooks of burrs (i.e., spiky seed pods) stuck to a dog's fur.
+     c) Applying knowledge from one domain can help develop ideas in another domain.
+     d) One example of this technique is the use of "cat's eyes" to improve visibility on roads in the dark.
+   Lösung: a)
+   Erklärung: Combining unrelated concepts for different customer groups describes conceptual combination, not analogical reasoning.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+10. Which of the following characteristics of a good Design Sprint (like IDEO's) is FALSE?
+     a) It is valuable when participants come from different backgrounds.
+     b) Wild ideas are encouraged.
+     c) Time constraints are important to give structure.
+   ✔ d) It should be led by a product expert.
+   Lösung: d)
+   Erklärung: In the IDEO shopping cart video the team members are experts in the process, not in the product domain, and the lead is someone good with groups.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+11. One founder (like Olga from Building Atlas) recognizes an opportunity for AI-driven retrofitting after new sustainability regulations are introduced. Another founder creates an AI tool for building diagnostics based on years of engineering experience. What explains their different paths of opportunity identification?
+     a) The first was influenced by prior knowledge, and the second by external changes.
+     b) Both entrepreneurs' opportunity identification was influenced by their personal networks.
+     c) The first was influenced by their network and the second by prior knowledge.
+   ✔ d) The first was triggered by external changes; the second by prior knowledge and experience.
+   Lösung: d)
+   Erklärung: In the opportunity framework, external changes (here new regulation) create opportunities, and prior knowledge and experience help people recognize them.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+12. Imagine you're part of Radical Dot. Why, according to our lecture, would you start prototyping early in your apartment, even if your recycling experiments create a very bad smell in your kitchen?
+     a) You have a product ready for starting sales as early as possible.
+     b) You will earn money fast and early.
+   ✔ c) You learn about important issues with your core business idea.
+     d) You avoid failing quickly.
+   Lösung: c)
+   Erklärung: Gleicher Inhalt wie die Insektenprotein-Frage in Woche 3, nur mit Radical Dot. Early prototypes are about learning: they reveal problems with the core idea while changes are still cheap.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+13. The founders of Streavent must decide whether to approach clients directly through a sales team or reach them through HR event fairs. To which section of the Business Model Canvas does this decision belong?
+   ✔ a) Distribution channels.
+     b) Value proposition.
+     c) Revenue streams.
+     d) Key resources.
+   Lösung: a)
+   Erklärung: How you reach and sell to customers (own sales force, fairs, partners) is the channels building block.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+14. AirUp sells both a reusable bottle and sets of flavor pods, while Personio charges per employee and adjusts prices for company size. What does this illustrate about their revenue models?
+   ✔ a) AirUp uses product bundling pricing and Personio applies dynamic pricing.
+     b) Both use mass-market pricing.
+     c) AirUp uses niche marketing and Personio mass marketing.
+     d) Airup has a licensing model and Personio uses subscriptions.
+   Lösung: a)
+   Erklärung: AirUp combines a base product with consumables (bundle). Personio's price changes with the customer's size. Note: in the lecture's strict terms per-employee pricing is closer to volume/segment pricing, but this is the only option that fits both companies.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+15. Which statement best captures the difference between business model and strategy?
+     a) The business model focuses on short-term sales; the strategy focuses on long-term partnerships.
+   ✔ b) The business model explains how value is created and captured; the strategy is future-facing and how the firm positions itself.
+     c) The business model explains what a firm does daily; the strategy describes its internal structure.
+     d) There is no difference. Both the business model and the strategy describe how the company creates and delivers value.
+   Lösung: b)
+   Erklärung: The business model describes how the parts create and capture value. The strategy positions the firm in the market, and the business model is the result of it.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+16. Imagine you are part of the Hyperloop team developing high-speed transportation systems that require large upfront investment and long development cycles. Which type of financing is least suitable for your next round?
+   ✔ a) Debt financing
+     b) A venture capital round
+     c) A strategic industry investor
+     d) Crowdfunding
+   Lösung: a)
+   Erklärung: Gleicher Inhalt wie die B2B-High-Tech-Finanzierungsfrage in Woche 5, nur mit dem Hyperloop-Team. Debt needs collateral or a track record and fixed repayments with interest. A venture with large upfront costs and years without revenue cannot service that. Uncertain: crowdfunding is also a weak fit for such large sums, so check the finance slides.
+   Quelle: WS 2025/26 (meine Lösung, unsicher)
+
+17. Which of the following startups would comply with the definition of an "entrepreneurial team" as provided in lecture?
+     a) Startup C: Two founders influence decisions, but only one works actively in the company.
+     b) Startup A: One founder owns almost all equity; the rest is held by relatives not involved in the business.
+   ✔ c) Startup B: Three co-founders share ownership equally and are all involved in building and leading the venture.
+     d) Startup D: One founder manages operations, while the other is a financial backer.
+   Lösung: c)
+   Erklärung: An entrepreneurial team is at least two people who are actively involved in building the venture, take part in strategic decisions and hold a substantial stake.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+18. What is NOT an advantage of debt financing?
+   ✔ a) There is no obligation to pay the amount back on a fixed schedule.
+     b) Debt can be cheaper than equity.
+     c) Creditor has no control over the business.
+     d) Return on equity may be positively influenced by leverage.
+   Lösung: a)
+   Erklärung: Debt must be repaid with interest on a fixed schedule. That is a disadvantage, not an advantage.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+19. A biotech startup (like MEDEA) has developed a working prototype but still needs 18 months of testing before it can generate revenue. Investors hesitate to fund the company until results are proven. This situation best illustrates:
+     a) The growth stage, when scaling requires external investment.
+     b) The break-even phase, when revenues start to exceed costs.
+   ✔ c) The "Valley of Death," when funding runs short between development and market entry.
+     d) The seed phase, when the first idea is being developed.
+   Lösung: c)
+   Erklärung: The valley of death is the negative cash-flow phase before and shortly after market entry. Without outside money the venture dies.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+20. Research discussed in the lecture suggests that team diversity can strengthen a startup's performance. What explains this effect most accurately?
+     a) Diversity ensures less conflict and smoother coordination.
+     b) Diverse teams make faster decisions because they have broader perspectives.
+   ✔ c) Diverse teams integrate different skills, experiences, and networks, improving problem-solving and adaptability.
+     d) Diversity reduces the need for external advisors.
+   Lösung: c)
+   Erklärung: Diverse teams bring more skills, experiences and network contacts, so they solve problems better. The downside is more potential for conflict.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+21. Earlier startups tried to recycle plastic waste but struggled with cost and scalability. Years later, Radical Dot entered the field with new chemical processes that solved these problems. Which of the following explains an advantage of Radical Dot's late-mover position?
+   ✔ a) They can build on existing knowledge and technologies to refine their solution.
+     b) They are in a better position to secure customer loyalty.
+     c) Late movers must invest less in marketing to catch up.
+     d) Few competitors and less rivalry in the market.
+   Lösung: a)
+   Erklärung: Late followers can refine instead of invent, with lower R&D costs and less uncertainty (Google after Yahoo and AltaVista).
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+22. One major challenge for startups is managing growth. Imagine you are the founder of a startup that produces plant-based milk. What could you do to grow your startup?
+     a) Following a market development strategy, you could try to increase sales among your existing customers.
+     b) Following a diversification strategy, you could launch plant-based cheeses.
+   ✔ c) Following a backward integration strategy, you could start processing your own raw ingredients.
+     d) Following a product development strategy, you could open cafés serving your own products.
+   Lösung: c)
+   Erklärung: Backward integration means taking over an earlier step of your own value chain, such as processing your own raw ingredients.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+23. Which market entry modes are described by the following advantages and disadvantages? 1) Advantages: Shares risk with local partners and provides access to local knowledge. Disadvantages: Potential for conflict between partners and less control over strategic decisions. 2) Advantages: Allows rapid expansion with limited investment. Disadvantages: Quality and brand consistency are harder to control across markets.
+     a) 1 = Licensing; 2 = Subsidiaries
+   ✔ b) 1 = Joint Ventures; 2 = Franchising
+     c) 1 = Subsidiaries; 2 = Joint Ventures
+     d) 1 = Export; 2 = Licensing
+   Lösung: b)
+   Erklärung: Shared risk plus partner conflicts is a joint venture. Fast expansion with little capital but weak quality control is franchising.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+24. In measuring social impact, which of the following best captures a true impact indicator rather than an output?
+     a) Size of the organization's staff.
+   ✔ b) Improved long-term employment rates among program graduates.
+     c) Hours of teaching provided.
+     d) Number of students trained by a social enterprise.
+   Lösung: b)
+   Erklärung: IOOI: input, output, outcome, impact. Lasting change in the lives of the target group (better long-term employment) is impact. Hours taught or people trained are outputs.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+25. Based on the lecture, classify the following startups according to whether they represent social, environmental, or sustainable entrepreneurship: 1) StartupA: deploys solar energy grids in mountain villages and shares revenue with local communities. 2) StartupB: captures industrial gas and sells carbon credits to luxury fashion brands. 3) StartupC: Provides tool training and certifications for unemployed carpenters to move into modular construction.
+     a) (1) Environmental; (2) Sustainable; (3) Social
+     b) (1) Social; (2) Sustainable; (3) Environmental
+   ✔ c) (1) Sustainable; (2) Environmental; (3) Social
+     d) (1) Social; (2) Environmental; (3) Sustainable
+   Lösung: c)
+   Erklärung: A combines ecological (solar), social (shared revenue) and economic goals: sustainable. B is about the environment only: environmental. C helps a disadvantaged group: social.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+26. In our lecture on social entrepreneurship, we discussed a typology of social entrepreneurs. Which of the following statements regarding this typology is NOT true?
+     a) Social constructionists provide goods/services that governments, businesses, and agencies can't.
+   ✔ b) Social bricoleurs act on global needs with locally discovered resources.
+     c) A social bricoleur acts on local needs with locally discovered resources.
+     d) Social engineers create newer and more effective social systems.
+   Lösung: b)
+   Erklärung: Zahra et al. (2009): social bricoleurs act on LOCAL needs with local resources (Cycling Without Age).
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+27. Which of the following examples does NOT describe a social entrepreneurship business model, as described in the lecture?
+     a) A café that trains and employs formerly homeless individuals.
+     b) A business selling fair trade chocolate online.
+     c) A fintech offering microfinancing in poor countries.
+   ✔ d) A cosmetics brand that donates 5 percent of profits to women's shelters once a year.
+   Lösung: d)
+   Erklärung: A small yearly donation is charity on the side of a normal business; the social mission is not the core of the model.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+28. Which of the following ventures BEST represents a "Social by Sharing" business model?
+   ✔ a) A platform renting out private cars cheaply to low-income families when owners aren't using them.
+     b) A company producing solar panels for residential use.
+     c) A startup selling refurbished laptops to low-income students.
+     d) A non-profit distributing free textbooks in developing countries.
+   Lösung: a)
+   Erklärung: Uncertain. The exam seems to mean sharing resources with people in need. Note: in this year's slides 'social by sharing' means sharing profits with social causes (Gates Foundation, Oxfam), which none of the options describes exactly.
+   Quelle: WS 2025/26 (meine Lösung, unsicher)
+
+29. What did Felix and Giorgi mention as one of the biggest risks in early stages of building a startup?
+   ✔ a) Losing focus on the customer while overbuilding the product.
+     b) Hiring too many people too early.
+     c) Spending too much on marketing.
+     d) Competitors copying your idea.
+   Lösung: a)
+   Erklärung: Guest lecture Streavent and MEDEA (last year): it is easy to get lost building something cool but useless that nobody needs. Biggest hurdle was product-market fit.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+30. Felix (Streavent) compared entrepreneurship to surfing to emphasize...
+     a) ...that success is about luck.
+     b) ... how smooth scaling can be with the right funding.
+   ✔ c) ...the continuous highs and lows of the founder's journey.
+     d) ... the importance of patience before launching.
+   Lösung: c)
+   Erklärung: Founding is like surfing: you ride waves with highs and lows, it hurts when you fall, but you always get up again.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+31. Olga (Building Atlas) said: "As a founder, you should never be the smartest person in the room." What did she mean?
+     a) Founders should avoid taking credit for success.
+     b) Founders should delegate all decision-making.
+     c) Founders should avoid hiring experts.
+   ✔ d) Founders must build teams that complement their own knowledge gaps.
+   Lösung: d)
+   Erklärung: Work with people who are smarter than you and fill your knowledge gaps.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+32. Building Atlas talked to many experts who praised their idea but few who would buy. What key learning does this situation highlight?
+     a) Selling should begin only after the product is nearly perfect.
+     b) Every good idea needs time before sales start.
+   ✔ c) Idea validation must test willingness to pay, not just excitement.
+     d) It's important to increase interviews without discussing money.
+   Lösung: c)
+   Erklärung: Ask whether people will pay to solve the problem. Praise without willingness to pay is confirmation bias.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+33. The Hyperloop team faced constant technical failures during prototyping but saw each as progress. What principle of entrepreneurial design thinking does this reflect?
+     a) Prioritize perfection before showing results.
+   ✔ b) Fail early to learn and iterate fast.
+     c) Avoid testing until you're confident in the success of your product.
+     d) Wait for all safety standards to be ready.
+   Lösung: b)
+   Erklärung: 'Failure is daily business': every prototype breaks something, and with experience errors are spotted sooner.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+34. By openly collaborating with regulators during development, the Hyperloop team demonstrated that:
+     a) Regulation always slows innovation.
+     b) Compliance is only relevant after scaling.
+   ✔ c) Co-creation between innovators and institutions can help accelerate market readiness.
+     d) Startups should avoid regulation until late stages.
+   Lösung: c)
+   Erklärung: While building the demonstrator they also built the rules with TÜV and the state: innovation and governance can co-create.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+35. Radical Dot's founders realized that being "green" was not enough unless they could match fossil-based prices. What lesson does this reflect?
+     a) Investors care more about sustainability than economics.
+     b) Environmental goals guarantee automatic demand.
+   ✔ c) A strong value proposition must solve a real problem and make economic sense.
+     d) Deep-tech ventures should avoid cost comparisons.
+   Lösung: c)
+   Erklärung: 'Cost competitiveness beats idealism': to scale impact you have to beat fossil-based products on cost.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+36. Before securing funding, Radical Dot received several favors from their network and managed to get lab space through TUM Venture Labs. Which component of the Business Model Canvas does this best represent?
+   ✔ a) Key partnerships
+     b) Key activities
+     c) Value proposition
+     d) Customer segments
+   Lösung: a)
+   Erklärung: Outside organizations that provide resources (TUM Venture Labs, network contacts) are key partners.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+37. In her guest lecture, Melina from AENU emphasized that it is important for startups to have a complementary syndicate. What does this mean?
+     a) Startups should avoid taking money from too many investors.
+   ✔ b) Startups benefit from having different types of investors (e.g. generalist vs. specialized domain funds) in their cap table.
+     c) Startups should aim to have very similar investor types in their cap table.
+     d) Startups should balance their cap table with investors from different geographies.
+   Lösung: b)
+   Erklärung: A complementary syndicate combines investors that bring different things, e.g. a generalist fund and a specialized climate fund.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+38. Melina from AENU confirmed to the class that investing is all about the team... but with a caveat. What is the caveat?
+     a) Solo founders are more attractive to invest in than teams.
+     b) The team only matters in the early startup stages.
+     c) The team is irrelevant if the tech differentiation is very strong.
+   ✔ d) In later stages, teams are less crucial than early on, and traction and execution gain more relevance.
+   Lösung: d)
+   Erklärung: Especially at early stage the team matters most. Later, traction and execution count more, but the team still matters.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+39. Melina from AENU mentioned that a big market size is not always a decisive factor for early-stage investing. What does this mean?
+     a) Market size becomes relevant only once a startup begins scaling.
+     b) Investors prefer smaller markets because they are easier to understand and model.
+     c) Large markets usually indicate too much competition for early-stage startups to survive.
+   ✔ d) A smaller market can still be attractive if a startup can secure a strong, defensible position within it.
+   Lösung: d)
+   Erklärung: 'A defensible market can be stronger than a huge market': a well-defined segment with a clear edge.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+40. Wolfgang from FarmInsect shared that one of their main challenges has been having to build not only a product, but an entire industry. What is NOT one of the challenges he described?
+     a) Regulatory uncertainty, since authorities had no established frameworks for insect-based feed systems.
+     b) Missing value chains, forcing FarmInsect to build several parts themselves.
+     c) Buyers acting opportunistically, prioritizing low short-term prices over stable long-term partnerships.
+   ✔ d) A fragmented intellectual property landscape requiring them to license multiple patents from incumbents before scaling.
+   Lösung: d)
+   Erklärung: Patents and licensing were not part of his talk. He named regulatory uncertainty, immature markets and value chains, and buyers who change their minds overnight.
+   Quelle: WS 2025/26 (meine Lösung, aus dem Stoff abgeleitet)
+
+41. Wolfgang from FarmInsect mentioned the collapse of several insect "gigafactories." What did FarmInsect do to avoid this pattern?
+     a) They focused exclusively on high-volume customers to guarantee steady utilization of equipment.
+   ✔ b) They adopted a modular system that allowed capacity to grow only when real market demand justified it.
+     c) They entered only highly subsidized regions to compensate for early volatility in the insect protein market.
+     d) They centralized every step of the value chain to avoid relying on external partners.
+   Lösung: b)
+   Erklärung: Their superpowers were iteration and modularity: adjust production to real demand and avoid heavy capital expenditure.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+42. Two founding teams pitch their ideas: Team A: two engineers who are best friends with very similar backgrounds. Team B: one technical founder and one commercial founder who recently met but share the same vision. Based on class content, which team is better positioned for early-stage success and why?
+     a) Neither, because both teams lack prior entrepreneurial experience, which is the most critical early-stage success factor for teams.
+     b) Team A, because technical depth is more important than commercial skills.
+   ✔ c) Team B, because complementary skills paired with shared mission support execution and reduce conflict.
+     d) Team A, because high trust and similar backgrounds can make it easier to have productive conflicts and share the equity.
+   Lösung: c)
+   Erklärung: Complementary skills (technical plus commercial) with a shared vision are what the lecture and investors look for.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+43. Consider the following guest startup examples: FarmInsect: Insect-farming company, creating a new value chain for Bavarian farmers. Radical Dot: Chemical recycling company, addressing global waste-management market. Based on the matrix of (1) broad vs. narrow strategy and (2) first mover vs. late mover, which classification correctly matches the two startups?
+     a) Farminsect: Broad first mover; Radical Dot: Broad first mover.
+     b) Farminsect: Narrow first mover; Radical Dot: Narrow first mover.
+   ✔ c) Farminsect: Narrow first mover; Radical Dot: Broad late mover.
+     d) Farminsect: Broad late mover; Radical Dot: Narrow first mover.
+   Lösung: c)
+   Erklärung: FarmInsect creates a new value chain for one specific group (Bavarian farmers): narrow first mover. Radical Dot enters after earlier recycling startups (see question 26) and targets the global market: broad late mover.
+   Quelle: WS 2025/26 (meine Lösung, geprüft an Folien und Notizen)
+
+44. Imagine you are an entrepreneurial manager at PetFood Corp, a German mid-sized pet food producer. Which of the following changes in the environment represents the most promising opportunity for your company?
+     a) Reports of harmful chemicals found in American pet food brands.
+   ✔ b) A global rise in pet ownership.
+     c) Increased availability of low-cost imported pet food.
+     d) New EU regulations requiring higher production traceability standards.
+   Lösung: b)
+   Erklärung: Uncertain. A global rise in pet ownership grows demand in all your markets. The chemical reports also help a German quality producer, but mainly in a market you may not serve. In the similar HIPP sample question both kinds of change counted as opportunities.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2025/26 (meine Lösung, unsicher)
+
+=== WS 2021/22 · Prof. Patzelt (6) ===
+
+1. Which goals does Moritz try to achieve through GOOD CROP?
+     a) Support eating in a way that is fun and delicious.
+     b) Support the idea of maximum crop diversity.
+     c) Support eating in a healthy and sustainable way.
+     d) All of the named goals. Keine Lösung vorhanden (Frage zu einem Gastvortrag dieses Jahrgangs, ohne Lösungsschlüssel).
+   Lösung: keine vorhanden (Gastvortrag WS21/22, kein Schlüssel)
+   Quelle: WS 2021/22
+
+2. Jaqueline from Tinus described the start-up's journey. Which of the following statements is NOT true about Tinus?
+     a) Tinus developed a first prototype within 10 days.
+     b) Tinus focuses on tinitus patients as the main customer group for the product launch.
+     c) Tinus aims to build an ecosystem to prevent other sleeping disorders in the future.
+     d) Tinus was started based on a "technology push." Keine Lösung vorhanden (Frage zu einem Gastvortrag dieses Jahrgangs, ohne Lösungsschlüssel).
+   Lösung: keine vorhanden (Gastvortrag WS21/22, kein Schlüssel)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2021/22
+
+3. Bilal described angsa robotics as a high-tech tech company with a lot of engineering knowledge "ready to build a rocket". Which activity was crucial for the start-up to make the right product design choices?
+     a) Experiment with different solutions in the MakerSpace.
+     b) Talk early to potential investors to understand which solutions are most likely to be funded.
+   ✔ c) Interview customers to understand their problems and needs.
+     d) Thoroughly check what competitors in the market are doing.
+   Lösung: c)
+   Quelle: WS 2021/22 (meine Lösung, unsicher)
+
+4. According to Leon, co-founder and CEO of Presize, what is the biggest problem of the fashion e-commerce industry that he tries to solve with his start-up?
+     a) Product returns.
+     b) Customer loyalty.
+     c) Online payment processes.
+     d) Shipping delays. Keine Lösung vorhanden (Frage zu einem Gastvortrag dieses Jahrgangs, ohne Lösungsschlüssel).
+   Lösung: keine vorhanden (Gastvortrag WS21/22, kein Schlüssel)
+   Quelle: WS 2021/22
+
+5. Bilal was talking about the business model of angsa robotics during our lecture. Which of the following statements is NOT correct, according to what Bilal told us?
+     a) If angsa robotics decides to target public and private green areas, they need to offer permanent usage because it’s not important to clean the areas fast, but only regularly.
+     b) The team did not really decide which business model they finally wanted to focus on.
+     c) If angsa robotics wants to target organizers of events and festivals as a customer group, they will need to offer cleaning while avoiding disturbance of guests at the events.
+     d) Angsa robotics is currently thinking about two different revenue models: one-time sale of robots in public and green areas, and robot- as-a-service for events and festivals. Keine Lösung vorhanden (Frage zu einem Gastvortrag dieses Jahrgangs, ohne Lösungsschlüssel).
+   Lösung: keine vorhanden (Gastvortrag WS21/22, kein Schlüssel)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2021/22
+
+6. One of our guest speakers was Leon from Presize. What did Leon NOT tell us about their start-up journey?
+     a) They had to convince decision makers that people are willing to turn in front of a camera.
+     b) With their prototype, Leon and his team checked the technical feasibility of their product.
+     c) While developing their final product, Leon and his co-founders looked for other use cases where their solution might be helpful.
+     d) Right from the beginning they only addressed the fashion industry. Keine Lösung vorhanden (Frage zu einem Gastvortrag dieses Jahrgangs, ohne Lösungsschlüssel).
+   Lösung: keine vorhanden (Gastvortrag WS21/22, kein Schlüssel)
+   Quelle: WS 2021/22
+
+=== WS 2019/20 · Prof. Patzelt (6) ===
+
+1. What is true about startups and companies?
+     a) Entrepreneurial thinking is only important in the startup setting.
+     b) Companies have already overcome the search phase and only focus on execution.
+   ✔ c) A startup is a temporary organization searching for a repeatable, scalable business model.
+     d) There is no difference between startups and companies.
+   Lösung: c)
+   Quelle: WS 2019/20 (offizielle Lösung)
+
+2. Which of the following is correct according to Tjorven from flint.gg?
+     a) You must have a technical background to build an app prototype.
+     b) When asking for feedback, you should first tell someone about your idea and then ask for his or her feedback.
+     c) You should be in love with your prototype.
+   ✔ d) You should validate your problem.
+   Lösung: d)
+   Quelle: WS 2019/20 (offizielle Lösung)
+
+3. According to the lecture's guest speaker Dr. Matthias Ballweg from MAN, which of the following is NOT true?
+     a) Many leading managers believe that several Fortune 500 companies will disappear within the next 10 years.
+     b) Uber is a threat to the OEM (original equipment manufacturer) business model.
+     c) Amazon could disrupt the truck industry.
+   ✔ d) Kodak remained innovative and gained more value over time.
+   Lösung: d)
+   Quelle: WS 2019/20 (offizielle Lösung)
+
+4. Dr. Manuel Braun talked about a new approach to achieve a more sustainable economy. Which of the following is true of this approach?
+   ✔ a) It is called a 'circular economy system'.
+     b) It focuses on recycling.
+     c) It only works for startups.
+     d) It is a new standard for all DAX 30 companies.
+   Lösung: a)
+   Quelle: WS 2019/20 (offizielle Lösung)
+
+5. What is true about the startup Luxvendo?
+   ✔ a) They have a multi-sided business model.
+     b) They do not prototype.
+     c) They focus on taxi drivers.
+     d) They already have over 200 employees.
+   Lösung: a)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: WS 2019/20 (offizielle Lösung)
+
+6. According to the team from Enactus, the project Greendesert could not be successfully executed. What was NOT a specific learning from the failure of the project for the team?
+     a) Giving more efficient feedback to the project partner.
+     b) Being more conscious about cultural differences between the project partners.
+     c) Travelling earlier to the project site to meet the project partner in person.
+   ✔ d) Being prepared for the unpredictable.
+   Lösung: d)
+   Quelle: WS 2019/20 (offizielle Lösung)
+
+=== Moodle-Beispielfragen · Prof. Patzelt (1) ===
+
+1. Jonathan, the founder of pläin, talked about the network that supports the start-up team. Considering pläin’s Business Model Canvas, what is true?
+   ✔ a) The Hochschule Weihenstephan Triesdorf is one of pläin’s key partners.
+     b) EXIST is one of pläin’s distribution channels.
+     c) One of pläin’s key resources is VollCorner.
+     d) The ProVeg incubator is one of pläin’s distribution channels.
+   Lösung: a)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: Moodle-Beispielfragen (offizielle Lösung)
+
+=== Moodle-Beispielfragen Gastvorträge · Prof. Patzelt (10) ===
+
+1. Karevo develops hardware and software solutions for potato sorting. Which of the following best reflects Karevo's approach to hardware and software development?
+     a) Outsourcing development to external firms to avoid technical complexity.
+   ✔ b) Prototyping in-house with retrofittable, modular systems tested in real-world environments.
+     c) Using fully pre-built off-the-shelf solutions to speed up production.
+     d) Focusing only on AI models and ignoring hardware challenges.
+   Lösung: b)
+   Erklärung: Karevo prototypes in-house with modular, retrofittable systems tested in real farms.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+2. What is a key insight of Karevo's prototyping process?
+     a) More advanced technology leads to fewer design updates.
+     b) Selecting the right components at the beginning avoids all risks.
+     c) Building as few prototypes as possible helps reduce costs.
+   ✔ d) Developing multiple prototypes helps reduce risk and tailor the solution to customer needs.
+   Lösung: d)
+   Erklärung: Many prototypes reduce risk and adapt the solution to customers.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+3. HopfON's journey from invention to innovation highlights the importance of commercial viability. What step was critical in confirming the market potential of their acoustic panels?
+     a) Filing a patent to protect their hop residue processing method.
+   ✔ b) Conducting pilot tests with customers to confirm the perceived pain and willingness to pay.
+     c) Expanding their product line to include non-subscription-based solutions.
+     d) Winning multiple competitions to establish credibility in the construction industry.
+   Lösung: b)
+   Erklärung: Market potential is confirmed with customers: pilot tests showed real pain and willingness to pay.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+4. Why did HopfON explore a service-based business model instead of selling their acoustic panels outright?
+     a) To simplify logistics and remove the need for customer relationships.
+     b) Because customers preferred to pay more upfront to own the panels.
+   ✔ c) To retain ownership of the panels, enabling reuse, recycling, and stable revenue.
+     d) To reduce their own risk and shift maintenance responsibility to the buyer.
+   Lösung: c)
+   Erklärung: Keeping ownership allows reuse and recycling (circularity) and brings recurring revenue.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+5. In co-founder Sarah's words, what was a challenge for Bugsense Diagnostics that the Business Model Canvas helped them overcome?
+   ✔ a) Directing attention toward how the venture can generate financial value.
+     b) Separating inflammatory from bacterial causes of urinary tract infections.
+     c) Finding a suitable name.
+     d) Identifying a way to integrate AI technology.
+   Lösung: a)
+   Erklärung: A science-driven team used the canvas to think about how to create and capture financial value.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+6. According to Marlene, which environmental change contributed to the decision to found HopfON?
+   ✔ a) Societal and political shift toward a circular economy.
+     b) Covid-19 pandemic.
+     c) Overall decline in beer consumption.
+     d) Uptake of microbreweries.
+   Lösung: a)
+   Erklärung: The shift towards a circular economy made a product from hop residue attractive.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+7. There were aspects that helped TUM startup Karevo when engaging with farmers. According to founder Benedikt, which would NOT have been helpful?
+     a) Having conversations with farmers on an “eye level.”
+     b) Offering them a trustworthy and reliable system.
+     c) Having a background in agriculture.
+   ✔ d) Ambitious and aggressive marketing of the product.
+   Lösung: d)
+   Erklärung: Farmers value trust, reliability and talking at eye level; aggressive marketing would put them off.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+8. According to Gregor, why was prototyping important for Filics as a hardware startup?
+   ✔ a) You need to build the product to test the technology and prove it works.
+     b) You can practice team collaboration.
+     c) You can try out everything learned at university.
+     d) You need a prototype to convince investors, but only as a hardware startup.
+   Lösung: a)
+   Erklärung: In hardware you have to build the product to test the technology and prove that it works.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+9. Chris from seatti described what a startup should do before going to market. Which of the following is NOT a task a startup must accomplish before going to market?
+     a) Understanding your market.
+     b) Solving a major customer problem.
+     c) Building a reliable and complementary team.
+   ✔ d) Having first external investors on board.
+   Lösung: d)
+   Erklärung: Market understanding, a real customer problem and a good team are needed; external investors are not a precondition.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, aus dem Stoff abgeleitet)
+
+10. According to guest speaker Eleonore Eisath, which of the following factors acted as an opportunity source for the creation of Beworm?
+   ✔ a) Changes in political conditions in the EU during the founding stage.
+     b) Environmental changes in the North Pacific Ocean region.
+     c) Demographic changes in Germany after 2015.
+     d) Regulatory changes in the aftermath of Brexit.
+   Lösung: a)
+   Erklärung: Uncertain: I don't have notes on this talk. Changes in EU political conditions (e.g. new rules for insect products) are the most plausible opportunity source.
+   Quelle: Moodle-Beispielfragen Gastvorträge (meine Lösung, unsicher)
+
+=== Übungsklausur WS 15/16 · Prof. Patzelt (50) ===
+
+1. Which isn’t one of the generalized attitudes of entrepreneurs mentioned in the lecture?
+     a) Risk taking propensity
+     b) Generalized self-efficacy
+   ✔ c) Belief in financial success
+     d) Tolerance for ambiguity
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+2. What is not important to explain when presenting your idea to investors?
+     a) Who is the customer
+     b) What makes your product better than comparable alternatives
+   ✔ c) How you came up with the idea
+     d) What is the size of the market potential
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+3. Which factors could you stimulate to improve the recognition of opportunitites according to Baron ?
+     a) Education; Contacts; Risk tolerance
+   ✔ b) Knowledge and experience; watchfulness to changes in technology; Search for opportunities
+     c) Ready for risks; Prior knowledge; education in management
+     d) Network of contacts; education in technology; Search for opportunities
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+4. What is wrong about persuasion?
+     a) It is a form of social influence
+   ✔ b) Persuasion works via money
+     c) Psychology and social influence tactics is important for persuasion
+     d) Communication styles and elements can guide people to a certain idea, attitude or action
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+5. What is important for preparing to persuade s.b.?
+     a) You need to know what everybody wants. Never think about a compromise
+   ✔ b) You need to know what everybody wants to achieve, what a good compromise could look like and what everybodys BATNA is
+     c) Only think about what you exactly want and what could be the best compromise for you
+     d) Try to find out what the other party exactly wants and what their compromise could look like
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+6. What should you do during a discussion?
+     a) Never ask questions
+     b) Do not try to achieve a compromise
+   ✔ c) Give central and peripheral cues to persuade
+     d) Try not to use bargaining tactics
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+7. What does BATNA mean?
+     a) Best alternative to a negative agreement
+     b) Best alternative to a negotiated arrangement
+   ✔ c) Best alternative to a negotiated agreement
+     d) Best alteration to a negotiated agreement
+   Lösung: c)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+8. What should you do during preparation for a discussion?
+     a) You don’t need to spend time on outlining how the other party would personally benefit from a deal.
+   ✔ b) Find a goal you want to achieve; Find alternatives so you know which negotiations are not favorable for you; Find your minimum and unsatisfactory outcome while comparing your goal and your BATNA.
+     c) Forget about the issues and terms you care about most, most times you will change them during the discussion.
+     d) Try to know the interests and values of the other party so that you can avoid a common basis and an emotional bond.
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+9. What should you not do for preparing a discussion?
+     a) Think about what concerns the other party could have; it will help you prepare counter-arguments and responses
+     b) Get to know the other party’s BATNA, it will help you to better predict how the other party will behave in the discussion
+   ✔ c) It is not important to think about if e.g. a customer is using similar products/ services to my product/ service, etc.
+     d) Be proactive in preparing the discussion
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+10. What is wrong about bargaining tactics?
+     a) If you bargain you want all wins on your side result in losses on the other side
+   ✔ b) If you bargain you want all parties to get half of what they wanted
+     c) You have to use techniques very careful to influence somebody; if manipulation is recognized it might be the end of all business relationships
+     d) Tactics are reciprocity; commitment and consistency
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+11. What is wrong about reciprocity?
+     a) Uninvited debts
+     b) Reciprocal concessions
+   ✔ c) There are two techniques: “Door-in-the-face” and “Low-balling”
+     d) We try to repay in kind what another person has provided us
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+12. Which technique is the following one? 1) Would you make dinner for orphan kids tonight ? (25% yes). 2) 1. Would you help out in a children’s home for free for 2 years? (most people no) 2. Would you make dinner for orphan kids tonight? (50% yes)
+     a) That’s-not-all-folks
+   ✔ b) Door-in-the-face
+     c) Foot-in-the-door
+     d) Low-balling
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+13. Which technique is the following one? 1. Cupcake and 2 Cookies for 75 Cents 2. Cupcake for 75 Cents and 2 Cookies for free ( more will buy that)
+   ✔ a) That’s-not-all-folks
+     b) Door-in-the-face
+     c) Foot-in-the-door
+     d) Low-balling
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+14. What is true about commitment and consistency?
+   ✔ a) Two techniques: “Foot-in-the-door” and “Low-balling”
+     b) Pressure to not behave consistently with a choice or an opinion
+     c) Commitment is less effective when public
+     d) Commitment is most effective when viewed as not internally motivated
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+15. Which techniques are for reciprocity?
+     a) Door in the face and low balling
+     b) Door in the face and foot in the door
+   ✔ c) Door in the face and that’s not all folks ii.
+     d) That s not all folks and foot in the door
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+16. What is wrong about what happens after the failure?
+     a) Entrepreneur’s can learn from the failure.
+     b) The loss of a business is likely to generate a negative emotional response.
+     c) Grief can interfere with motivation to try again.
+   ✔ d) Grief is not part of the failure.
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+17. What is not a symptom of grief?
+     a) Disappointment
+     b) Bewilderment
+     c) Anger
+   ✔ d) Happiness
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+18. What is true about the grief recovery process?
+     a) loss-oriented and restoration-oriented are not descriptions of the process of recovering from grief
+     b) no longer positive emotional responses to the business
+   ✔ c) thoughts about the events surrounding no longer generate a negative emotional response
+     d) normally grief will never go away
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+19. What is wrong about “Loss-orientation”?
+     a) Involves working through some aspect of the loss experience
+     b) Emotional bonds to the obect lost are breaking
+     c) Involves confrontation (physically and mentally exhausting)
+   ✔ d) Reduces the sense of relief that the events surrounding the loss are finally over
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+20. Which effect is NOT a reason, why Germany needs entrepreneurs?
+     a) they can create jobs
+     b) Germany as a country will stay competetive
+   ✔ c) they will reduce taxes
+     d) they can increase the wealth
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+21. Which of the following statements is right?
+     a) Most of the German DAX companies were founded between 1950 and 2000
+   ✔ b) Most of the German DAX companies were founded between 1850 an 1950
+     c) SAP has been founded before World War II
+     d) Siemens has been founded after World War II
+   Lösung: b)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+22. Stefan Vilsmeier founded in 1989 as a student a software company, which is called...
+     a) Voxeljet
+     b) Brain Corporation
+     c) Bionade
+   ✔ d) Brainlab
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+23. Voxeljet is a company in the field of ...
+   ✔ a) 3D Printing
+     b) the beverage Industry
+     c) the space technology
+     d) the motor industry
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+24. Peter Kowalskys beverage is innovative, because...
+     a) it is blue
+     b) you can brew it at home in a little vat
+   ✔ c) it is organic and brewed like beer
+     d) it contains artificial sugar
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+25. Who doesn’t represent the „entrepreneurial DNA“ of TUM?
+   ✔ a) Nicolaus August Otto
+     b) Carl von Linde
+     c) Rudolf Diesel
+     d) Claude Dornier
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+26. Which machine did Carl von Linde invent?
+     a) flex-fuel engine
+   ✔ b) refrigerator
+     c) diesel engine
+     d) microwave
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+27. Which is not a main aim for the UnternehmerTUM?
+     a) more tech-entrepreneur talents
+     b) more growth-oriented startups
+     c) more cooperation
+   ✔ d) more PhD students
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+28. Which aspect is not a main aspect of the UnternehmerTUM?
+     a) developing concepts
+     b) realizing business
+   ✔ c) creating jobs
+     d) identifying opportunities
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+29. How many Startups are in the active network of UnternehmerTUM?
+   ✔ a) over 400
+     b) over 500
+     c) over 600
+     d) over 700
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+30. The entrepreneurial team at UnternehmerTUM mainly hasn’t got a track record as:
+   ✔ a) accountants
+     b) entrepreneurs
+     c) corporate innovators
+     d) venture capitalists
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+31. Which is NOT a Startup at the UnternehmerTUM?
+     a) fos4X GmbH
+     b) Orpheus GmbH
+     c) Roding Automobile GmbH
+   ✔ d) 3S DentCare GmbH
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+32. Why wasn’t Climate-KIC in convinced of Park Here in the first place?
+     a) they didn’t believe in the technology
+   ✔ b) they thought cities are not the right customers
+     c) the technology is too expensive
+     d) they didn’t see an advantage compared to similar products
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+33. Which firm was not in the pilot project of Park Here?
+     a) BMW
+     b) P+R GmbH
+   ✔ c) Voxeljet
+     d) Hubject
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+34. As an entrepreneurial manager you are negotiating with a partner who might help you to distribute your innovative product. The partner tells you that for distribution they would take 20% of the product’s revenues, but that presentation of the product at trade fairs they join would be free. This technique is called:
+     a) Door-in-the-face
+   ✔ b) That’s-not-all-folks
+     c) Foot-in-the-door
+     d) Low-balling
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+35. How should a failed entrepreneur handle the process of recovering from grief:
+     a) New-project-oriented
+     b) Restoration-oriented
+   ✔ c) A combination of restoration- and loss-oriented
+     d) Loss-oriented
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+36. In order to recover both emotionally and financially best from an entrepreneurial failure, it is recommended to…
+     a) stop the business as soon as it creates losses.
+   ✔ b) allow for an appropriate grieving period despite slightly higher financial losses.
+     c) continue the business as long as you feel emotionally connected to it.
+     d) continue the business until you have an idea about the next entrepreneurial venture in order to avoid grieving
+   Lösung: b)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+37. Does the following goal follow the rules of SMART goals? “Have at least one business opportunity within 3 months which at least 5 different persons from 3 different groups seriously consider to be viable and feasible”
+     a) No, because it isn’t time-bound
+     b) No, because it’s only a small subgoal
+     c) No, the opinions of others are not relevant for a business idea
+   ✔ d) Yes, it does
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+38. What is not true about entrepreneurial managers as leaders?
+   ✔ a) you need no resources for making your business come true
+     b) your goal is winning other people to support your business
+     c) influencing other people is a key point
+     d) leadership can be task-orientated or people-orientated
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+39. In 1963 Martin Luther King was getting famous with his speech “I have a dream”. He convinced many people of his dream mainly because of...
+   ✔ a) touching the people’s heart
+     b) talking a long time in an unattractive way
+     c) his nice clothing
+     d) his aversion for what he believes in
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+40. What is not characteristic of traditional (transactional) leadership?
+     a) rational exchange
+     b) hortative wages
+   ✔ c) courage to perform badly
+     d) contingent reward and punishment
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+41. Individual growth encouraged by mentoring is part of …
+     a) Idealized Influence
+     b) Inspirational Motivation
+   ✔ c) Individualized Consideration
+     d) Intellectual Stimulation
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+42. What is no characteristic point of Intellectual Stimulation: Stimulating innovative and creative solutions by … ?
+     a) asking questions
+     b) reframing problems
+   ✔ c) public criticism of mistakes
+     d) encouraging to express ideas
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+43. Ethical standards and values are part of …
+   ✔ a) Idealized Influence
+     b) Inspirational Motivation
+     c) Individualized Consideration
+     d) Intellectual Stimulation
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+44. No characteristic point of Idealized Influence is …
+     a) capabilities
+     b) values
+     c) self-confidence
+   ✔ d) emotional appeal
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+45. Transactional leadership is advantageous if…
+     a) the solution of problems is unknown.
+     b) followers’ creative actions are needed.
+     c) followers need to overcome self-interests for the sake of the group.
+   ✔ d) the leader has clear power.
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+46. Transactional leadership is not advantageous if …
+   ✔ a) environment is uncertain and dynamic
+     b) standard procedures and simple solutions exist
+     c) short-term goals have to be met
+     d) motivation of the followers can be ensured by rewards
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+47. What is a wrong definition of a vision?
+     a) positive, general and emotionally idea related to values
+     b) clear and unique image of the future
+     c) projected mental image
+   ✔ d) clear, specific, ideal and unique image of the past
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+48. In coming up with a vision you don’t need to know …
+     a) your offering and specials
+     b) the benefits of your product
+   ✔ c) how to perform in a humbly way
+     d) your goals with this product
+   Lösung: c)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+49. What is one of the most greatest motivations for a business to go global?
+   ✔ a) Demand from foreign customers.
+     b) First mover advantages.
+     c) Limited potential of home market.
+     d) Need to keep up with competitors.
+   Lösung: a)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+50. Which one is not a non-equity mode?
+     a) Export
+     b) Licensing
+     c) Franchising
+   ✔ d) Joint ventures
+   Lösung: d)
+   Quelle: Übungsklausur WS 15/16 (Lösungsschlüssel der Studierenden)
+
+=== SS 2025 (Version A) · Prof. Breugst (16) ===
+
+1. The diagram below illustrates the effectuation theory as described by Sarasvathy (2001). Which elements correspond to the numbers 1-5?
+     a) 1: Changes in the environment; 2: Goals - What can I do?; 3: Interact with people I know; 4: Stakeholder commitments; 5: Dead end - Opportunity on hold.
+   ✔ b) 1: Goals - What can I do?; 2: Interact with people I know; 3: Stakeholder commitments; 4: Changes in the environment; 5: Dead end - Opportunity on hold.
+     c) 1: Interact with people I know; 2: Goals - What can I do?; 3: Changes in the environment; 4: Dead end - Opportunity on hold; 5: Stakeholder commitments.
+     d) 1: Goals - What can I do?; 2: Stakeholder commitments; 3: Changes in the environment; 4: Dead end - Opportunity on hold; 5: Interact with people I know.
+   Lösung: b)
+   Erklärung: Effectuation cycle: from your means you ask what you can do (goals), interact with people you know, win stakeholder commitments, which bring new means and goals; changes in the environment feed in, and without commitment the opportunity is on hold (dead end).
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+2. Entrepreneurs in the start-up phase typically enact roles that...
+     a) ...are overlapping and focus on external activities.
+   ✔ b) ...are overlapping and focus on internal activities.
+     c) ...are specialized and focus on internal activities.
+     d) ...are specialized and focus on both internal and external activities.
+   Lösung: b)
+   Erklärung: In the start-up phase founders' roles overlap (everyone does a bit of everything) and focus on internal activities such as building the product; specialization comes later with growth.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+3. Which of the following segments of the Business Model Canvas can be considered a 'Front End' segment?
+   ✔ a) Revenue streams.
+     b) Key partners.
+     c) Cost structure.
+     d) Key resources.
+   Lösung: a)
+   Erklärung: The front end is the customer side of the canvas: segments, channels, relationships, revenue streams.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+4. Ruth Bosse from Ark Climate explained how she and her co-founder started developing their first products. To start off, they...
+   ✔ a) ...sold products before they were even built.
+     b) ...used the inheritance her co-founder received from his uncle to start building their products.
+     c) ...only started out with a single product.
+     d) ...asked their personal networks to help co-create their products.
+   Lösung: a)
+   Erklärung: Ark Climate sold its products before they were even built (pre-selling).
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+5. Our guest lecturer Karl from Alganize has shared that their start-up received several awards. However, he also talked about the 'not-so-sunny-sides' of being a founder. Which experience did Karl NOT share with us?
+     a) For a couple of months, Karl and his co-founder moved in together, sharing a bed to save money.
+     b) For product testing purposes, Karl and his co-founders once used a paddling pool for kids.
+     c) In one of their first basements, his co-founder used an angle grinder to create more natural light for their algae.
+   ✔ d) Karl and his co-founders had to repurpose old office furniture from a nearby junkyard to set up their first workspace.
+   Lösung: d)
+   Erklärung: Karl did not tell a story about furniture from a junkyard; the other three experiences he described.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+6. What does BATNA stand for?
+     a) Best attempt to negotiate an agreement.
+   ✔ b) Best alternative to a negotiated agreement.
+     c) Balanced approach to negotiated agreements.
+     d) Best agreement terms for negotiated actions.
+   Lösung: b)
+   Erklärung: BATNA = best alternative to a negotiated agreement.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+7. In our lecture, we discussed different bargaining principles. Which of the following techniques is associated with the principle of reciprocity?
+     a) Foot-in-the-door.
+     b) Hold-the-line.
+   ✔ c) Door-in-the-face.
+     d) Low-balling.
+   Lösung: c)
+   Erklärung: Door-in-the-face uses reciprocity: after an extreme request is refused, the smaller request feels like a concession you should return.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+8. The figure below allows drawing conclusions concerning the relationship between entrepreneurial activity and GDP per capita. Please choose the answer that is applicable.
+     a) Entrepreneurial activity is highly correlated with GDP per capita.
+   ✔ b) Ecuador and Chile are upward outliers in international comparisons of entrepreneurial activities.
+     c) Entrepreneurial activity is a proxy for innovativeness.
+     d) All wealthy countries have a strong entrepreneurial culture.
+   Lösung: b)
+   Erklärung: In the GEM figure Ecuador and Chile have much more entrepreneurial activity than their GDP per capita would suggest (upward outliers). The relationship is not a simple high correlation.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+9. In one of our guest lectures, we heard about the start-up Re:Drink. What is NOT a feature of their product?
+     a) Their product allows users to adjust the flavors of their drinks.
+     b) Their product allows users to adjust flavor intensity and carbonation to their preference.
+     c) Their product uses filtered tap water.
+   ✔ d) Their product comes in recycled bottles.
+   Lösung: d)
+   Erklärung: Re:Drink works with filtered tap water, so its product does not come in recycled bottles.
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+10. Assume that you and your best friend decide to start a venture to produce and sell sustainable sportswear. To do this, you engage in periodic clean-up programs to collect plastic from rivers in Latin America and turn it into the raw material for your clothing line. Furthermore, you decide to use part of your earnings to finance educational programs for children that raise awareness on the conscious use of plastic and the preservation of natural resources. As such, your venture can be considered an example of:
+   ✔ a) Sustainable entrepreneurship.
+     b) Social entrepreneurship.
+     c) Ecopreneurship.
+     d) Economic entrepreneurship.
+   Lösung: a)
+   Erklärung: Ecological (river plastic), social (education) and economic goals together: sustainable entrepreneurship.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+11. What factors shape whether or not people are able to identify an opportunity?
+     a) The financial resources available to the individuals at the time.
+   ✔ b) Individuals' prior knowledge and experiences.
+     c) The level of competition in the market.
+     d) The individual's access to a specific technology.
+   Lösung: b)
+   Erklärung: Prior knowledge and experience shape whether people can identify an opportunity.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+12. In the first guest lecture, Ruth Bosse shared the journey of her start-up, Ark Climate, which targets cities and municipalities. What differences did she highlight between B2B (business to business) and B2G (business to government) business models?
+     a) She stated that in B2G models, target customers typically have a larger budget compared to B2B models.
+     b) She stated that B2B models require more compliance with government regulations than B2G models.
+   ✔ c) She stated that B2B and B2G business models are similar.
+     d) She stated that B2G business models have a shorter sales cycle compared to B2B models.
+   Lösung: c)
+   Erklärung: Official key: Ruth said B2B and B2G business models are similar.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+13. What trait from the Big Five has been shown to be higher in entrepreneurs compared to managers?
+     a) Neuroticism.
+     b) Agreeableness.
+     c) Resilience.
+   ✔ d) Conscientiousness.
+   Lösung: d)
+   Erklärung: Meta-analyses show entrepreneurs score higher in conscientiousness than managers.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+14. Our guest lecturer Karl from Alganize has brought his start-up's product to the lecture hall. The product they developed...
+     a) ...is a fertilizer used in farming.
+     b) ...is a fertilizer used on golf courses.
+   ✔ c) ...is not a fertilizer, but a prebiotic for all kinds of soil.
+     d) ...is a prebiotic that can only be used in farming.
+   Lösung: c)
+   Erklärung: Alganize's product is not a fertilizer but a prebiotic for all kinds of soil.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+15. Igor and Patrick showed us the different use cases Celonis is implementing for their clients. However, they also presented processes that have not yet been considered. Among these processes are...
+     a) Inventory Management.
+   ✔ b) Customer Service.
+     c) Accounts Receivable.
+     d) None of the above.
+   Lösung: b)
+   Erklärung: Customer service was named as a process not yet covered by Celonis' use cases.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+16. Our guest lecturers from Celonis have shared their techniques to get insights into processes in organizations, process mining being their state-of-the-art solution. What other techniques and methods did they discuss to get insights into these processes?
+   ✔ a) Define and monitor KPIs.
+     b) Root Cause Therapy.
+     c) Gamification.
+     d) Predictive Coding.
+   Lösung: a)
+   Erklärung: Besides process mining, Celonis mentioned defining and monitoring KPIs.
+   Quelle: SS 2025 (Version A) (offizielle Lösung)
+
+=== SS 2025 Wiederholung · Prof. Breugst (6) ===
+
+1. In our guest lecture with Celonis, we learned that Celonis is considered a 'decacorn'. What does this term refer to?
+     a) A start-up with more than ten international office locations.
+     b) A company that has grown particularly sustainably over a period of ten years.
+   ✔ c) A privately held start-up company valued at over $10 billion.
+     d) A unicorn that reinvests at least 10% of its profits in climate initiatives.
+   Lösung: c)
+   Erklärung: A decacorn is a privately held start-up valued at over $10 billion.
+   Quelle: SS 2025 Wiederholung (offizielle Lösung)
+
+2. In our guest lecture with Ark Climate, Ruth presented their product. Which combination of factors best explains how Ruth recognized the entrepreneurial opportunity for her climate-focused start-up?
+   ✔ a) Prior experience with climate protection and relevant networks that helped identify the opportunity.
+     b) Previous founding experience with a parking app for a city and use of similar software abroad.
+     c) Technical skills in app development and direct involvement in municipal climate policy.
+     d) Exposure to climate software during an internship abroad and co-development of a similar tool at university.
+   Lösung: a)
+   Erklärung: Ruth spotted the opportunity through prior experience in climate protection and her networks.
+   Quelle: SS 2025 Wiederholung (offizielle Lösung)
+
+3. Which of the following statements best illustrates what the example of Celonis demonstrates about academic spin-offs?
+   ✔ a) Academic spin-offs can result from university research, even if the founders were not directly involved in the research themselves.
+     b) Academic spin-offs only occur when the founders were actively involved in the university research.
+     c) Academic spin-offs are only possible through strong collaboration with an established company.
+     d) Academic spin-offs only occur if the technology is fully developed at the university.
+   Lösung: a)
+   Erklärung: Celonis came out of a university project even though the founders were not the researchers behind it.
+   Quelle: SS 2025 Wiederholung (offizielle Lösung)
+
+4. In one of our guest lectures, we heard about the start-up Re:Drink. What kind of business model does their start-up rely on?
+   ✔ a) B2B subscription model.
+     b) B2C subscription model.
+     c) B2G subscription model.
+     d) B2C leasing model.
+   Lösung: a)
+   Erklärung: Re:Drink sells to businesses on a subscription basis (B2B).
+   Quelle: SS 2025 Wiederholung (offizielle Lösung)
+
+5. In one of our guest lectures, we heard about the start-up Re:Drink. What is NOT a feature of their product?
+     a) Their product allows users to adjust the flavors of their drinks.
+     b) Their product allows users to adjust the flavor intensity and carbonation to their preference.
+     c) Their product uses filtered tap water.
+   ✔ d) Their product comes in recycled bottles.
+   Lösung: d)
+   Erklärung: Re:Drink uses filtered tap water; its product does not come in recycled bottles.
+   Quelle: SS 2025 Wiederholung (offizielle Lösung)
+
+6. Our guest lecturer Karl from Alganize has brought his start-up's product to the lecture hall. The product they developed...
+     a) ...is a fertilizer used in farming.
+     b) ...is a fertilizer used on golf courses.
+   ✔ c) ...is not a fertilizer, but a prebiotic for all kinds of soil.
+     d) ...is a prebiotic that can only be used in farming.
+   Lösung: c)
+   Erklärung: Alganize's product is not a fertilizer but a prebiotic for all kinds of soil.
+   Quelle: SS 2025 Wiederholung (offizielle Lösung)
+
+=== SS 2023 · Prof. Breugst (16) ===
+
+1. The Sustainable Business Model Canvas is an extension of the traditional Business Model Canvas. What is true about the Sustainable Business Model Canvas?
+     a) The Sustainable Business Model Canvas additionally covers Values and Vision.
+   ✔ b) The Sustainable Business Model Canvas additionally covers Cost / Benefit Balance.
+     c) The Value Proposition building block of the Sustainable Business Model Canvas only focuses on Sustainable Development Goals.
+     d) The Costs building block of the Sustainable Business Model Canvas is subdivided into Financial Costs, Environmental Costs, and Sustainability Costs.
+   Lösung: b)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2023 (offizielle Lösung)
+
+2. What is true about the equity split in entrepreneurial teams?
+     a) Teams that split the equity late often rely on a backwards orientation.
+     b) Teams that rely on vesting are less attractive for venture capitalists.
+   ✔ c) Teams that rely on a forward orientation will particularly value the team members' commitment to the venture.
+     d) Teams that split the equity equally can avoid conflicts around the equity distribution.
+   Lösung: c)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2023 (offizielle Lösung)
+
+3. During a pitching event, an aspiring entrepreneur shows a highly emotional video including pictures and music instead of facts. The video ends with the claim that the venture will be the ideal solution for one of the "modern world's biggest issues". This is an example of:
+     a) The central route of persuasion.
+   ✔ b) The peripheral route of persuasion.
+     c) The emotional route of persuasion.
+     d) The commercial route of persuasion.
+   Lösung: b)
+   Quelle: SS 2023 (offizielle Lösung)
+
+4. Our guest speaker Dr. Gesa Biermann introduced her startup pina.earth to us. What is their value proposition?
+   ✔ a) Pina Earth enables forest owners to create and sell carbon credits.
+     b) Pina Earth invented the voluntary carbon market.
+     c) Pina Earth plants new trees donated by businesses.
+     d) None of the above.
+   Lösung: a)
+   Quelle: SS 2023 (offizielle Lösung)
+
+5. In order for an entrepreneur to get access to resources provided by business stakeholders, she has to communicate a strong vision. According to our lecture, what is true about this vision?
+     a) It is a projected mental image of the products, services, and organization a leader aspires to.
+     b) It depicts an ideal and unique image of the future.
+     c) It is a positive, general, and emotionally laden idea related to strong values.
+   ✔ d) All of the above.
+   Lösung: d)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2023 (offizielle Lösung)
+
+6. According to the lecture, which factors contribute directly to opportunity identification?
+   ✔ a) Knowledge, networks, and creativity.
+     b) Creativity, knowledge, and socio-economic status.
+     c) Personal income, networks, and knowledge.
+     d) Changes in the environment, creativity, and technical skills.
+   Lösung: a)
+   Quelle: SS 2023 (offizielle Lösung)
+
+7. What is process mining according to what we learned in our guest lecture with Celonis?
+     a) A purely data-centric analysis technique.
+   ✔ b) The common overlap of process science and data science.
+     c) A sub area of operations management.
+     d) A sequence of event logs.
+   Lösung: b)
+   Quelle: SS 2023 (offizielle Lösung)
+
+8. What are the benefits for entrepreneurial teams that have formed on the basis of strong ties?
+   ✔ a) They avoid one type of uncertainty, namely relational uncertainty.
+     b) They are more likely to reflect about old and new roles.
+     c) They enjoy more flexibility in search for potential partners.
+     d) They tend to speak early about potential changes in their team composition.
+   Lösung: a)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2023 (offizielle Lösung)
+
+9. According to our guest speaker Bennet Barth (Managing Director at RESPOND), what is important for entrepreneurs willing to build a sustainable venture?
+     a) Only focusing on reducing carbon emissions.
+     b) Finding technical solutions without changing behavior or policies.
+     c) Ignoring planetary boundaries.
+   ✔ d) Adopting a system lens, since the sustainability crisis is complex.
+   Lösung: d)
+   Quelle: SS 2023 (offizielle Lösung)
+
+10. According to the lecture, which of the following is a reason why entrepreneurship can benefit from taking a psychological perspective?
+   ✔ a) Because the entrepreneurs' cognitive processes, emotions, and psychological traits can shape opportunity recognition.
+     b) Because firm-level processes provide a complete explanation for entrepreneurship phenomena.
+     c) Because personality depends on the entrepreneur's current situation and can therefore potentially change how they exploit opportunities from one moment to another.
+     d) Because there is a deterministic relationship between personality traits and success in entrepreneurship.
+   Lösung: a)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: SS 2023 (offizielle Lösung)
+
+11. Our guest speaker Bennet Barth (Managing Director at RESPOND) talked about the distinction between zebra and unicorn companies. According to him, how do they differ?
+   ✔ a) While unicorns aim to scale their business as quickly as possible, zebras are looking for a more sustainable way to grow as a company.
+     b) Unicorns are always more successful than zebras.
+     c) Zebra companies can only be successful in the field of social entrepreneurship.
+     d) None of the above.
+   Lösung: a)
+   Quelle: SS 2023 (offizielle Lösung)
+
+12. Looking at the Business Model Canvas of LinkedIn discussed in the lecture, the LinkedIn Platform is probably LinkedIn's most important…
+   ✔ a) Key Resource.
+     b) Value Proposition.
+     c) Revenue Stream.
+     d) Cost Structure.
+   Lösung: a)
+   Quelle: SS 2023 (offizielle Lösung)
+
+13. What is a potential use case of the product Jörg-Michael Weber (co-founder of ATLAS) and his co-founder are developing, that is ultra-light, safe, battery systems?
+     a) Marine systems.
+     b) Mining.
+     c) Satellites.
+   ✔ d) All of the above.
+   Lösung: d)
+   Quelle: SS 2023 (offizielle Lösung)
+
+14. According to the lecture, John Osher, who is the inventor of the spin brush, can be seen as …
+     a) a failed entrepreneur.
+   ✔ b) a serial entrepreneur.
+     c) an entrepreneur following the causation approach.
+     d) a sustainable entrepreneur.
+   Lösung: b)
+   Quelle: SS 2023 (offizielle Lösung)
+
+15. How is uncertainty defined according to Knight (1921)?
+     a) The probability of an outcome is possible to calculate or is knowable.
+   ✔ b) The probability of an outcome is not possible to determine or is unknowable.
+     c) Uncertainty requires entrepreneurs to change their opportunity.
+     d) None of the above are correct.
+   Lösung: b)
+   Quelle: SS 2023 (offizielle Lösung)
+
+16. In one of our guest lectures, we had the pleasure to welcome Celonis, who are an outstanding example of a German decacorn. What exactly is a decacorn?
+     a) A company that had 10 successful unicorn spin-offs.
+     b) A company valued at more than US $1 Billion.
+     c) A company whose sales revenue grew by US $1 Billion over the last decade.
+   ✔ d) A company valued at more than US $10 Billion.
+   Lösung: d)
+   Quelle: SS 2023 (offizielle Lösung)
+
+=== WS 2022/23 · Prof. Breugst (5) ===
+
+1. Our guest speaker Dr. Gesa Biermann (co-founder of pina.earth) talked about how they handle stock option plans for employees. In accordance with out lecture, she mentioned the "financial cliff" in a vesting scheme, which has the follwoing advantage:
+     a) It motivates employees to improve their performance.
+   ✔ b) It protects young ventures from early exits of team members and employees.
+     c) It functions as a salary cap for early employees.
+     d) None of the above.
+   Lösung: b)
+   Quelle: WS 2022/23 (offizielle Lösung)
+
+2. Our guest speaker Bennet Barth (Managing Director at RESPOND) talked about the distinction between zebra and unicorn companies. According to him, how do they differ?
+   ✔ a) While unicorns aim to scale their business as quickly as possible, zebras are looking for a more sustainable way to grow as a company.
+     b) Unicorns are always more successful than zebras.
+     c) Zebra companies can only be successful in the field of social entrepreneuship.
+     d) None of the above.
+   Lösung: a)
+   Quelle: WS 2022/23 (offizielle Lösung)
+
+3. The two founders of "Re-deko" (a startup dedicated to redesign and change the decoration of appartments and houses to create nicer living spaces) disagree if they should invest more time in aquiring some more clients for the current offering or if they should first expand their offerings before reaching out to more potential clients. This is an example of:
+     a) Relationship conflict.
+   ✔ b) Task conflict.
+     c) Design conflict.
+     d) None of the above.
+   Lösung: b)
+   Quelle: WS 2022/23 (offizielle Lösung)
+
+4. Our Guest Speaker Jörg-Michael Weber (co-founder of ATLAS) shared that he and his co-founder always try to buy used lab equipment (e.g. from eBay Kleinanzeigen) instead of brand new equipment. Which principle could best describe this behavior?
+     a) The start with your resources principle.
+     b) The form partnerships principle.
+   ✔ c) The affordable loss principle.
+     d) The problem minimization principle.
+   Lösung: c)
+   Quelle: WS 2022/23 (offizielle Lösung)
+
+5. In one of our guest lectures we had the pleasure to welcome Celonis, an outstanding example of a German decacorn. What exactly is a decacorn?
+     a) A company that had 10 successfull unicorn spin-offs.
+     b) A company valued at more than US $1 Billion.
+     c) A company whose sales revenue grew by US $ 1 Billion over the last decade.
+   ✔ d) A company valued at more than US $10 Billion.
+   Lösung: d)
+   Quelle: WS 2022/23 (offizielle Lösung)
+
+######################################################################
+# TEIL B: NUR IN alle_e-ship_fragen.pdf (23 Fragen, Übungsklausur WS15/16)
+# Kein Lösungsschlüssel in der PDF. Lösungen von Claude, mit Sicherheitsangabe.
+######################################################################
+
+1. Which of the following statements is not correct?
+     a) Entrepreneurs contribute to the wealth of our country.
+     b) Entrepreneurship forces many businesses to shut down, putting the jobs of many people at stake.
+     c) Entrepreneurs contribute to the comfort of our lives.
+   ✔ d) In today's world entrepreneurship is not a needed characteristic of all managers, for not all managers need to handle in an entrepreneurial manner.
+   Lösung: d)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+2. Which of the following is a typical entrepreneurial type of managing?
+     a) Thinking about my business concept in a general manner and see how I can improve it through buying similar business concepts.
+     b) Setting the goal of stealing 1% of market share from the adversaries over the next two years.
+   ✔ c) Thinking about my business concept in a general manner and see how I can improve it by adding ideas from other business concepts.
+     d) Acquiring as many supermarkets around Munich as possible to get a monopoly of supermarkets in Munich.
+   Lösung: c)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, ziemlich sicher
+
+3. What does the trait "generalized self-efficacy" not imply directly?
+     a) The belief that one can organize and effectively execute actions to produce certain outcomes.
+     b) Self-satisfaction, self-confidence.
+     c) A strong positive impact on entrepreneurial action and success.
+   ✔ d) The tendency to perceive uncertain situations in a neutral and open way.
+   Lösung: d)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, unsicher
+
+4. What do SMART goals stand for?
+     a) To think smart about achieving goals.
+     b) Smart, motivated, attainable, risky, topical.
+   ✔ c) Specific, measurable, achievable, relevant, time-bound.
+     d) Specific, motivated, achievable, risky, terminal.
+   Lösung: c)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+5. Which of the following is NOT a SMART goal criterion to motivate and enhance performance?
+     a) Specific.
+     b) Measurable.
+     c) Achievable.
+   ✔ d) Reducible.
+   Lösung: d)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+6. What should someone do when pitching a product?
+     a) Try to reach his goals no matter what and walk away in case they don't get fulfilled.
+     b) Embellish the results it has been getting to heighten the chances of it being picked.
+   ✔ c) Know what the other party wants and try to negotiate something that can achieve the goals of both parties, even though it does not fully fulfil the set goals.
+     d) Try to manipulate the other party to take a deal, so as to fully reach the goals set before the meeting.
+   Lösung: c)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+7. Entrepreneurs are often in situations in which…
+   ✔ a) transformational leadership is advantageous.
+     b) transactional leadership is needed.
+   Lösung: a)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+8. Of Bass' "Four I's" of entrepreneurial leadership behavior, "charisma" is built of …
+     a) Individualized Consideration & Idealized Influence.
+     b) Inspirational Motivation & Individualized Consideration.
+     c) Intellectual Stimulation & Idealized Influence.
+   ✔ d) Inspirational Motivation & Idealized Influence.
+   Lösung: d)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+9. Transactional leadership is the better option of leadership if...
+     a) creative actions are needed.
+   ✔ b) short-term goals have to be met.
+     c) the environment is mainly uncertain.
+     d) unconventional actions are needed by the followers.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+10. J. Dunning's eclectic theory refers to…
+     a) Export, Joint Venture, Subsidiary.
+     b) Export, Licensing, Franchising.
+   ✔ c) Export, Licensing, Subsidiary.
+   Lösung: c)
+   Hinweis: ähnliche Frage in der txt vorhanden, aber andere Antwortoptionen (Variante)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, ziemlich sicher
+
+11. Licensing means…
+     a) giving a local manufacturer the right to produce and sell a product.
+   ✔ b) giving a foreign licensee the right to produce and sell a product by a licensor in return for a payment.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+12. Which one is not an example of an emerging motivation to go global?
+     a) To cross-subsidize markets.
+     b) To use global operations to pre-empt others.
+     c) To access emerging trends.
+   ✔ d) To exploit economies of scale and scope.
+   Lösung: d)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, unsicher
+
+13. "Fast internationalization" is an advantage of the entry mode...
+     a) licensing.
+   ✔ b) franchising.
+     c) joint ventures.
+     d) subsidiaries.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, ziemlich sicher
+
+14. Which one of the following is a contractual entry mode alternative?
+     a) Joint venture.
+   ✔ b) Franchise.
+     c) Subsidiary.
+     d) Direct export.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+15. Which factor influences both pricing and distribution decisions in international markets?
+     a) Disposable income of customers.
+     b) Image factors.
+   ✔ c) Infrastructure.
+     d) Competition.
+   Lösung: c)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, unsicher
+
+16. Which of the following is not a factor that influences pricing in international markets?
+     a) Disposable income of customers.
+     b) Margins for intermediaries.
+     c) Value added tax.
+   ✔ d) Spatial density of customers.
+   Lösung: d)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, ziemlich sicher
+
+17. What explanation describes the location theory best?
+   ✔ a) FDI driven by firms' search for, or defense of, competitive advantage.
+     b) FDI driven by organizations' internal transaction efficiency.
+     c) FDI driven by firms' management of the global product life cycle.
+     d) FDI driven by organization's internal transaction.
+   Lösung: a)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, unsicher
+
+18. "Distinct competitive advantage/monopolistic advantages (Hymer, 1976)" is the theoretical explanation for the...
+     a) Internalization Theory.
+   ✔ b) Monopoly Theory.
+     c) Oligopolistic Behavior Theories.
+     d) Product Cycle Theory.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, ziemlich sicher
+
+19. "The _____ strategy treats the world as a single integrated strategic unit."
+     a) Multinational.
+     b) International.
+   ✔ c) Global.
+     d) Standardized.
+   Lösung: c)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+20. Which definition defines the local-for-local innovation process model?
+     a) New opportunity sensed in home country, centralized resources brought to bear, implemented globally.
+   ✔ b) Subsidiary-based knowledge development, used primarily in local market.
+     c) New opportunity sensed in home country, centralized resources brought to bear, implemented only locally.
+     d) Subsidiary-based knowledge development, implemented globally.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+21. Which is a problem that is not associated with the center-for-global innovation model?
+     a) Risk of market insensitivity.
+     b) Imperialism.
+   ✔ c) Risk of duplication.
+     d) Technological/competitive advantage of home market may fade.
+   Lösung: c)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+22. The strategy of global efficiency is a strategy based on...
+   ✔ a) capturing global scale economies.
+     b) transferring parent company's leadership in technology, marketing, and other skills.
+     c) expanding abroad into the global market.
+     d) understanding and responding to national markets.
+   Lösung: a)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, sicher
+
+23. Which is the correct definition for Foreign Direct Investment (FDI)?
+     a) FDI is when a domestic firm expands its operations to a foreign country either via greenfield investment, merger/acquisition and/or expansion of an existing foreign facility.
+   ✔ b) FDI is a controlling ownership in a business enterprise in one country by an entity based in another country.
+     c) FDI is where a parent company starts a new venture in a foreign country by constructing new operational facilities from the ground up.
+     d) FDI is when a company or government entity purchases or leases existing production facilities to launch a new production activity.
+   Lösung: b)
+   Quelle: alle_e-ship_fragen.pdf, FEEB-Sammlung (Übung WS15/16) · Lösung von Claude, ziemlich sicher

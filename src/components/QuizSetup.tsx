@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DEFAULT_QUIZ, KINDS, KIND_LABEL, QUESTIONS, TOPICS, matching, type Kind, type QStat, type QuizConfig } from "@/lib/questions";
+import { DEFAULT_QUIZ, KINDS, NEU_SUBS, KIND_LABEL, QUESTIONS, TOPICS, matching, type Kind, type QStat, type QuizConfig } from "@/lib/questions";
 import { Button, Ruler, Seg } from "./ui";
 
 const KEY = "eship-quiz-config";
@@ -87,7 +87,10 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
       if (saved) {
         const { kind, ...rest } = saved; // alter Stand: eine Fragenart oder „both“
         const kinds: Kind[] = (Array.isArray(rest.kinds) ? rest.kinds : kind && kind !== "both" ? [kind] : []).filter((k: Kind) => KINDS.includes(k));
-        setCfg({ ...DEFAULT_QUIZ, ...rest, kinds: kinds.length ? kinds : DEFAULT_QUIZ.kinds });
+        // gespeichert vor den „Neuen Altklausurfragen“ (kein subs-Feld): die neue Fragenart einmal dazunehmen
+        if (!Array.isArray(rest.subs) && kinds.length && !kinds.includes("neu")) kinds.push("neu");
+        const subs = (Array.isArray(rest.subs) ? rest.subs : []).filter((x: string) => NEU_SUBS.includes(x));
+        setCfg({ ...DEFAULT_QUIZ, ...rest, subs, kinds: kinds.length ? kinds : DEFAULT_QUIZ.kinds });
       }
     } catch {}
   }, []);
@@ -106,6 +109,10 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
   const answered = Object.keys(stats).length;
   const allTopics = cfg.topics.length === TOPICS.length;
 
+  const subs = cfg.subs ?? [];
+  const perSub = (sub: string) => QUESTIONS.filter((q) => q.kind === "neu" && q.sub === sub && (cfg.mode !== "topic" || cfg.topics.includes(q.topic))).length;
+  const toggleSub = (sub: string) => set({ subs: subs.includes(sub) ? subs.filter((x) => x !== sub) : [...subs, sub] });
+  const subLabel = (sub: string) => sub.replace(/ · Prof\. \S+$/, "").replace(" · ohne Schlüssel (Teil B)", " ohne Schlüssel");
   const toggle = (id: string) => set({ topics: cfg.topics.includes(id) ? cfg.topics.filter((t) => t !== id) : [...cfg.topics, id] });
   const max = Math.max(n, 1);
   const isAll = cfg.count === 0 || cfg.count >= max;
@@ -117,7 +124,7 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-xl font-light">Prüfungsfragen</h2>
         <p className="text-sm text-ink/55">
-          {total("exam")} aus echten Klausuren, {total("practice")} zum Üben, {total("alt")} Altklausuren, {total("feeb")} FEEB · {answered} beantwortet
+          {total("exam")} aus echten Klausuren, {total("practice")} zum Üben, {total("alt")} Altklausuren, {total("feeb")} FEEB, {total("neu")} neue Altklausurfragen · {answered} beantwortet
         </p>
       </div>
 
@@ -138,7 +145,7 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
           <div>
             <div className="mb-1.5 pl-1 text-sm text-ink/60">Fragenart</div>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Fragenart">
-              {([["practice", "Übung"], ["exam", "Klausur"], ["alt", "Altklausur"], ["feeb", "FEEB"]] as [Kind, string][]).map(([k, label]) => {
+              {([["practice", "Übung"], ["exam", "Klausur"], ["alt", "Altklausur"], ["feeb", "FEEB"], ["neu", "Neue Altklausurfragen"]] as [Kind, string][]).map(([k, label]) => {
                 const on = cfg.kinds.includes(k);
                 return (
                   <button
@@ -171,6 +178,34 @@ export function QuizSetup({ stats, onStart }: { stats: Record<string, QStat>; on
           </div>
         </div>
       </div>
+
+      {cfg.kinds.includes("neu") && (
+        <div className="mt-5">
+          <div className="mb-1.5 flex items-center justify-between pl-1">
+            <span className="text-sm text-ink/60">Neue Altklausurfragen: Klausuren</span>
+            <button onClick={() => set({ subs: [] })} className="rounded-full px-2 py-0.5 text-sm text-ink/70 underline underline-offset-4 hover:text-ink">
+              {subs.length ? "alle Klausuren" : "alle gewählt"}
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Klausuren">
+            {NEU_SUBS.map((sub) => {
+              const on = subs.length === 0 || subs.includes(sub);
+              return (
+                <button
+                  key={sub}
+                  role="checkbox"
+                  aria-checked={subs.includes(sub)}
+                  title={sub}
+                  onClick={() => toggleSub(sub)}
+                  className={`rounded-full px-3.5 py-1.5 text-sm leading-tight transition active:scale-[0.97] ${subs.includes(sub) ? "bg-ink font-medium text-void" : on ? "bg-fg/[0.1] text-ink" : "bg-fg/[0.05] text-ink/55 hover:text-ink"}`}
+                >
+                  {subLabel(sub)} <span className={`tabular-nums ${subs.includes(sub) ? "text-void/60" : "text-ink/45"}`}>{perSub(sub)}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {cfg.mode === "topic" && (
         <div className="mt-5">
