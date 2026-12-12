@@ -6,3 +6,6 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# Kursmaterial (Transkripte, Zusammenfassung): nur lokal, das Repo ist öffentlich
+data/material/
