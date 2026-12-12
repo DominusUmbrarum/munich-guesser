@@ -1,20 +1,21 @@
 import { NextResponse } from "next/server";
-import { buildMessages, parseVerdict } from "@/lib/grade";
+import { createHash } from "node:crypto";
+import { DAILY_LIMIT_MESSAGE, MAX_TOKENS, MODEL_RUNTIME } from "@/lib/ai/config";
+import { GRADER_PROMPT, VERDICT_SCHEMA, buildUserMessage, parseVerdict } from "@/lib/grade";
+import { cacheGet, cachePut } from "@/lib/server/aiCache";
 import { loggedInUser, rateLimiter, sameOrigin } from "@/lib/server/guard";
+import { callOpenAI } from "@/lib/server/openai";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const MODEL = process.env.OPENAI_MODEL || "gpt-4.1-mini";
-const BASE = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
 
 const err = (message: string, status: number) => NextResponse.json({ error: message }, { status });
 
 const rateLimited = rateLimiter(30, 60_000);
 
 export async function POST(req: Request) {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) return err("OPENAI_API_KEY ist in Vercel noch nicht gesetzt.", 503);
+  if (!process.env.OPENAI_API_KEY?.trim()) return err("OPENAI_API_KEY ist in Vercel noch nicht gesetzt.", 503);
 
   if (!sameOrigin(req)) return err("Nicht erlaubt.", 403);
   if (Number(req.headers.get("content-length") ?? 0) > 30_000) return err("Anfrage zu groß.", 413);
@@ -31,31 +32,25 @@ export async function POST(req: Request) {
   if (front.length > 6000 || back.length > 6000 || answer.length > 2000) return err("Text zu lang.", 413);
   if (!answer) return NextResponse.json({ ergebnis: "falsch", feedback: "Keine Antwort eingegeben." });
 
-  let res: Response;
-  try {
-    res = await fetch(`${BASE}/chat/completions`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        temperature: 0,
-        max_tokens: 200,
-        response_format: { type: "json_object" },
-        messages: buildMessages(front, back, answer),
-      }),
-      signal: AbortSignal.timeout(25_000),
-    });
-  } catch {
-    return err("Die KI-Prüfung ist gerade nicht erreichbar.", 502);
-  }
-  if (!res.ok) {
-    const detail = (await res.json().catch(() => null))?.error?.message as string | undefined;
-    if (res.status === 401) return err("Der OpenAI-Key wurde abgelehnt. Bitte in Vercel prüfen.", 502);
-    if (res.status === 429) return err("OpenAI-Limit erreicht (Guthaben oder Rate-Limit).", 502);
-    return err(`OpenAI-Fehler ${res.status}${detail ? `: ${detail.slice(0, 120)}` : ""}`, 502);
-  }
-  const data = await res.json().catch(() => null);
-  const verdict = parseVerdict(data?.choices?.[0]?.message?.content ?? "");
+  // Antwort-Cache: gleiche Karte + gleiche (normalisierte) Antwort → kein zweiter Aufruf
+  const norm = answer.toLowerCase().replace(/\s+/g, " ");
+  const ck = "grade:" + createHash("sha256").update(`${front}\u0000${back}\u0000${norm}`).digest("hex").slice(0, 32);
+  const hit = await cacheGet(ck);
+  const cachedVerdict = hit ? parseVerdict(hit) : null;
+  if (cachedVerdict) return NextResponse.json(cachedVerdict);
+
+  const r = await callOpenAI({
+    label: "grade",
+    model: MODEL_RUNTIME,
+    instructions: GRADER_PROMPT, // immer gleich → Prompt-Caching
+    input: buildUserMessage(front, back, answer),
+    maxTokens: MAX_TOKENS.grade,
+    cacheKey: "eship-grade",
+    schema: VERDICT_SCHEMA,
+  });
+  if (!r.ok) return err(r.message === "DAILY_LIMIT" ? DAILY_LIMIT_MESSAGE : r.message, r.status);
+  const verdict = parseVerdict(r.text);
   if (!verdict) return err("Die KI hat unlesbar geantwortet. Nochmal versuchen.", 502);
+  await cachePut({ key: ck, kind: "grade", week: "-", text: JSON.stringify(verdict), model: MODEL_RUNTIME });
   return NextResponse.json(verdict);
 }

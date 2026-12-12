@@ -5,9 +5,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WEEKS, type Week } from "../../src/lib/ai/prompts";
+import { MODEL_EMBED } from "../../src/lib/ai/config";
 import { OUT_DIR, ROOT, embed } from "./openai";
 
-const MODEL = "text-embedding-3-small";
+const MODEL = MODEL_EMBED;
 type Q = { id: string; q: string; opts: string[]; ans: number; why: string };
 
 const cos = (a: number[], b: number[]) => a.reduce((s, x, i) => s + x * b[i], 0); // OpenAI-Embeddings sind normiert

@@ -4,10 +4,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WEEKS, WEEK_LABEL, type Week } from "../../src/lib/ai/prompts";
 import { materialByWeek } from "./material";
+import { MODEL_SETUP } from "../../src/lib/ai/config";
 import { OUT_DIR, respond } from "./openai";
-
-/** Modell nur für dieses einmalige Skript (Qualität vor Preis). */
-const CHEATSHEET_MODEL = "gpt-5.4";
 
 const PROMPT = `Du erstellst Spickzettel für die TUM-Klausur "Foundations of Entrepreneurial Business" (Multiple Choice).
 Ein KI-Tutor bekommt später genau diesen Spickzettel als einziges Kursmaterial, um Begriffe und Antworten zu erklären.
@@ -20,7 +18,7 @@ Regeln:
 - Länge: 900 bis 1400 Wörter.`;
 
 const GUEST_EXTRA = `
-- Das Material sind Gastvorträge: ein "## "-Abschnitt pro Gastvortrag (Name der Sprecher, Start-up, was es macht, Kernaussagen, Zahlen, Lessons learned, Bezug zu Vorlesungsbegriffen). Länge: 1200 bis 2000 Wörter.`;
+- Das Material sind Gastvorträge: ein "## "-Abschnitt pro Gastvortrag (Name der Sprecher, Start-up, was es macht, Kernaussagen, Zahlen, Lessons learned, Bezug zu Vorlesungsbegriffen). Länge: 1300 bis 1600 Wörter (sonst wird jeder Aufruf zu teuer).`;
 
 async function main() {
   const file = join(OUT_DIR, "cheatsheets.json");
@@ -31,7 +29,7 @@ async function main() {
     process.stdout.write(`${w} (${mat[w].split(/\s+/).length} Wörter Material) … `);
     out[w] = (
       await respond({
-        model: CHEATSHEET_MODEL,
+        model: MODEL_SETUP,
         instructions: PROMPT + (w === "g" ? GUEST_EXTRA : ""),
         input: `${WEEK_LABEL[w]}\n\nMATERIAL:\n${mat[w]}`,
         maxTokens: 16000,

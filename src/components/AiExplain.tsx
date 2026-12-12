@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import glossary from "@/lib/ai/glossary.json";
 import { SOURCE_LABEL, explain, type Explained } from "@/lib/ai/client";
 import { highlightTerms, termRegex } from "@/lib/ai/highlight";
-import { WEEKS, type Target, type Week } from "@/lib/ai/prompts";
+import { WEEKS, type ExplainKind, type Target, type Week } from "@/lib/ai/prompts";
 import { DECK_BY_ID, type Card } from "@/lib/plan";
 import type { Question } from "@/lib/questions";
 
@@ -223,9 +223,8 @@ export function ExplainableHtml({
  * KI-Knopf mit Antwortfeld. Prüfungsfrage: „Warum ist das richtig?“ (mit der gewählten Antwort).
  * Karteikarte: „Erklär mir das“ (warum die Antwort auf der Rückseite so ist).
  */
-export function WhyButton({ target, pick, skin = "aura", label }: { target: Target; pick?: number; skin?: Skin; label?: string }) {
-  const kind = target.cid ? "card" : "why";
-  const title = label ?? (kind === "card" ? "Erklär mir das" : "Warum ist das richtig?");
+/** Holt eine Erklärung erst auf Klick (vorher Cache: Gerät → Server → KI). */
+function useExplain(kind: ExplainKind, target: Target, pick?: number) {
   const [res, setRes] = useState<Explained | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -234,7 +233,6 @@ export function WhyButton({ target, pick, skin = "aura", label }: { target: Targ
     setError(null);
     setBusy(false);
   }, [target.qid, target.cid, pick]);
-
   const run = async () => {
     setBusy(true);
     setError(null);
@@ -246,34 +244,68 @@ export function WhyButton({ target, pick, skin = "aura", label }: { target: Targ
       setBusy(false);
     }
   };
+  return { res, error, busy, run };
+}
 
-  const btn =
+function AiButton({ title, busy, onClick, skin, small }: { title: string; busy: boolean; onClick: () => void; skin: Skin; small?: boolean }) {
+  const size = small ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm";
+  const cls =
     skin === "classic"
-      ? "rounded-full bg-isar px-4 py-2 font-display text-sm font-extrabold text-white disabled:opacity-60"
-      : "rounded-full bg-fg/[0.08] px-4 py-2 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13] disabled:opacity-60";
+      ? `rounded-full bg-isar ${size} font-display font-extrabold text-white disabled:opacity-60`
+      : `rounded-full bg-fg/[0.08] ${size} font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13] disabled:opacity-60`;
+  return (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      disabled={busy}
+      className={cls}
+    >
+      {busy ? "KI denkt nach …" : title}
+    </button>
+  );
+}
+
+function AnswerBox({ title, res, target, skin, children }: { title: string; res: Explained; target: Target; skin: Skin; children?: React.ReactNode }) {
+  return (
+    <div data-ai className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60 text-night" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
+      <div className="mb-1 flex items-center justify-between gap-2">
+        <span className={`text-xs font-semibold uppercase tracking-wide ${skin === "classic" ? "text-isar" : "text-ink/55"}`}>{title}</span>
+        <SourceBadge source={res.source} skin={skin} />
+      </div>
+      <ExplainableHtml target={target} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" />
+      {children}
+    </div>
+  );
+}
+
+/** „Genauer erklären“: größeres Modell, längere Antwort, eigener Cache. Nur auf bewussten Klick. */
+function DetailButton({ target, skin }: { target: Target; skin: Skin }) {
+  const { res, error, busy, run } = useExplain("detail", target);
+  if (res) return <AnswerBox title="🔍 Genauer erklärt" res={res} target={target} skin={skin} />;
+  return (
+    <div className="mt-2.5" data-ai>
+      <AiButton title="🔍 Genauer erklären" busy={busy} onClick={run} skin={skin} small />
+      {error && <div className="mt-2 text-sm text-rose">{error}</div>}
+    </div>
+  );
+}
+
+export function WhyButton({ target, pick, skin = "aura", label }: { target: Target; pick?: number; skin?: Skin; label?: string }) {
+  const kind = target.cid ? "card" : "why";
+  const title = label ?? (kind === "card" ? "Erklär mir das" : "Warum ist das richtig?");
+  const { res, error, busy, run } = useExplain(kind, target, pick);
   if (!res)
     return (
       <div className="mt-3" data-ai>
-        <button
-          onClick={(e) => {
-            e.stopPropagation();
-            run();
-          }}
-          disabled={busy}
-          className={btn}
-        >
-          {busy ? "KI denkt nach …" : `✨ ${title}`}
-        </button>
+        <AiButton title={`✨ ${title}`} busy={busy} onClick={run} skin={skin} />
         {error && <div className="mt-2 text-sm text-rose">{error}</div>}
       </div>
     );
   return (
-    <div data-ai className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60 text-night" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
-      <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={`text-xs font-semibold uppercase tracking-wide ${skin === "classic" ? "text-isar" : "text-ink/55"}`}>✨ {title}</span>
-        <SourceBadge source={res.source} skin={skin} />
-      </div>
-      <ExplainableHtml target={target} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" />
-    </div>
+    <AnswerBox title={`✨ ${title}`} res={res} target={target} skin={skin}>
+      <DetailButton target={target} skin={skin} />
+    </AnswerBox>
   );
 }

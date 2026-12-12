@@ -3,9 +3,9 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { WEEKS, WEEK_LABEL, type Week } from "../../src/lib/ai/prompts";
+import { MODEL_SETUP } from "../../src/lib/ai/config";
 import { OUT_DIR, respond } from "./openai";
 
-const MODEL = "gpt-5.4-mini";
 const PROMPT = `Extrahiere aus dem Spickzettel die wichtigen Fachbegriffe der Vorlesung, die ein Lernender nachschlagen wollen könnte (z. B. "affordable loss", "creative destruction", "vesting", "Business Model Canvas").
 Regeln:
 - 20 bis 40 Begriffe, auf Englisch, genau so geschrieben wie im Text, ohne Erklärungen.
@@ -17,7 +17,7 @@ async function main() {
   const out = {} as Record<Week, string[]>;
   for (const w of WEEKS) {
     const json = await respond({
-      model: MODEL,
+      model: MODEL_SETUP,
       instructions: PROMPT,
       input: `${WEEK_LABEL[w]}\n\n${sheets[w]}`,
       maxTokens: 3000,
