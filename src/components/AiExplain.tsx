@@ -268,13 +268,27 @@ function AiButton({ title, busy, onClick, skin, small }: { title: string; busy: 
 }
 
 function AnswerBox({ title, res, target, skin, children }: { title: string; res: Explained; target: Target; skin: Skin; children?: React.ReactNode }) {
+  // Erklärung ins Bild holen (auf der Karte scrollt nur die Rückseite, nicht die Seite)
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    const sc = el?.closest<HTMLElement>("[data-scroll]");
+    if (!el) return;
+    requestAnimationFrame(() => {
+      if (sc) {
+        const top = el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12;
+        sc.scrollTo({ top: Math.min(top, sc.scrollHeight - sc.clientHeight), behavior: "smooth" });
+      } else el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }, []);
   return (
-    <div data-ai className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60 text-night" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
+    <div ref={box} data-ai className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60 text-night" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
       <div className="mb-1 flex items-center justify-between gap-2">
         <span className={`text-xs font-semibold uppercase tracking-wide ${skin === "classic" ? "text-isar" : "text-ink/55"}`}>{title}</span>
         <SourceBadge source={res.source} skin={skin} />
       </div>
-      <ExplainableHtml target={target} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" />
+      {/* Karteikarte: kein eigenes Markieren (würde am Handy/Safari das Ziehen stören), nur die markierten Begriffe */}
+      <ExplainableHtml target={target} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" selectable={!target.cid} />
       {children}
     </div>
   );
