@@ -5,7 +5,7 @@ import { NEU_SUBS, QUESTIONS, TOPICS, buildQuiz, matching, type QuizConfig } fro
 const base: QuizConfig = { mode: "random", kinds: ["exam", "practice", "alt", "feeb"], topics: [], focus: "all", count: 0 };
 
 test("alle Fragen sind gültig", () => {
-  assert.equal(QUESTIONS.length, 606 + 183);
+  assert.equal(QUESTIONS.length, 606 + 63);
   for (const q of QUESTIONS) {
     assert.ok(q.opts.length >= 2 && q.ans < q.opts.length, q.id);
     assert.ok(TOPICS.some((t) => t.id === q.topic), q.id);
@@ -75,27 +75,21 @@ test("keine Gast-Fragen zu Vorträgen, die wir nicht hatten", () => {
   for (const q of QUESTIONS.filter((x) => x.kind === "alt" && x.topic === "g")) assert.ok(ok.some((n) => q.sub.includes(n)), q.id);
 });
 
-test("Neue Altklausurfragen: 183 Fragen, nach Klausur unterteilt, Labels und Sicherheit", () => {
+test("Neue Altklausurfragen: 63 von 183 Fragen (ohne fremde Gastvorträge und nicht behandelten Stoff), nach Klausur unterteilt", () => {
   const neu = QUESTIONS.filter((q) => q.kind === "neu");
-  assert.equal(neu.length, 183);
-  assert.equal(matching({ ...base, kinds: ["neu"] }, {}).length, 183);
-  assert.equal(NEU_SUBS.length, 11);
-  assert.ok(NEU_SUBS.every((s) => neu.some((q) => q.sub === s)));
-  const ws15 = matching({ ...base, kinds: ["neu"], subs: ["Übungsklausur WS 15/16 · Prof. Patzelt"] }, {});
-  assert.equal(ws15.length, 50);
-  assert.ok(ws15.every((q) => q.sub === "Übungsklausur WS 15/16 · Prof. Patzelt"));
+  assert.equal(neu.length, 63);
+  assert.equal(matching({ ...base, kinds: ["neu"] }, {}).length, 63);
+  assert.equal(NEU_SUBS.length, 6);
+  const ws25 = matching({ ...base, kinds: ["neu"], subs: ["WS 2025/26 · Prof. Patzelt"] }, {});
+  assert.equal(ws25.length, 39);
+  assert.ok(ws25.every((q) => q.sub === "WS 2025/26 · Prof. Patzelt"));
   // Klausur-Filter wirkt nur auf die neuen Fragen
-  assert.equal(matching({ ...base, kinds: ["neu", "feeb"], subs: [NEU_SUBS[0]] }, {}).length, 44 + 23);
+  assert.equal(matching({ ...base, kinds: ["neu", "feeb"], subs: [NEU_SUBS[0]] }, {}).length, 39 + 23);
   // Teil B: Sicherheitsangabe von Claude
   const b = neu.filter((q) => q.sub.includes("Teil B"));
-  assert.equal(b.length, 23);
-  assert.deepEqual(
-    ["sicher", "ziemlich sicher", "unsicher"].map((c) => b.filter((q) => q.conf === c).length),
-    [13, 6, 4],
-  );
-  // keine Lösung vorhanden: nach bestem Wissen gewählt, als nicht offiziell gekennzeichnet
-  const guess = neu.filter((q) => q.conf === "geschätzt");
-  assert.equal(guess.length, 5);
-  assert.ok(guess.every((q) => q.hints?.some((h) => h.includes("Keine offizielle Lösung")) && !q.opts.some((o) => o.includes("Keine Lösung"))));
-  assert.equal(neu.filter((q) => q.hints?.some((h) => h.startsWith("Variante"))).length, 29);
+  assert.deepEqual(b.map((q) => q.conf).sort(), ["sicher", "sicher", "sicher", "ziemlich sicher", "ziemlich sicher", "ziemlich sicher"]);
+  // entfernt: Gastvorträge früherer Jahre, Verhandeln, Leadership, internationales Management, Decacorn …
+  assert.ok(!neu.some((q) => /AENU|GOOD CROP|Presize|Celonis|Alganize|Ark Climate|Re:Drink|pina\.earth|RESPOND|ATLAS|Karevo|HopfON|BATNA|Decacorn|Osher|transformational|SMART/.test(q.q + q.opts.join(" "))));
+  assert.ok(!neu.some((q) => q.opts.some((o) => o.includes("Keine Lösung"))));
+  assert.equal(neu.filter((q) => q.hints?.some((h) => h.startsWith("Variante"))).length, 15);
 });

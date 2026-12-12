@@ -222,3 +222,19 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
   .flip-inner { transition: none !important; }
   .drift-a, .drift-b { animation: none; }
 }
+
+/* KI-Erklärungen: klickbare Glossar-Begriffe in der Erklärung einer Karte */
+.gl-term {
+  all: unset;
+  cursor: pointer;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+  text-decoration-color: rgb(var(--marker) / 0.9);
+  border-radius: 4px;
+}
+.gl-term:hover { background: rgb(var(--marker) / 0.16); }
+.gl-term:focus-visible { outline: 2px solid rgb(var(--marker)); outline-offset: 1px; }
+[data-design="classic"] .gl-term { text-decoration-color: #1E6BFF; }
+[data-design="classic"] .gl-term:hover { background: rgba(30, 107, 255, 0.12); }
