@@ -1,7 +1,7 @@
 "use client";
 // Holt KI-Erklärungen: zuerst aus dem Gerät (localStorage), dann über /api/explain (dort Server-Cache, sonst OpenAI).
 import { api } from "@/lib/supabase";
-import { cacheKey, type ExplainKind, type Week } from "./prompts";
+import { cacheKey, type ExplainKind, type Target } from "./prompts";
 
 export type Source = "local" | "server" | "new";
 export type Explained = { text: string; source: Source };
@@ -24,13 +24,13 @@ function writeLocal(key: string, text: string) {
 // laufende Anfragen teilen, damit ein doppelter Klick (oder React-StrictMode) nicht zweimal bezahlt wird
 const inflight = new Map<string, Promise<Explained>>();
 
-export async function explain(kind: ExplainKind, a: { qid: string; week: Week; pick?: number; term?: string }): Promise<Explained> {
+export async function explain(kind: ExplainKind, a: Target & { pick?: number; term?: string }): Promise<Explained> {
   const key = cacheKey(kind, a);
   const local = readLocal(key);
   if (local) return { text: local, source: "local" };
   const running = inflight.get(key);
   if (running) return running;
-  const p = api<{ text: string; cached: boolean; truncated?: boolean }>("/api/explain", { kind, qid: a.qid, pick: a.pick, term: a.term })
+  const p = api<{ text: string; cached: boolean; truncated?: boolean }>("/api/explain", { kind, qid: a.qid, cid: a.cid, pick: a.pick, term: a.term })
     .then((r): Explained => {
       if (!r.truncated) writeLocal(key, r.text);
       return { text: r.text, source: r.cached ? "server" : "new" };

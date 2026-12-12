@@ -5,6 +5,7 @@ import { DECK_BY_ID, dayOfCard, deckLabel, deckTones, type Card } from "@/lib/pl
 import { parseDay } from "@/lib/srs";
 import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
+import { ExplainableHtml, WhyButton, cardTarget } from "./AiExplain";
 
 const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
 
@@ -26,6 +27,9 @@ export function cornerAt(dx: number, dy: number, min = THRESHOLD): Rating | null
   const up = dy < 0;
   return left ? (up ? 1 : 2) : up ? 4 : 3;
 }
+
+/** Zeitpunkt des letzten Mausklicks: zweiter Klick kurz danach = Doppelklick zum Markieren eines Worts */
+let lastMouseDown = 0;
 
 /**
  * Karteikarte. Tippen dreht sie um, danach lässt sie sich frei in eine der vier Ecken ziehen.
@@ -130,6 +134,11 @@ export function FlashCard({
       dragMomentum={false}
       dragElastic={1}
       onPointerDown={(e) => {
+        const el = e.target as HTMLElement;
+        // KI-Elemente (Begriffe, Knopf, Popover) sind klickbar, Doppelklick markiert ein Wort in der Antwort
+        const dbl = e.pointerType === "mouse" && e.timeStamp - lastMouseDown < 400; // PointerEvent.detail ist in Chrome immer 0
+        if (e.pointerType === "mouse") lastMouseDown = e.timeStamp;
+        if (el.closest("[data-ai]") || (dbl && el.closest("[data-selectable]"))) return;
         touchLast.current = e.pointerType !== "mouse";
         pressed.current = false;
         cancelPress();
@@ -243,7 +252,9 @@ export function FlashCard({
               style={{ touchAction: scrollable ? "pan-y" : "none" }}
               className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-5 text-base sm:px-10 sm:text-lg"
             >
-              <div dangerouslySetInnerHTML={{ __html: card.back }} />
+              <div data-selectable>
+                <ExplainableHtml target={cardTarget(card)} html={card.back} noDrag={false} />
+              </div>
               {card.exam && (
                 <div className="mt-5 flex gap-3 rounded-3xl bg-fg/[0.07] p-4 text-sm sm:text-base">
                   <span className="mt-[0.5em] h-2 w-2 shrink-0 rounded-full bg-marker shadow-[0_0_10px_rgb(var(--marker)/0.7)]" />
@@ -253,6 +264,7 @@ export function FlashCard({
                   </span>
                 </div>
               )}
+              {flipped && <WhyButton target={cardTarget(card)} />}
             </div>
           </div>
         </div>
