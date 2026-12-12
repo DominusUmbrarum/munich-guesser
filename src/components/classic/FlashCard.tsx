@@ -77,10 +77,25 @@ export function FlashCard({
   const deck = DECK_BY_ID.get(card.deck)!;
   const active = hover ?? suggest ?? null;
 
-  // Lange Antworten bleiben scrollbar: nur dann darf der Browser dort Touch-Gesten übernehmen
+  // Lange Antworten bleiben scrollbar: nur dann darf der Browser dort Touch-Gesten übernehmen.
+  // Neu messen, sobald der Inhalt wächst (z. B. wenn die KI-Erklärung erscheint), sonst ließe sie sich am Handy nicht scrollen.
   useLayoutEffect(() => {
     const el = scroller.current;
-    setScrollable(!!el && el.scrollHeight > el.clientHeight + 2);
+    if (!el) return;
+    const measure = () => setScrollable(el.scrollHeight > el.clientHeight + 2);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    for (const child of Array.from(el.children)) ro.observe(child);
+    const mo = new MutationObserver(() => {
+      for (const child of Array.from(el.children)) ro.observe(child);
+      measure();
+    });
+    mo.observe(el, { childList: true, subtree: true });
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+    };
   }, [flipped, card.id]);
 
   const flyOut = (r: Rating) => {
