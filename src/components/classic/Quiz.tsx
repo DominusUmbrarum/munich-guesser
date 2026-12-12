@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { KINDS, KIND_LABEL, buildQuiz, type Kind, type QStat, type Question, type QuizConfig } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
-import { ExplainableHtml, WhyButton } from "../AiExplain";
+import { ExplainableHtml, WhyButton, questionTarget } from "../AiExplain";
 import { QuestionLabels } from "../QuestionLabels";
 import { Button, Ring } from "./ui";
 
@@ -184,7 +184,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             )}
 
             <div className="cl-card mt-3 p-5 sm:p-7">
-              <ExplainableHtml as="h2" skin="classic" q={q} html={q.q} highlight={false} className="answer font-display text-xl font-extrabold leading-snug sm:text-2xl" />
+              <ExplainableHtml as="h2" skin="classic" target={questionTarget(q)} html={q.q} highlight={false} className="answer font-display text-xl font-extrabold leading-snug sm:text-2xl" />
               {/figure|graph|chart|diagram/i.test(q.q) && (
                 <p className="mt-2 rounded-xl bg-brezn/30 px-3 py-1.5 text-sm font-bold">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
               )}
@@ -227,9 +227,9 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             {picked !== null && (
               <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 rounded-2xl bg-white p-4 text-night">
                 <div className="font-display text-lg font-extrabold">{picked === q.ans ? "Richtig! 🎯" : `Falsch. Richtig ist ${LETTERS[q.ans]})`}</div>
-                {q.why && <ExplainableHtml skin="classic" q={q} html={q.why} className="answer mt-1 font-semibold" />}
+                {q.why && <ExplainableHtml skin="classic" target={questionTarget(q)} html={q.why} className="answer mt-1 font-semibold" />}
                 {q.src && <div className="mt-2 text-xs font-bold text-night/50">Quelle: {q.src}</div>}
-                <WhyButton skin="classic" q={q} pick={picked} />
+                <WhyButton skin="classic" target={questionTarget(q)} pick={picked} />
               </motion.div>
             )}
             <div className="h-3 shrink-0" />

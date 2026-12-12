@@ -26,7 +26,7 @@ export function highlightTerms(html: string, re: RegExp | null): string {
             const k = m.toLowerCase().replace(/\s+/g, " ");
             if (seen.has(k)) return m;
             seen.add(k);
-            return `<button type="button" class="gl-term" data-term="${attr(m.replace(/\s+/g, " "))}">${m}</button>`;
+            return `<button type="button" class="gl-term" data-ai data-term="${attr(m.replace(/\s+/g, " "))}">${m}</button>`;
           }),
     )
     .join("");

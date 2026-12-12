@@ -3,8 +3,8 @@
 
 /** Modell für die Erklärungen zur Laufzeit. Hier ändern, um ein anderes Modell zu nutzen. */
 export const EXPLAIN_MODEL = "gpt-5.4-nano";
-/** Antwortlänge: „Warum ist das richtig?“ bzw. Begriffserklärung. */
-export const MAX_TOKENS = { why: 200, term: 120 } as const;
+/** Antwortlänge: „Warum ist das richtig?“ (Prüfungsfrage), „Erklär mir das“ (Karteikarte), Begriffserklärung. */
+export const MAX_TOKENS = { why: 200, card: 200, term: 120 } as const;
 
 export type ExplainKind = keyof typeof MAX_TOKENS;
 export type Week = "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" | "g";
@@ -45,19 +45,33 @@ Regeln:
 - Keine Einleitung, keine Wiederholung der Frage.
 - Reiner Text ohne Markdown (keine Sternchen, keine Aufzählungen).`;
 
+const CARD_RULES = `Du bist ein Tutor für die TUM-Klausur "Foundations of Entrepreneurial Business".
+Der Lernende sieht eine Karteikarte (Frage und Antwort) und will kurz verstehen, warum die Antwort so ist.
+
+Regeln:
+- Antworte auf Englisch.
+- Maximal 3 Sätze, insgesamt höchstens 70 Wörter.
+- Satz 1: Der Kern der Antwort in eigenen Worten, so wie es in der Vorlesung erklärt wird (warum das so ist).
+- Satz 2: Ein Beispiel aus der Vorlesung oder eine typische Verwechslung, auf die man in der Klausur achten muss.
+- Stütze dich nur auf das Kursmaterial. Steht das Thema dort nicht, antworte trotzdem kurz und schreibe davor "(nicht im Kursmaterial)".
+- Keine Einleitung, keine Wiederholung der Frage.
+- Reiner Text ohne Markdown (keine Sternchen, keine Aufzählungen).`;
+
+const RULES: Record<ExplainKind, string> = { why: WHY_RULES, card: CARD_RULES, term: TERM_RULES };
+
 /**
  * System-Prompt: Regeln + Spickzettel der Woche. Bleibt pro (Art, Woche) immer gleich und steht vorne,
  * damit das Prompt-Caching von OpenAI greift. Alles, was sich pro Klick ändert, kommt in buildInput().
  */
 export function buildInstructions(kind: ExplainKind, week: Week, cheatsheet: string): string {
-  return `${kind === "term" ? TERM_RULES : WHY_RULES}\n\nKURSMATERIAL (${WEEK_LABEL[week]}):\n${cheatsheet}`;
+  return `${RULES[kind]}\n\nKURSMATERIAL (${WEEK_LABEL[week]}):\n${cheatsheet}`;
 }
 
 export type ExplainRequest = {
   kind: ExplainKind;
   week: Week;
-  question: string; // Fragetext
-  answer: string; // richtige Antwort (Text)
+  question: string; // Fragetext bzw. Vorderseite der Karteikarte
+  answer: string; // richtige Antwort bzw. Rückseite (Text)
   options?: string[]; // nur „why“: alle Optionen
   picked?: string; // nur „why“: gewählte Antwort (Text)
   term?: string; // nur „term“
@@ -65,6 +79,7 @@ export type ExplainRequest = {
 
 export function buildInput(r: ExplainRequest): string {
   if (r.kind === "term") return `Begriff: ${r.term}\nKontext der Karte: ${r.question}\nRichtige Antwort: ${r.answer}`;
+  if (r.kind === "card") return `Karteikarte\nFrage: ${r.question}\nAntwort: ${r.answer}`;
   const opts = (r.options ?? []).map((o, i) => `${"abcde"[i]}) ${o}`).join("\n");
   const right = r.picked === r.answer;
   return `Frage: ${r.question}\nOptionen:\n${opts}\nRichtige Antwort: ${r.answer}\nGewählte Antwort: ${r.picked ?? "-"}${right ? " (richtig)" : " (falsch)"}`;
@@ -73,7 +88,12 @@ export function buildInput(r: ExplainRequest): string {
 /** Normalisierter Begriff für Cache-Schlüssel. */
 export const normTerm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim();
 
-/** Cache-Schlüssel: „Warum richtig“ pro Frage-ID (+ gewählte Option), Begriff pro Begriff + Woche. */
-export function cacheKey(kind: ExplainKind, a: { qid?: string; pick?: number; term?: string; week: Week }): string {
-  return kind === "why" ? `why:${a.qid}:${a.pick ?? "-"}` : `term:${a.week}:${normTerm(a.term ?? "")}`;
+/** Worauf sich eine Erklärung bezieht: Prüfungsfrage (qid) oder Karteikarte (cid). */
+export type Target = { qid?: string; cid?: string; week: Week };
+
+/** Cache-Schlüssel: „Warum richtig“ pro Frage-ID (+ gewählte Option), Karteikarte pro Karten-ID, Begriff pro Begriff + Woche. */
+export function cacheKey(kind: ExplainKind, a: Target & { pick?: number; term?: string }): string {
+  if (kind === "why") return `why:${a.qid}:${a.pick ?? "-"}`;
+  if (kind === "card") return `card:${a.cid}`;
+  return `term:${a.week}:${normTerm(a.term ?? "")}`;
 }

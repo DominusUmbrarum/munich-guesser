@@ -5,26 +5,33 @@ import { createPortal } from "react-dom";
 import glossary from "@/lib/ai/glossary.json";
 import { SOURCE_LABEL, explain, type Explained } from "@/lib/ai/client";
 import { highlightTerms, termRegex } from "@/lib/ai/highlight";
-import { WEEKS, type Week } from "@/lib/ai/prompts";
+import { WEEKS, type Target, type Week } from "@/lib/ai/prompts";
+import { DECK_BY_ID, type Card } from "@/lib/plan";
 import type { Question } from "@/lib/questions";
 
 type Skin = "aura" | "classic";
 
 const GLOSSARY_RE = termRegex(Object.values(glossary as Record<string, string[]>).flat());
 const weekOf = (q: Question): Week => (WEEKS.includes(q.topic as Week) ? (q.topic as Week) : "g");
+/** Erklär-Ziel einer Prüfungsfrage bzw. einer Karteikarte. */
+export const questionTarget = (q: Question): Target => ({ qid: q.id, week: weekOf(q) });
+export function cardTarget(c: Card): Target {
+  const d = DECK_BY_ID.get(c.deck);
+  return { cid: c.id, week: d && !d.guest ? (`w${d.week}` as Week) : "g" };
+}
 const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const MAX_SELECTION = 60;
 
 /** Framer-Drag (Wischen zur nächsten Karte) soll Markieren von Text nicht verhindern. */
-function useNoDrag<T extends HTMLElement>() {
+function useNoDrag<T extends HTMLElement>(enabled: boolean) {
   const ref = useRef<T>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el || !enabled) return;
     const stop = (e: PointerEvent) => e.stopPropagation();
     el.addEventListener("pointerdown", stop);
     return () => el.removeEventListener("pointerdown", stop);
-  }, []);
+  }, [enabled]);
   return ref;
 }
 
@@ -45,7 +52,7 @@ function SourceBadge({ source, skin }: { source: Explained["source"]; skin: Skin
 }
 
 /** Kleines Popover mit der Kurzerklärung eines Begriffs. */
-function TermPopover({ q, term, anchor, skin, onClose }: { q: Question; term: string; anchor: Anchor; skin: Skin; onClose: () => void }) {
+function TermPopover({ target, term, anchor, skin, onClose }: { target: Target; term: string; anchor: Anchor; skin: Skin; onClose: () => void }) {
   const [res, setRes] = useState<Explained | null>(null);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -55,13 +62,13 @@ function TermPopover({ q, term, anchor, skin, onClose }: { q: Question; term: st
     let live = true;
     setRes(null);
     setError(null);
-    explain("term", { qid: q.id, week: weekOf(q), term })
+    explain("term", { ...target, term })
       .then((r) => live && setRes(r))
       .catch((e: Error) => live && setError(e.message));
     return () => {
       live = false;
     };
-  }, [q, term]);
+  }, [target.qid, target.cid, target.week, term]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // unter dem Begriff, bei Platzmangel darüber; seitlich im Fenster halten
   useLayoutEffect(() => {
@@ -79,17 +86,21 @@ function TermPopover({ q, term, anchor, skin, onClose }: { q: Question; term: st
     const outside = (e: PointerEvent) => {
       if (box.current && !box.current.contains(e.target as Node)) onClose();
     };
-    const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation(); // Escape schließt nur das Popover, nicht die ganze Lernrunde
+      onClose();
+    };
     const scroll = (e: Event) => {
       if (!box.current?.contains(e.target as Node)) onClose();
     };
     document.addEventListener("pointerdown", outside, true);
-    document.addEventListener("keydown", key);
+    document.addEventListener("keydown", key, true);
     window.addEventListener("scroll", scroll, true);
     window.addEventListener("resize", onClose);
     return () => {
       document.removeEventListener("pointerdown", outside, true);
-      document.removeEventListener("keydown", key);
+      document.removeEventListener("keydown", key, true);
       window.removeEventListener("scroll", scroll, true);
       window.removeEventListener("resize", onClose);
     };
@@ -102,6 +113,7 @@ function TermPopover({ q, term, anchor, skin, onClose }: { q: Question; term: st
   return createPortal(
     <div
       ref={box}
+      data-ai
       role="dialog"
       aria-label={`Erklärung: ${term}`}
       className={`fixed z-[100] w-[min(22rem,calc(100vw-16px))] p-4 ${shell}`}
@@ -130,8 +142,25 @@ function TermPopover({ q, term, anchor, skin, onClose }: { q: Question; term: st
  * HTML einer Karte (Frage oder Erklärung) mit klickbaren Glossar-Begriffen. Eigene Markierungen
  * (höchstens 6 Wörter) lassen sich über den eingeblendeten Knopf „Erklären“ ebenfalls erklären.
  */
-export function ExplainableHtml({ q, html, skin = "aura", className, highlight = true, as: Tag = "div" }: { q: Question; html: string; skin?: Skin; className?: string; highlight?: boolean; as?: "div" | "h2" }) {
-  const ref = useNoDrag<HTMLDivElement>();
+export function ExplainableHtml({
+  target,
+  html,
+  skin = "aura",
+  className,
+  highlight = true,
+  noDrag = true,
+  as: Tag = "div",
+}: {
+  target: Target;
+  html: string;
+  skin?: Skin;
+  className?: string;
+  highlight?: boolean;
+  /** Wischen der umgebenden Karte hier abschalten, damit man Text markieren kann (Prüfungsfragen) */
+  noDrag?: boolean;
+  as?: "div" | "h2";
+}) {
+  const ref = useNoDrag<HTMLDivElement>(noDrag);
   const [open, setOpen] = useState<{ term: string; anchor: Anchor } | null>(null);
   const [sel, setSel] = useState<{ term: string; anchor: Anchor } | null>(null);
   const marked = useMemo(() => (highlight ? highlightTerms(html, GLOSSARY_RE) : html), [html, highlight]);
@@ -167,6 +196,7 @@ export function ExplainableHtml({ q, html, skin = "aura", className, highlight =
         !open &&
         createPortal(
           <button
+            data-ai
             onPointerDown={(e) => e.preventDefault()} // Markierung beim Tippen nicht verlieren
             onClick={() => {
               setOpen(sel);
@@ -180,13 +210,18 @@ export function ExplainableHtml({ q, html, skin = "aura", className, highlight =
           </button>,
           document.body,
         )}
-      {open && <TermPopover q={q} term={open.term} anchor={open.anchor} skin={skin} onClose={close} />}
+      {open && <TermPopover target={target} term={open.term} anchor={open.anchor} skin={skin} onClose={close} />}
     </>
   );
 }
 
-/** Knopf „Warum ist das richtig?“: kurze Erklärung zur richtigen und zur gewählten Antwort. */
-export function WhyButton({ q, pick, skin = "aura" }: { q: Question; pick: number; skin?: Skin }) {
+/**
+ * KI-Knopf mit Antwortfeld. Prüfungsfrage: „Warum ist das richtig?“ (mit der gewählten Antwort).
+ * Karteikarte: „Erklär mir das“ (warum die Antwort auf der Rückseite so ist).
+ */
+export function WhyButton({ target, pick, skin = "aura", label }: { target: Target; pick?: number; skin?: Skin; label?: string }) {
+  const kind = target.cid ? "card" : "why";
+  const title = label ?? (kind === "card" ? "Erklär mir das" : "Warum ist das richtig?");
   const [res, setRes] = useState<Explained | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -194,13 +229,13 @@ export function WhyButton({ q, pick, skin = "aura" }: { q: Question; pick: numbe
     setRes(null);
     setError(null);
     setBusy(false);
-  }, [q.id, pick]);
+  }, [target.qid, target.cid, pick]);
 
   const run = async () => {
     setBusy(true);
     setError(null);
     try {
-      setRes(await explain("why", { qid: q.id, week: weekOf(q), pick }));
+      setRes(await explain(kind, { ...target, pick }));
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -214,20 +249,27 @@ export function WhyButton({ q, pick, skin = "aura" }: { q: Question; pick: numbe
       : "rounded-full bg-fg/[0.08] px-4 py-2 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13] disabled:opacity-60";
   if (!res)
     return (
-      <div className="mt-3">
-        <button onClick={run} disabled={busy} className={btn}>
-          {busy ? "KI denkt nach …" : "✨ Warum ist das richtig?"}
+      <div className="mt-3" data-ai>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            run();
+          }}
+          disabled={busy}
+          className={btn}
+        >
+          {busy ? "KI denkt nach …" : `✨ ${title}`}
         </button>
         {error && <div className="mt-2 text-sm text-rose">{error}</div>}
       </div>
     );
   return (
-    <div className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
+    <div data-ai className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60 text-night" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={`text-xs font-semibold uppercase tracking-wide ${skin === "classic" ? "text-isar" : "text-ink/55"}`}>✨ Warum ist das richtig?</span>
+        <span className={`text-xs font-semibold uppercase tracking-wide ${skin === "classic" ? "text-isar" : "text-ink/55"}`}>✨ {title}</span>
         <SourceBadge source={res.source} skin={skin} />
       </div>
-      <ExplainableHtml q={q} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" />
+      <ExplainableHtml target={target} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" />
     </div>
   );
 }
