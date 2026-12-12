@@ -149,6 +149,7 @@ export function ExplainableHtml({
   className,
   highlight = true,
   noDrag = true,
+  selectable = true,
   as: Tag = "div",
 }: {
   target: Target;
@@ -158,6 +159,8 @@ export function ExplainableHtml({
   highlight?: boolean;
   /** Wischen der umgebenden Karte hier abschalten, damit man Text markieren kann (Prüfungsfragen) */
   noDrag?: boolean;
+  /** Eigene Markierungen erlauben (aus bei Karteikarten: dort wird die Karte gezogen, nur markierte Begriffe sind klickbar) */
+  selectable?: boolean;
   as?: "div" | "h2";
 }) {
   const ref = useNoDrag<HTMLDivElement>(noDrag);
@@ -176,6 +179,7 @@ export function ExplainableHtml({
 
   // eigene Markierung erkennen
   useEffect(() => {
+    if (!selectable) return;
     const check = () => {
       const s = window.getSelection();
       const el = ref.current;
@@ -186,12 +190,12 @@ export function ExplainableHtml({
     };
     document.addEventListener("selectionchange", check);
     return () => document.removeEventListener("selectionchange", check);
-  }, [ref]);
+  }, [ref, selectable]);
 
   const chip = skin === "classic" ? "bg-brezn text-night font-display font-extrabold" : "bg-ink text-void font-medium";
   return (
     <>
-      <Tag ref={ref as React.Ref<HTMLDivElement & HTMLHeadingElement>} className={`select-text ${className ?? ""}`} style={{ WebkitUserSelect: "text", userSelect: "text" }} onClick={onClick} dangerouslySetInnerHTML={{ __html: marked }} />
+      <Tag ref={ref as React.Ref<HTMLDivElement & HTMLHeadingElement>} className={`${selectable ? "select-text " : ""}${className ?? ""}`} style={selectable ? { WebkitUserSelect: "text", userSelect: "text" } : undefined} onClick={onClick} dangerouslySetInnerHTML={{ __html: marked }} />
       {sel &&
         !open &&
         createPortal(

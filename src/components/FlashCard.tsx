@@ -28,9 +28,6 @@ export function cornerAt(dx: number, dy: number, min = THRESHOLD): Rating | null
   return left ? (up ? 1 : 2) : up ? 4 : 3;
 }
 
-/** Zeitpunkt des letzten Mausklicks: zweiter Klick kurz danach = Doppelklick zum Markieren eines Worts */
-let lastMouseDown = 0;
-
 /**
  * Karteikarte. Tippen dreht sie um, danach lässt sie sich frei in eine der vier Ecken ziehen.
  * `suggest`: die KI-Bewertung – die Karte rutscht von selbst ein Stück in die passende Ecke.
@@ -134,11 +131,8 @@ export function FlashCard({
       dragMomentum={false}
       dragElastic={1}
       onPointerDown={(e) => {
-        const el = e.target as HTMLElement;
-        // KI-Elemente (Begriffe, Knopf, Popover) sind klickbar, Doppelklick markiert ein Wort in der Antwort
-        const dbl = e.pointerType === "mouse" && e.timeStamp - lastMouseDown < 400; // PointerEvent.detail ist in Chrome immer 0
-        if (e.pointerType === "mouse") lastMouseDown = e.timeStamp;
-        if (el.closest("[data-ai]") || (dbl && el.closest("[data-selectable]"))) return;
+        // Nur die markierten Begriffe und der KI-Knopf sind klickbar, überall sonst wird die Karte gezogen/umgedreht
+        if (flipped && (e.target as HTMLElement).closest("[data-ai]")) return;
         touchLast.current = e.pointerType !== "mouse";
         pressed.current = false;
         cancelPress();
@@ -252,9 +246,7 @@ export function FlashCard({
               style={{ touchAction: scrollable ? "pan-y" : "none" }}
               className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-5 text-base sm:px-10 sm:text-lg"
             >
-              <div data-selectable>
-                <ExplainableHtml target={cardTarget(card)} html={card.back} noDrag={false} />
-              </div>
+              <ExplainableHtml target={cardTarget(card)} html={card.back} noDrag={false} selectable={false} />
               {card.exam && (
                 <div className="mt-5 flex gap-3 rounded-3xl bg-fg/[0.07] p-4 text-sm sm:text-base">
                   <span className="mt-[0.5em] h-2 w-2 shrink-0 rounded-full bg-marker shadow-[0_0_10px_rgb(var(--marker)/0.7)]" />
