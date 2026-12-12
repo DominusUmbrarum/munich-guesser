@@ -1,12 +1,12 @@
 // Prompts und Konstanten für die KI-Erklärungen. Reines Modul ohne Browser- oder Node-APIs:
 // wird von der API-Route (/api/explain), den Skripten (scripts/ai) und dem Frontend genutzt.
 
-/** Modell für die Erklärungen zur Laufzeit. Hier ändern, um ein anderes Modell zu nutzen. */
-export const EXPLAIN_MODEL = "gpt-5.4-nano";
-/** Antwortlänge: „Warum ist das richtig?“ (Prüfungsfrage), „Erklär mir das“ (Karteikarte), Begriffserklärung. */
-export const MAX_TOKENS = { why: 200, card: 200, term: 120 } as const;
+// Modelle und Token-Grenzen stehen in ./config.ts.
+import { MODEL_DETAIL, MODEL_RUNTIME } from "./config";
 
-export type ExplainKind = keyof typeof MAX_TOKENS;
+export type ExplainKind = "why" | "card" | "term" | "detail";
+/** Welches Modell eine Erklärungsart nutzt: nur „Genauer erklären“ nimmt das größere Modell. */
+export const modelFor = (kind: ExplainKind) => (kind === "detail" ? MODEL_DETAIL : MODEL_RUNTIME);
 export type Week = "w1" | "w2" | "w3" | "w4" | "w5" | "w6" | "w7" | "g";
 export const WEEKS: Week[] = ["w1", "w2", "w3", "w4", "w5", "w6", "w7", "g"];
 export const WEEK_LABEL: Record<Week, string> = {
@@ -57,7 +57,20 @@ Regeln:
 - Keine Einleitung, keine Wiederholung der Frage.
 - Reiner Text ohne Markdown (keine Sternchen, keine Aufzählungen).`;
 
-const RULES: Record<ExplainKind, string> = { why: WHY_RULES, card: CARD_RULES, term: TERM_RULES };
+const DETAIL_RULES = `Du bist ein Tutor für die TUM-Klausur "Foundations of Entrepreneurial Business".
+Der Lernende hat die Kurzerklärung schon gesehen und will das Thema jetzt genauer verstehen.
+
+Regeln:
+- Antworte auf Englisch.
+- Höchstens 6 Sätze, insgesamt höchstens 150 Wörter.
+- Erkläre das zugrunde liegende Konzept so, wie es in der Vorlesung definiert wird, und warum die richtige Antwort daraus folgt.
+- Bei einer Multiple-Choice-Frage: sag zu jeder falschen Option in einem kurzen Satz, warum sie nicht passt.
+- Nenne ein Beispiel aus der Vorlesung und einen typischen Klausur-Fallstrick.
+- Stütze dich nur auf das Kursmaterial. Steht das Thema dort nicht, antworte trotzdem kurz und schreibe davor "(nicht im Kursmaterial)".
+- Keine Einleitung, keine Wiederholung der Frage.
+- Reiner Text ohne Markdown (keine Sternchen, keine Aufzählungen).`;
+
+const RULES: Record<ExplainKind, string> = { why: WHY_RULES, card: CARD_RULES, term: TERM_RULES, detail: DETAIL_RULES };
 
 /**
  * System-Prompt: Regeln + Spickzettel der Woche. Bleibt pro (Art, Woche) immer gleich und steht vorne,
@@ -79,8 +92,9 @@ export type ExplainRequest = {
 
 export function buildInput(r: ExplainRequest): string {
   if (r.kind === "term") return `Begriff: ${r.term}\nKontext der Karte: ${r.question}\nRichtige Antwort: ${r.answer}`;
-  if (r.kind === "card") return `Karteikarte\nFrage: ${r.question}\nAntwort: ${r.answer}`;
+  if (r.kind === "card" || (r.kind === "detail" && !r.options)) return `Karteikarte\nFrage: ${r.question}\nAntwort: ${r.answer}`;
   const opts = (r.options ?? []).map((o, i) => `${"abcde"[i]}) ${o}`).join("\n");
+  if (r.kind === "detail") return `Frage: ${r.question}\nOptionen:\n${opts}\nRichtige Antwort: ${r.answer}`;
   const right = r.picked === r.answer;
   return `Frage: ${r.question}\nOptionen:\n${opts}\nRichtige Antwort: ${r.answer}\nGewählte Antwort: ${r.picked ?? "-"}${right ? " (richtig)" : " (falsch)"}`;
 }
@@ -91,8 +105,9 @@ export const normTerm = (t: string) => t.toLowerCase().replace(/\s+/g, " ").trim
 /** Worauf sich eine Erklärung bezieht: Prüfungsfrage (qid) oder Karteikarte (cid). */
 export type Target = { qid?: string; cid?: string; week: Week };
 
-/** Cache-Schlüssel: „Warum richtig“ pro Frage-ID (+ gewählte Option), Karteikarte pro Karten-ID, Begriff pro Begriff + Woche. */
+/** Cache-Schlüssel: „Warum richtig“ pro Frage-ID (+ gewählte Option), Karteikarte pro Karten-ID, Begriff pro Begriff + Woche, „Genauer erklären“ separat pro Frage/Karte. */
 export function cacheKey(kind: ExplainKind, a: Target & { pick?: number; term?: string }): string {
+  if (kind === "detail") return a.qid ? `detail:q:${a.qid}` : `detail:c:${a.cid}`;
   if (kind === "why") return `why:${a.qid}:${a.pick ?? "-"}`;
   if (kind === "card") return `card:${a.cid}`;
   return `term:${a.week}:${normTerm(a.term ?? "")}`;
