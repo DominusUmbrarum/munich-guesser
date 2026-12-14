@@ -112,3 +112,34 @@ export function cacheKey(kind: ExplainKind, a: Target & { pick?: number; term?: 
   if (kind === "card") return `card:${a.cid}`;
   return `term:${a.week}:${normTerm(a.term ?? "")}`;
 }
+
+export type ParsedKey =
+  | { kind: "why"; qid: string; pick: number }
+  | { kind: "card"; cid: string }
+  | { kind: "detail"; qid?: string; cid?: string }
+  | { kind: "term"; week: Week; term: string };
+
+/** Gegenstück zu cacheKey(): zerlegt einen Schlüssel strukturell (ob qid/cid existieren, prüft der Aufrufer). null = ungültig. */
+export function parseCacheKey(key: string): ParsedKey | null {
+  if (key.length > 200) return null;
+  const id = (s: string) => /^[\w.-]{1,80}$/.test(s);
+  const [kind, ...rest] = key.split(":");
+  const tail = rest.join(":");
+  if (kind === "why") {
+    const m = /^([\w.-]{1,80}):(\d{1,2})$/.exec(tail);
+    return m ? { kind, qid: m[1], pick: Number(m[2]) } : null;
+  }
+  if (kind === "card") return id(tail) ? { kind, cid: tail } : null;
+  if (kind === "detail") {
+    const m = /^([qc]):([\w.-]{1,80})$/.exec(tail);
+    return m ? (m[1] === "q" ? { kind, qid: m[2] } : { kind, cid: m[2] }) : null;
+  }
+  if (kind === "term") {
+    const i = tail.indexOf(":");
+    const week = tail.slice(0, i) as Week;
+    const term = tail.slice(i + 1);
+    if (i < 0 || !WEEKS.includes(week) || !term || term.length > 60 || term.split(" ").length > 6 || term !== normTerm(term)) return null;
+    return { kind, week, term };
+  }
+  return null;
+}

@@ -31,3 +31,20 @@ export async function cachePut(row: { key: string; kind: string; week: string; t
     });
   } catch {}
 }
+
+/** Mehrere Einträge auf einmal; vorhandene Schlüssel bleiben unverändert (ignore-duplicates). */
+export async function cachePutMany(rows: { key: string; kind: string; week: string; text: string; model: string }[]): Promise<boolean> {
+  const sk = serviceKey();
+  if (!sk || rows.length === 0) return false;
+  try {
+    const res = await fetch(table(), {
+      method: "POST",
+      headers: { ...headers(sk), Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify(rows),
+      signal: AbortSignal.timeout(8_000),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
