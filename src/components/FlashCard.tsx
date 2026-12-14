@@ -6,6 +6,7 @@ import { parseDay } from "@/lib/srs";
 import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
 import { ExplainableHtml, WhyButton, cardTarget } from "./AiExplain";
+import { ExamButton } from "./ExamQuestions";
 
 const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
 
@@ -46,6 +47,8 @@ export function FlashCard({
   disableFlip,
   suggest,
   tags = [],
+  exams = 0,
+  onExams,
 }: {
   /** Position der Karte; liegt beim Aufrufer, damit der Hintergrund auf das Ziehen reagieren kann */
   x: MotionValue<number>;
@@ -65,6 +68,9 @@ export function FlashCard({
   suggest?: Rating | null;
   /** Klausur-Fokus / Schwache Karte */
   tags?: CardTag[];
+  /** Anzahl passender Prüfungsfragen; > 0 zeigt auf der Rückseite „Prüfungsfragen anzeigen“ */
+  exams?: number;
+  onExams?: () => void;
 }) {
   const rotate = useTransform(x, [-300, 0, 300], [-12, 0, 12]);
   const controls = useDragControls();
@@ -271,7 +277,7 @@ export function FlashCard({
                   </span>
                 </div>
               )}
-              {flipped && <WhyButton target={cardTarget(card)} />}
+              {flipped && <WhyButton target={cardTarget(card)} extra={exams > 0 && onExams ? <ExamButton count={exams} onClick={onExams} /> : undefined} />}
             </div>
           </div>
         </div>

@@ -306,20 +306,31 @@ function DetailButton({ target, skin }: { target: Target; skin: Skin }) {
   );
 }
 
-export function WhyButton({ target, pick, skin = "aura", label }: { target: Target; pick?: number; skin?: Skin; label?: string }) {
+/** `extra`: weitere Knöpfe in derselben Reihe (z. B. „Prüfungsfragen anzeigen“), bleiben auch nach der Erklärung sichtbar. */
+export function WhyButton({ target, pick, skin = "aura", label, extra }: { target: Target; pick?: number; skin?: Skin; label?: string; extra?: React.ReactNode }) {
   const kind = target.cid ? "card" : "why";
   const title = label ?? (kind === "card" ? "Erklär mir das" : "Warum ist das richtig?");
   const { res, error, busy, run } = useExplain(kind, target, pick);
   if (!res)
     return (
       <div className="mt-3" data-ai>
-        <AiButton title={`✨ ${title}`} busy={busy} onClick={run} skin={skin} />
+        <div className="flex flex-wrap items-center gap-2">
+          <AiButton title={`✨ ${title}`} busy={busy} onClick={run} skin={skin} />
+          {extra}
+        </div>
         {error && <div className="mt-2 text-sm text-rose">{error}</div>}
       </div>
     );
   return (
-    <AnswerBox title={`✨ ${title}`} res={res} target={target} skin={skin}>
-      <DetailButton target={target} skin={skin} />
-    </AnswerBox>
+    <>
+      <AnswerBox title={`✨ ${title}`} res={res} target={target} skin={skin}>
+        <DetailButton target={target} skin={skin} />
+      </AnswerBox>
+      {extra && (
+        <div className="mt-3" data-ai>
+          {extra}
+        </div>
+      )}
+    </>
   );
 }

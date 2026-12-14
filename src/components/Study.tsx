@@ -11,6 +11,8 @@ import { play } from "@/lib/sound";
 import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib/srs";
 import { api } from "@/lib/supabase";
 import { DeleteHint } from "@/components/DeleteHint";
+import { relatedQuestions } from "@/lib/related";
+import { ExamQuestions } from "./ExamQuestions";
 import { CORNER, FlashCard, THRESHOLD, cornerAt } from "./FlashCard";
 import { Button, DotNumber, Icon } from "./ui";
 
@@ -40,6 +42,8 @@ type Props = {
   typed: boolean;
   /** KI wählt die Ecke und übernimmt sie automatisch (sonst nur Prüfung + Feedback) */
   autoRate: boolean;
+  /** Antworten auf Prüfungsfragen unter der Karte zählen wie im Quiz */
+  recordQuiz?: (qid: string, correct: boolean, day: string, now: number) => void;
 };
 
 const VERDICT_UI = {
@@ -69,7 +73,7 @@ function shuffle<T>(a: T[]): T[] {
   return b;
 }
 
-export function Study({ session, states, record, removeCard, extra, addExtra, onClose, typed, autoRate }: Props) {
+export function Study({ session, states, record, removeCard, extra, addExtra, onClose, typed, autoRate, recordQuiz }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -100,6 +104,15 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const x = useMotionValue(0); // Position der Karte: auch der Hintergrund liest sie
   const y = useMotionValue(0);
   const suggest = verdict && autoRate && !preview ? ratingFor(verdict) : null;
+  // Prüfungsfragen zur Karte: erscheinen unter der Lernfläche, die Seite wird dann scrollbar
+  const page = useRef<HTMLDivElement>(null);
+  const [examsOpen, setExamsOpen] = useState(false);
+  const scrolledDown = () => !!page.current && page.current.scrollTop > window.innerHeight * 0.4;
+  const toCard = () => page.current?.scrollTo({ top: 0, behavior: "smooth" });
+  const closeExams = () => {
+    setExamsOpen(false);
+    page.current?.scrollTo({ top: 0 });
+  };
 
   // Lernkarten werden mit der Zeit fällig: Uhr regelmäßig weiterdrehen
   useEffect(() => {
@@ -115,6 +128,14 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   }, [currentId, session.kind, cram, states, extra, now, focus]);
 
   const card = currentId ? CARD_BY_ID.get(currentId) ?? null : null;
+  const related = useMemo(() => (card ? relatedQuestions(card.id) : []), [card]);
+  const openExams = () => {
+    setExamsOpen(true);
+    requestAnimationFrame(() => {
+      const el = page.current?.querySelector<HTMLElement>("[data-exams]");
+      if (el) page.current!.scrollTo({ top: el.offsetTop, behavior: "smooth" });
+    });
+  };
   const st = card ? stateOf(states, card.id) : null;
   const c = session.kind === "srs" ? counts(states, now, extra, focus) : null;
   const finished = !card;
@@ -207,6 +228,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     setFling(null);
     setNow(t);
     setCurrentId(null);
+    closeExams();
     busy.current = false;
   };
 
@@ -223,6 +245,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     setHover(null);
     setFling(null);
     setCurrentId(null);
+    closeExams();
   };
 
   useEffect(() => {
@@ -234,6 +257,11 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   // Tastatur (Laptop)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Unten bei den Prüfungsfragen gelten deren Tasten; Escape führt zurück zur Karte
+      if (scrolledDown() || (e.target as HTMLElement)?.closest?.("[data-exams]")) {
+        if (e.key === "Escape") toCard();
+        return;
+      }
       if (e.key === "Escape") return onClose();
       if (!card) return;
       if ((e.target as HTMLElement)?.tagName === "TEXTAREA") return; // beim Tippen keine Kürzel
@@ -265,7 +293,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
   const showCorners = !!card && !preview && (!typed || flipped);
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-void">
+    <div ref={page} className={`fixed inset-0 z-50 bg-void ${examsOpen ? "overflow-y-auto overscroll-contain" : "overflow-hidden"}`}>
+    <div className="relative flex h-[100dvh] flex-col overflow-hidden">
       {card && <PageTint deck={card.deck} />}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgb(var(--fg)/0.09),transparent_60%)]" />
       {/* Die vier Ecken des Bildschirms färben sich, wenn die Karte dorthin gezogen wird */}
@@ -342,6 +371,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               disableFlip={typed}
               suggest={suggest}
               tags={cardTags(card, st)}
+              exams={related.length}
+              onExams={openExams}
             />
           </div>
         ) : (
@@ -437,6 +468,16 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
           )}
         </div>
       )}
+    </div>
+    {examsOpen && card && related.length > 0 && (
+      <ExamQuestions
+        key={card.id}
+        card={card}
+        questions={related}
+        onBack={toCard}
+        onAnswer={preview || !recordQuiz ? undefined : (qid, ok) => recordQuiz(qid, ok, dayKey(), Date.now())}
+      />
+    )}
     </div>
   );
 }
