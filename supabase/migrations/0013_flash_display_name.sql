@@ -1,4 +1,4 @@
--- Bestenliste: optionaler Anzeigename (flash_profile.display_name). Ohne Eintrag bleibt es beim Teil der E-Mail vor dem @.
+-- Bestenliste: optionaler Anzeigename (flash_profile.display_name). Ohne Eintrag gilt weiter flash_accounts.username bzw. der bisherige Fallback. Baut auf 0012_flash_security_accounts auf.
 -- Rein additiv: neue nullable Spalte, flash_leaderboard() liefert dieselben Spalten wie zuvor.
 
 alter table public.flash_profile
@@ -79,7 +79,10 @@ begin
     group by f.user_id
   )
   select
-    coalesce(nullif(btrim(p.display_name), ''), split_part(u.email, '@', 1))::text,
+    coalesce(nullif(btrim(p.display_name), ''),
+             a.username,
+             case when u.email like '%@users.muenchen-guessr.app' then split_part(u.email, '@', 1) end,
+             'Nutzer ' || left(u.id::text, 4))::text,
     (u.id = v_me),
     coalesce(p.hidden, false),
     coalesce(d.today, 0)::int,
@@ -92,6 +95,7 @@ begin
     least(coalesce(d.quiz_today, 0), coalesce(d.today, 0))::int,
     least(coalesce(c.quiz_all, 0), coalesce(d.total, 0))::int
   from auth.users u
+  left join public.flash_accounts a on a.user_id = u.id
   left join cards c on c.user_id = u.id
   left join days d on d.user_id = u.id
   left join streaks st on st.user_id = u.id
