@@ -6,11 +6,20 @@ test("htmlToText macht Listen lesbar", () => {
   assert.equal(htmlToText("<ul><li>Eins <b>zwei</b></li><li>A &amp; B</li></ul>"), "- Eins zwei\n- A & B");
 });
 
+test("htmlToText mit keepBold markiert Kernbegriffe", () => {
+  assert.equal(htmlToText("<ul><li>Eins <b>zwei</b></li><li><strong>A</strong> &amp; B</li></ul>", true), "- Eins **zwei**\n- **A** & B");
+});
+
+test("Prompt gewichtet hervorgehobene Kernpunkte", () => {
+  assert.match(GRADER_PROMPT, /KERNPUNKTE/);
+  assert.match(GRADER_PROMPT, /Nebendetail/);
+});
+
 test("Prompt enthält Frage, Musterlösung und Antwort getrennt", () => {
   const m = buildUserMessage("F?", "<b>M</b>", "meine Antwort");
   assert.match(GRADER_PROMPT, /fairer Prüfer/);
   assert.match(GRADER_PROMPT, /JSON/); // nötig für das JSON-Format der API
-  assert.match(m, /FRAGE:\nF\?\n\nMUSTERLÖSUNG:\nM\n\nANTWORT/);
+  assert.match(m, /FRAGE:\nF\?\n\nMUSTERLÖSUNG \(Kernpunkte in \*\*…\*\*\):\n\*\*M\*\*\n\nANTWORT/);
   assert.match(m, /meine Antwort/);
 });
 

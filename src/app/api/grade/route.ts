@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createHash } from "node:crypto";
 import { DAILY_LIMIT_MESSAGE, MAX_TOKENS, MODEL_RUNTIME } from "@/lib/ai/config";
-import { GRADER_PROMPT, VERDICT_SCHEMA, buildUserMessage, parseVerdict } from "@/lib/grade";
+import { GRADER_PROMPT, GRADER_VERSION, VERDICT_SCHEMA, buildUserMessage, parseVerdict } from "@/lib/grade";
 import { cacheGet, cachePut } from "@/lib/server/aiCache";
 import { loggedInUser, rateLimiter, sameOrigin } from "@/lib/server/guard";
 import { callOpenAI } from "@/lib/server/openai";
@@ -34,7 +34,7 @@ export async function POST(req: Request) {
 
   // Antwort-Cache: gleiche Karte + gleiche (normalisierte) Antwort → kein zweiter Aufruf
   const norm = answer.toLowerCase().replace(/\s+/g, " ");
-  const ck = "grade:" + createHash("sha256").update(`${front}\u0000${back}\u0000${norm}`).digest("hex").slice(0, 32);
+  const ck = `grade${GRADER_VERSION}:` + createHash("sha256").update(`${front}\u0000${back}\u0000${norm}`).digest("hex").slice(0, 32);
   const hit = await cacheGet(ck);
   const cachedVerdict = hit ? parseVerdict(hit) : null;
   if (cachedVerdict) return NextResponse.json(cachedVerdict);
