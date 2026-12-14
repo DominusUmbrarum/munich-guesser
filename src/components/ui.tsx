@@ -17,6 +17,8 @@ const PATHS = {
   skip: "M5 6l7 6-7 6M13 6l6 6-6 6",
   sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4",
   moon: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z",
+  mic: "M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",
+  stop: "M8 8h8v8H8z",
 } as const;
 export function Icon({ name, size = 18, className }: { name: keyof typeof PATHS; size?: number; className?: string }) {
   return (
