@@ -1,17 +1,22 @@
 /// <reference lib="webworker" />
 // Web Worker: lädt Whisper einmal und transkribiert, ohne die Oberfläche zu blockieren.
 import { env, pipeline } from "@huggingface/transformers";
-import { WHISPER_DTYPE, WHISPER_MODEL } from "./config";
+import { MODEL_CACHE, WHISPER_DTYPE, WHISPER_MODEL } from "./config";
 import type { FromWorker, ToWorker } from "./protocol";
 
 env.allowLocalModels = false; // nur vom Hugging Face Hub laden …
 env.useBrowserCache = true; // … und danach aus dem Browser-Cache
+env.cacheKey = MODEL_CACHE;
+const onnx = env.backends.onnx as { wasm?: { numThreads?: number; wasmPaths?: { mjs?: string; wasm?: string } | string } };
+if (onnx.wasm) onnx.wasm.numThreads = 1; // ohne Cross-Origin-Isolation gibt es eh keine Threads
 
 type Device = keyof typeof WHISPER_DTYPE;
 type Asr = (audio: Float32Array, opts: Record<string, unknown>) => Promise<{ text: string } | { text: string }[]>;
 
 const post = (m: FromWorker) => self.postMessage(m);
 let loading: Promise<{ asr: Asr; device: Device }> | null = null;
+let allowWebGPU = false; // kommt mit der ersten Nachricht (auf iPhone/iPad aus)
+let lastPct = -1;
 
 async function hasWebGPU() {
   try {
@@ -27,7 +32,10 @@ async function create(device: Device) {
     device,
     dtype: WHISPER_DTYPE[device],
     progress_callback: (p: { status: string; progress?: number }) => {
-      if (p.status === "progress_total") post({ type: "progress", progress: p.progress ?? 0 });
+      // nur ganze Prozent melden: sonst rendert die App bei jedem Datenpaket neu
+      if (p.status !== "progress_total") return;
+      const pct = Math.floor(p.progress ?? 0);
+      if (pct !== lastPct) post({ type: "progress", progress: (lastPct = pct) });
     },
   });
   return { asr: asr as unknown as Asr, device };
@@ -36,7 +44,7 @@ async function create(device: Device) {
 function load(forceWasm = false) {
   if (!loading) {
     loading = (async () => {
-      if (!forceWasm && (await hasWebGPU())) {
+      if (!forceWasm && allowWebGPU && (await hasWebGPU())) {
         try {
           return await create("webgpu");
         } catch (e) {
@@ -76,6 +84,11 @@ async function transcribe(audio: Float32Array) {
 self.addEventListener("message", async (e: MessageEvent<ToWorker>) => {
   const msg = e.data;
   if (msg.type === "load") {
+    allowWebGPU = msg.webgpu;
+    // Ohne WebGPU reicht die schlanke CPU-Laufzeit (statt der großen „asyncify“-Variante für die GPU): weniger Speicher
+    const paths = onnx.wasm?.wasmPaths;
+    if (!allowWebGPU && paths && typeof paths === "object")
+      for (const k of ["mjs", "wasm"] as const) paths[k] = paths[k]?.replace(".asyncify.", ".");
     load().catch((err) => post({ type: "error", stage: "load", message: String(err?.message ?? err) }));
   } else if (msg.type === "transcribe") {
     try {
