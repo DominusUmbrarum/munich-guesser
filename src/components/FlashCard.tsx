@@ -7,6 +7,8 @@ import type { CardTag } from "@/lib/tags";
 import type { Rating } from "@/lib/srs";
 import { ExplainableHtml, WhyButton, cardTarget } from "./AiExplain";
 import { ExamButton } from "./ExamQuestions";
+import { FlagControl, FlagDot, type FlagPick } from "./Flag";
+import type { Flag } from "@/lib/flags";
 
 const DAY_SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
 
@@ -49,6 +51,8 @@ export function FlashCard({
   tags = [],
   exams = 0,
   onExams,
+  flag = null,
+  onFlag,
 }: {
   /** Position der Karte; liegt beim Aufrufer, damit der Hintergrund auf das Ziehen reagieren kann */
   x: MotionValue<number>;
@@ -71,6 +75,9 @@ export function FlashCard({
   /** Anzahl passender Prüfungsfragen; > 0 zeigt auf der Rückseite „Prüfungsfragen anzeigen“ */
   exams?: number;
   onExams?: () => void;
+  /** Eigene Markierung der Karte: Punkt oben rechts auf Vorder- und Rückseite, Knopf „Markieren“ auf der Rückseite */
+  flag?: Flag | null;
+  onFlag?: (p: FlagPick) => void;
 }) {
   const rotate = useTransform(x, [-300, 0, 300], [-12, 0, 12]);
   const controls = useDragControls();
@@ -222,7 +229,8 @@ export function FlashCard({
           {/* Vorderseite */}
           <div className="flip-face tile flex flex-col p-6 sm:p-10">
             <DeckAura tone={tone} counter={counter} />
-            <div className="flex flex-wrap items-center gap-2">
+            <FlagDot flag={flag} className="right-6 top-8 sm:right-10 sm:top-12" />
+            <div className="flex flex-wrap items-center gap-2 pr-6">
               {day && (
                 <span className="inline-flex items-center gap-2 rounded-full bg-shade/35 py-1 pl-2.5 pr-3 text-sm backdrop-blur" title="Der Tag, an dem diese Karte im Lernplan dran ist">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: tone, boxShadow: `0 0 8px ${tone}` }} />
@@ -257,7 +265,8 @@ export function FlashCard({
           {/* Rückseite */}
           <div className="flip-face flip-back tile flex flex-col overflow-hidden" style={{ backgroundColor: "rgb(var(--void2))" }}>
             <DeckAura tone={tone} counter={counter} soft />
-            <div className="border-b border-fg/10 px-6 pb-4 pt-6 sm:px-10">
+            <FlagDot flag={flag} className="right-6 top-7 sm:right-10" />
+            <div className="border-b border-fg/10 px-6 pb-4 pr-12 pt-6 sm:px-10 sm:pr-16">
               <div className="text-sm text-ink/50">{card.topic}</div>
               <div className="mt-1 text-lg font-light leading-snug tracking-tight text-ink/80 sm:text-xl" dangerouslySetInnerHTML={{ __html: card.front }} />
             </div>
@@ -277,7 +286,19 @@ export function FlashCard({
                   </span>
                 </div>
               )}
-              {flipped && <WhyButton target={cardTarget(card)} extra={exams > 0 && onExams ? <ExamButton count={exams} onClick={onExams} /> : undefined} />}
+              {flipped && (
+                <WhyButton
+                  target={cardTarget(card)}
+                  extra={
+                    (exams > 0 && onExams) || onFlag ? (
+                      <>
+                        {exams > 0 && onExams && <ExamButton count={exams} onClick={onExams} />}
+                        {onFlag && <FlagControl kind="card" flag={flag} onPick={onFlag} />}
+                      </>
+                    ) : undefined
+                  }
+                />
+              )}
             </div>
           </div>
         </div>

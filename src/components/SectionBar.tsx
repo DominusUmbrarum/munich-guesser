@@ -1,17 +1,24 @@
 "use client";
 
+import type { Flag, FlagGroup } from "@/lib/flags";
 import { LANES, SECTION_HINT, SECTION_LABEL, type Section } from "@/lib/priority";
 import type { Counts } from "@/lib/queue";
+import { FlagChips } from "./Flag";
 
 /**
  * Leiste oben im Lernmodus: zeigt, in welchem Bereich man gerade ist.
  * Reihenfolge: Schwach → Klausurrelevant → Anspruchsvoll → Gefestigt, danach die neuen Karten.
+ * Dahinter, durch einen feinen Strich getrennt, die eigenen Markierungen; die der aktuellen Karte ist hervorgehoben.
+ * Ohne `current`/`counts` (Extra-Runden) erscheinen nur die Markierungen.
  */
-export function SectionBar({ current, counts }: { current: Section; counts: Counts }) {
-  const items: { key: Section; n: number }[] = [...LANES.map((l) => ({ key: l as Section, n: counts.lanes[l] })), { key: "new" as Section, n: counts.newLeft + counts.learn }];
+export function SectionBar({ current, counts, flags = [], flag = null }: { current?: Section; counts?: Counts; flags?: FlagGroup[]; flag?: Flag | null }) {
+  const items: { key: Section; n: number }[] = counts
+    ? [...LANES.map((l) => ({ key: l as Section, n: counts.lanes[l] })), { key: "new" as Section, n: counts.newLeft + counts.learn }]
+    : [];
+  if (!items.length && !flags.length) return null;
   return (
     <div className="relative mx-auto mt-3 w-full max-w-3xl px-4">
-      <div className="flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none]" role="list" aria-label="Bereiche">
+      <div className={`flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] ${items.length ? "" : "justify-center"}`} role="list" aria-label="Bereiche und Markierungen">
         {items.map(({ key, n }) => {
           const active = key === current;
           const off = n === 0 && !active;
@@ -24,8 +31,10 @@ export function SectionBar({ current, counts }: { current: Section; counts: Coun
             </span>
           );
         })}
+        {items.length > 0 && flags.length > 0 && <span aria-hidden className="mx-1 my-1.5 w-px shrink-0 bg-fg/15" />}
+        <FlagChips groups={flags} current={flag} />
       </div>
-      <div className="mt-1 text-center text-xs text-ink/55">{SECTION_HINT[current]}</div>
+      {current && <div className="mt-1 text-center text-xs text-ink/55">{SECTION_HINT[current]}</div>}
     </div>
   );
 }

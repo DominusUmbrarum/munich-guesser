@@ -316,7 +316,7 @@ export function WhyButton({ target, pick, label, extra }: { target: Target; pick
         <DetailButton target={target} />
       </AnswerBox>
       {extra && (
-        <div className="mt-3" data-ai>
+        <div className="mt-3 flex flex-wrap items-center gap-2" data-ai>
           {extra}
         </div>
       )}

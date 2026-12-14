@@ -8,6 +8,8 @@ import { dayKey } from "@/lib/srs";
 import { ExplainableHtml, WhyButton, questionTarget } from "./AiExplain";
 import { QuestionLabels } from "./QuestionLabels";
 import { Button, DotNumber, Icon, Ring } from "./ui";
+import { activeFlag, type Flag, type FlagRef } from "@/lib/flags";
+import { FlagControl, FlagDot, type FlagPick } from "./Flag";
 
 const LETTERS = ["a", "b", "c", "d"];
 const COMBO = [3, 5, 10, 15, 20];
@@ -17,17 +19,23 @@ type Props = {
   stats: Record<string, QStat>;
   recordQuiz: (qid: string, correct: boolean, day: string, now: number) => void;
   onClose: () => void;
+  flags?: Record<string, Flag>;
+  setFlag?: (ref: FlagRef, p: FlagPick) => void;
 };
 
-export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
+export function Quiz({ config, stats, recordQuiz, onClose, flags = {}, setFlag }: Props) {
   // Beim Start einmal ziehen; „Falsche nochmal“ ersetzt die Liste
   const [list, setList] = useState<Question[]>(() => buildQuiz(config, stats));
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
   const [results, setResults] = useState<{ q: Question; ok: boolean; pick: number }[]>([]);
+  // Übersprungene Fragen: zählen nicht, lassen sich am Ende nachholen
+  const [skipped, setSkipped] = useState<Question[]>([]);
   const [combo, setCombo] = useState(0);
   const [praise, setPraise] = useState<{ text: string; n: number } | null>(null);
   const q = list[i] as Question | undefined;
+  const qFlag = q ? activeFlag(flags[`q:${q.id}`]) : null;
+  const onFlag = q && setFlag ? (p: FlagPick) => setFlag(`q:${q.id}`, p) : undefined;
   const finished = !q;
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -62,6 +70,14 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
     scroller.current?.scrollTo({ top: 0 });
   }, [picked]);
 
+  const skip = useCallback(() => {
+    if (!q || picked !== null) return;
+    play("tick", { rate: 0.9, volume: 0.5 });
+    setSkipped((s) => [...s, q]);
+    setI((x) => x + 1);
+    scroller.current?.scrollTo({ top: 0 });
+  }, [q, picked]);
+
   useEffect(() => {
     if (!praise) return;
     const t = setTimeout(() => setPraise(null), 1400);
@@ -84,7 +100,9 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
       if (e.key === "Escape") return onClose();
       if (!q) return;
       const k = e.key.toLowerCase();
+      if ((e.target as HTMLElement)?.closest?.("button, textarea, input")) return; // Knöpfe behalten ihre Tasten
       if (picked === null) {
+        if (k === "s") return skip();
         const idx = LETTERS.indexOf(k) >= 0 ? LETTERS.indexOf(k) : ["1", "2", "3", "4"].indexOf(k);
         if (idx >= 0) choose(idx);
       } else if (e.key === "Enter" || e.key === " " || e.key === "ArrowRight") {
@@ -94,7 +112,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [q, picked, choose, next, onClose]);
+  }, [q, picked, choose, next, skip, onClose]);
 
   const wrong = useMemo(() => results.filter((r) => !r.ok), [results]);
   const byKind = useMemo(() => {
@@ -111,6 +129,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
     setI(0);
     setPicked(null);
     setResults([]);
+    setSkipped([]);
     setCombo(0);
   };
 
@@ -184,7 +203,8 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             )}
 
             <div className="mt-3 flex flex-col gap-3 lg:grid lg:grid-cols-[1fr_1.1fr] lg:items-start lg:gap-5">
-            <div className="tile aura-cobalt p-6 sm:p-8 lg:sticky lg:top-0">
+            <div className="tile aura-cobalt p-6 pr-10 sm:p-8 sm:pr-12 lg:sticky lg:top-0">
+              <FlagDot flag={qFlag} className="right-5 top-5 sm:right-6 sm:top-6" />
               <ExplainableHtml as="h2" target={questionTarget(q)} html={q.q} highlight={false} className="answer text-2xl font-light leading-snug tracking-tight sm:text-3xl" />
               {/figure|graph|chart|diagram/i.test(q.q) && (
                 <p className="mt-4 rounded-2xl bg-shade/35 px-4 py-2 text-sm text-marker-ink backdrop-blur">Hinweis: Die Abbildung aus der Klausur fehlt hier, die Antwort steht trotzdem in der Erklärung.</p>
@@ -226,6 +246,20 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
               })}
             </div>
 
+            {picked === null && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={skip}
+                  className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] py-2 pl-4 pr-3 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
+                >
+                  Überspringen
+                  <Icon name="skip" size={16} className="text-ink/70" />
+                </button>
+                {onFlag && <FlagControl kind="question" flag={qFlag} onPick={onFlag} />}
+              </div>
+            )}
+
             {picked !== null && (
               <motion.div initial={{ y: 16, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="glass p-5">
                 <div className="flex items-center gap-2.5 text-lg font-light tracking-tight">
@@ -234,7 +268,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                 </div>
                 {q.why && <ExplainableHtml target={questionTarget(q)} html={q.why} className="answer mt-2 text-ink/85" />}
                 {q.src && <div className="mt-3 text-xs text-ink/50">Quelle: {q.src}</div>}
-                <WhyButton target={questionTarget(q)} pick={picked} />
+                <WhyButton target={questionTarget(q)} pick={picked} extra={onFlag && <FlagControl kind="question" flag={qFlag} onPick={onFlag} />} />
               </motion.div>
             )}
             </div>
@@ -243,7 +277,15 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
           </motion.div>
         ) : (
           <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="my-auto text-center">
-            {results.length === 0 ? (
+            {results.length === 0 && skipped.length > 0 ? (
+              <>
+                <div className="flex justify-center">
+                  <DotNumber text={String(skipped.length)} pitch={12} />
+                </div>
+                <h2 className="mt-8 text-3xl font-light tracking-tight">Alles übersprungen</h2>
+                <p className="mx-auto mt-3 max-w-sm text-ink/70">Keine Frage beantwortet, nichts wurde gezählt. Hol die übersprungenen Fragen nach, wenn du so weit bist.</p>
+              </>
+            ) : results.length === 0 ? (
               <>
                 <div className="flex justify-center">
                   <DotNumber text="0" pitch={12} />
@@ -264,6 +306,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
                   </Ring>
                 </div>
                 <h2 className="mt-8 text-4xl font-light tracking-tight">{pct >= 90 ? "Überragend" : pct >= 70 ? "Stark" : pct >= 50 ? "Solide, weiter so" : "Dranbleiben, das sitzt bald"}</h2>
+                {skipped.length > 0 && <p className="mt-3 text-sm text-ink/65">{skipped.length} übersprungen, zählen nicht mit</p>}
                 {config.kinds.length > 1 && (
                   <p className="mt-3 text-sm text-ink/65">
                     {(Object.keys(KIND_LABEL) as Kind[]).filter((k) => byKind[k][1] > 0).map((k) => `${KIND_LABEL[k]}: ${byKind[k][0]}/${byKind[k][1]}`).join(" · ")}
@@ -275,6 +318,11 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
               {wrong.length > 0 && (
                 <Button variant="danger" onClick={() => again(wrong.map((w) => w.q))}>
                   {wrong.length} falsche nochmal
+                </Button>
+              )}
+              {skipped.length > 0 && (
+                <Button variant="white" onClick={() => again(skipped)}>
+                  {skipped.length} übersprungene nachholen
                 </Button>
               )}
               {results.length > 0 && (
@@ -298,7 +346,7 @@ export function Quiz({ config, stats, recordQuiz, onClose }: Props) {
             </Button>
           ) : (
             <p className="py-3 text-center text-xs text-ink/45">
-              <span className="hidden sm:inline">Tasten a–d oder 1–4 · danach Enter für weiter</span>
+              <span className="hidden sm:inline">Tasten a–d oder 1–4 · S überspringt · danach Enter für weiter</span>
               <span className="sm:hidden">Antwort antippen · danach wischen oder „Weiter“</span>
             </p>
           )}
