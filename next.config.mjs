@@ -2,14 +2,16 @@ const isDev = process.env.NODE_ENV !== "production";
 
 // Content-Security-Policy: erlaubt nur eigene Skripte/Styles, Verbindungen nur zu Supabase und die App selbst.
 // 'unsafe-inline' ist für die Inline-Skripte von Next.js nötig; 'unsafe-eval' nur im Dev-Modus.
+// Spracheingabe (Whisper im Browser): Modell vom Hugging Face Hub, ONNX-Runtime (WASM) von jsDelivr.
+const speechHosts = "https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net";
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   "media-src 'self' blob: data:",
-  `connect-src 'self' https://*.supabase.co wss://*.supabase.co${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co ${speechHosts}${isDev ? " ws://localhost:* http://localhost:*" : ""}`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
@@ -25,7 +27,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), interest-cohort=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   { key: "X-DNS-Prefetch-Control", value: "off" },
 ];
@@ -39,6 +41,11 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: { optimizePackageImports: ["framer-motion"] },
+  webpack(config) {
+    // Transformers.js im Browser: die Node-Pakete nicht mitbündeln
+    config.resolve.alias = { ...config.resolve.alias, sharp$: false, "onnxruntime-node$": false };
+    return config;
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

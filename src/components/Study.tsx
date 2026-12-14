@@ -17,6 +17,8 @@ import type { FlagPick } from "./Flag";
 import { ExamQuestions } from "./ExamQuestions";
 import { CORNER, FlashCard, THRESHOLD, cornerAt } from "./FlashCard";
 import { Button, DotNumber, Icon } from "./ui";
+import { useVoiceInput } from "@/lib/speech/useVoiceInput";
+import { MicButton, VoiceStatus } from "./Voice";
 
 const CARD_BY_ID = new Map(CARDS.map((c) => [c.id, c]));
 
@@ -134,6 +136,10 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
 
   const card = currentId ? CARD_BY_ID.get(currentId) ?? null : null;
   const related = useMemo(() => (card ? relatedQuestions(card.id) : []), [card]);
+  // Spracheingabe (Whisper lokal im Browser): Text wird angehängt, nicht überschrieben
+  const voice = useVoiceInput((t) => setText((prev) => (prev.trim() ? `${prev.trimEnd()} ${t}` : t)));
+  const { cancel: cancelVoice } = voice;
+  useEffect(() => cancelVoice(), [currentId, flipped, cancelVoice]); // Kartenwechsel/Umdrehen: Aufnahme verwerfen
   const openExams = () => {
     setExamsOpen(true);
     requestAnimationFrame(() => {
@@ -444,19 +450,25 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
                   </button>
                 </div>
               )}
-              <textarea
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) grade();
-                }}
-                disabled={grading}
-                rows={3}
-                autoFocus
-                aria-label="Deine Antwort"
-                placeholder="Deine Antwort in eigenen Worten …"
-                className="input !text-base"
-              />
+              <div className="relative">
+                <textarea
+                  value={text}
+                  onChange={(e) => setText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) grade();
+                  }}
+                  disabled={grading}
+                  rows={3}
+                  autoFocus
+                  aria-label="Deine Antwort"
+                  placeholder="Deine Antwort in eigenen Worten …"
+                  className="input block !pr-16 !text-base"
+                />
+                <div className="absolute bottom-2 right-2">
+                  <MicButton voice={voice} disabled={grading} />
+                </div>
+              </div>
+              <VoiceStatus voice={voice} />
               <div className="grid grid-cols-[1fr_2fr] gap-2">
                 <Button variant="ghost" onClick={() => grade(true)} disabled={grading} silent>
                   Weiß nicht
