@@ -251,7 +251,7 @@ export function Quiz({ config, stats, recordQuiz, onClose, flags = {}, setFlag }
                 <button
                   type="button"
                   onClick={skip}
-                  className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] py-2 pl-4 pr-3 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
+                  className="inline-flex h-10 items-center gap-2 rounded-full bg-fg/[0.08] pl-4 pr-3 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
                 >
                   Überspringen
                   <Icon name="skip" size={16} className="text-ink/70" />

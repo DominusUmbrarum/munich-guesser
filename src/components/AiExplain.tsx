@@ -239,7 +239,7 @@ function useExplain(kind: ExplainKind, target: Target, pick?: number) {
 }
 
 function AiButton({ title, busy, onClick, small }: { title: string; busy: boolean; onClick: () => void; small?: boolean }) {
-  const size = small ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm";
+  const size = small ? "px-3 py-1.5 text-xs" : "inline-flex h-10 items-center px-4 text-sm";
   const cls =
     `rounded-full bg-fg/[0.08] ${size} font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13] disabled:opacity-60`;
   return (

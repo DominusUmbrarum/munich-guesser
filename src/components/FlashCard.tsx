@@ -274,7 +274,7 @@ export function FlashCard({
               ref={scroller}
               data-scroll
               style={{ touchAction: scrollable ? "pan-y" : "none" }}
-              className="answer flex-1 overflow-y-auto overscroll-contain px-6 py-5 text-base sm:px-10 sm:text-lg"
+              className="answer flex flex-1 flex-col overflow-y-auto overscroll-contain px-6 py-5 text-base sm:px-10 sm:text-lg"
             >
               <ExplainableHtml target={cardTarget(card)} html={card.back} noDrag={false} selectable={false} />
               {card.exam && (
@@ -286,7 +286,9 @@ export function FlashCard({
                   </span>
                 </div>
               )}
+              {/* Knöpfe sitzen unten an der Karte; bei langen Antworten folgen sie direkt dem Text */}
               {flipped && (
+                <div className="mt-auto pt-5">
                 <WhyButton
                   target={cardTarget(card)}
                   extra={
@@ -298,6 +300,7 @@ export function FlashCard({
                     ) : undefined
                   }
                 />
+                </div>
               )}
             </div>
           </div>
