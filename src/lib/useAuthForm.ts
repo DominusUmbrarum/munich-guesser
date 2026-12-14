@@ -53,7 +53,7 @@ export function useAuthForm(initial: { mode?: AuthMode; error?: string; onRecove
         return; // eingeloggt, die Seite wechselt automatisch
       }
       if (mode === "signup") {
-        const bad = checkEmail(email) ?? checkNewUsername(username) ?? checkNewPassword(password);
+        const bad = checkEmail(email) ?? checkNewUsername(username) ?? checkNewPassword(password, [username, email]);
         if (bad) return setError(bad);
         if (password !== password2) return setError("Die beiden Passwörter sind nicht gleich.");
         setBusy(true);

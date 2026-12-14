@@ -9,7 +9,7 @@ export async function loggedInUser(req: Request): Promise<string | null> {
   return (await currentUser(req))?.id ?? null;
 }
 
-export type CurrentUser = { id: string; email: string; newEmail: string | null; token: string };
+export type CurrentUser = { id: string; email: string; newEmail: string | null; token: string; providers: string[] };
 
 /** Wie loggedInUser, aber mit E-Mail-Adresse, ausstehender neuer Adresse und dem Token. */
 export async function currentUser(req: Request): Promise<CurrentUser | null> {
@@ -22,9 +22,15 @@ export async function currentUser(req: Request): Promise<CurrentUser | null> {
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return null;
-    const user = (await res.json().catch(() => null)) as { id?: unknown; email?: unknown; new_email?: unknown; email_confirmed_at?: unknown } | null;
+    const user = (await res.json().catch(() => null)) as { id?: unknown; email?: unknown; new_email?: unknown; email_confirmed_at?: unknown; identities?: unknown } | null;
     if (typeof user?.id !== "string" || !user.email_confirmed_at) return null;
-    return { id: user.id, email: typeof user.email === "string" ? user.email : "", newEmail: typeof user.new_email === "string" && user.new_email ? user.new_email : null, token };
+    return {
+      id: user.id,
+      email: typeof user.email === "string" ? user.email : "",
+      newEmail: typeof user.new_email === "string" && user.new_email ? user.new_email : null,
+      token,
+      providers: Array.isArray(user.identities) ? user.identities.map((i: { provider?: unknown }) => String(i?.provider ?? "")) : [],
+    };
   } catch {
     return null;
   }

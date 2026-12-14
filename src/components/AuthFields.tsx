@@ -1,7 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
 import { AUTH_BUTTON, AUTH_TITLE, type useAuthForm } from "@/lib/useAuthForm";
-import { EMAIL_MAX, PASSWORD_MAX, PASSWORD_MIN, USERNAME_MAX } from "@/lib/validate";
+import { EMAIL_MAX, PASSWORD_MAX, PASSWORD_RULE, USERNAME_MAX } from "@/lib/validate";
 
 type Form = ReturnType<typeof useAuthForm>;
 type Skin = { input: string; title: string; error: string; info: string; link: string; note: string; google: string };
@@ -27,7 +27,7 @@ export function AuthFields({ f, skin, button }: { f: Form; skin: Skin; button: (
         <input
           className={skin.input}
           type="password"
-          placeholder={mode === "login" ? "Passwort" : `Passwort (mind. ${PASSWORD_MIN} Zeichen)`}
+          placeholder={mode === "login" ? "Passwort" : "Neues Passwort"}
           aria-label="Passwort"
           autoComplete={mode === "login" ? "current-password" : "new-password"}
           maxLength={PASSWORD_MAX}
@@ -38,6 +38,7 @@ export function AuthFields({ f, skin, button }: { f: Form; skin: Skin; button: (
       {(mode === "signup" || mode === "recovery") && (
         <input className={skin.input} type="password" placeholder="Passwort wiederholen" aria-label="Passwort wiederholen" autoComplete="new-password" maxLength={PASSWORD_MAX} value={f.password2} onChange={(e) => f.setPassword2(e.target.value)} />
       )}
+      {(mode === "signup" || mode === "recovery") && <p className={skin.note}>Passwort: {PASSWORD_RULE}.</p>}
       {f.error && (
         <p role="alert" className={skin.error}>
           {f.error}
