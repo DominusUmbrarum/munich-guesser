@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { clientIp, ownOrigin, rateLimiter, sameOrigin } from "@/lib/server/guard";
 import { authFetch, resolveLoginEmail } from "@/lib/server/supabaseAuth";
-import { checkLoginId } from "@/lib/validate";
+import { checkLoginId, isLegacyEmail } from "@/lib/validate";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
 
   const email = await resolveLoginEmail(id);
   // Fake-Adressen der alten Accounts können keine Mails empfangen
-  if (!email || email.endsWith("@users.muenchen-guessr.app")) return NextResponse.json(SENT);
+  if (!email || isLegacyEmail(email)) return NextResponse.json(SENT);
   const redirect = (process.env.APP_URL?.trim() || ownOrigin(req)).replace(/\/+$/, "") + "/";
   try {
     const res = await authFetch(`recover?redirect_to=${encodeURIComponent(redirect)}`, { body: { email } });

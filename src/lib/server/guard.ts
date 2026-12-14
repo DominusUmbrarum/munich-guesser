@@ -6,6 +6,13 @@ import { publicAnonKey, publicSupabaseUrl } from "@/lib/config";
  * Das Token wird bei Supabase geprüft (Signatur, Ablauf, gesperrte Sessions).
  */
 export async function loggedInUser(req: Request): Promise<string | null> {
+  return (await currentUser(req))?.id ?? null;
+}
+
+export type CurrentUser = { id: string; email: string; newEmail: string | null; token: string };
+
+/** Wie loggedInUser, aber mit E-Mail-Adresse, ausstehender neuer Adresse und dem Token. */
+export async function currentUser(req: Request): Promise<CurrentUser | null> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || token.length >= 4096) return null;
   try {
@@ -15,9 +22,9 @@ export async function loggedInUser(req: Request): Promise<string | null> {
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return null;
-    const user = (await res.json().catch(() => null)) as { id?: unknown; email_confirmed_at?: unknown } | null;
+    const user = (await res.json().catch(() => null)) as { id?: unknown; email?: unknown; new_email?: unknown; email_confirmed_at?: unknown } | null;
     if (typeof user?.id !== "string" || !user.email_confirmed_at) return null;
-    return user.id;
+    return { id: user.id, email: typeof user.email === "string" ? user.email : "", newEmail: typeof user.new_email === "string" && user.new_email ? user.new_email : null, token };
   } catch {
     return null;
   }

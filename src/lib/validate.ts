@@ -5,6 +5,9 @@ export const USERNAME_MAX = 20;
 export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 72; // bcrypt (Supabase) schneidet danach ab
 export const EMAIL_MAX = 254;
+/** Fake-Adressen der alten München-Guessr-Accounts (können keine Mails empfangen). */
+export const LEGACY_DOMAIN = "users.muenchen-guessr.app";
+export const isLegacyEmail = (email: string | null | undefined) => !!email && email.toLowerCase().endsWith(`@${LEGACY_DOMAIN}`);
 
 /** Neue Nutzernamen: 3–20 Zeichen, nur Buchstaben, Ziffern, Unterstrich und Punkt (passt zur Datenbank-Regel). */
 const NEW_USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
@@ -36,7 +39,7 @@ export function checkNewUsername(raw: string): string | null {
 export function checkEmail(raw: string): string | null {
   const e = normalizeEmail(raw);
   if (!e || e.length > EMAIL_MAX || !EMAIL_RE.test(e)) return "Bitte eine gültige E-Mail-Adresse eingeben.";
-  if (e.endsWith("@users.muenchen-guessr.app")) return "Bitte eine echte E-Mail-Adresse eingeben.";
+  if (isLegacyEmail(e)) return "Bitte eine echte E-Mail-Adresse eingeben.";
   return null;
 }
 
