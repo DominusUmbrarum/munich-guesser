@@ -104,6 +104,8 @@ export function parseVerdict(text: string): Verdict | null {
   if (e !== "richtig" && e !== "teilweise" && e !== "falsch") return null;
   const fallback = { richtig: 85, teilweise: 55, falsch: 10 }[e];
   const num = typeof r.score === "number" ? r.score : Number(r.score);
-  const score = Number.isFinite(num) ? Math.round(Math.max(0, Math.min(100, num))) : fallback;
+  // Score passend zum Ergebnis begrenzen: so kann eine manipulierte Antwort kein „falsch“ mit 100 % o. Ä. erzeugen
+  const [lo, hi] = { richtig: [80, 100], teilweise: [30, 79], falsch: [0, 29] }[e];
+  const score = Number.isFinite(num) ? Math.round(Math.max(lo, Math.min(hi, num))) : fallback;
   return { ergebnis: e, score, feedback: typeof r.feedback === "string" ? r.feedback.trim().slice(0, 400) : "" };
 }

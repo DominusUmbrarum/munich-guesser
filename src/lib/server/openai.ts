@@ -1,6 +1,6 @@
 // Einziger Weg der App zur OpenAI-API (nur Server). Loggt den Verbrauch jedes Aufrufs,
 // warnt bei zu viel Input und hält das Tageslimit ein.
-import { DAILY_LIMIT, INPUT_TOKEN_WARN, REASONING_RUNTIME } from "@/lib/ai/config";
+import { DAILY_LIMIT, DAILY_USER_LIMIT, INPUT_TOKEN_WARN, REASONING_RUNTIME } from "@/lib/ai/config";
 import { publicSupabaseUrl } from "@/lib/config";
 
 const BASE = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
@@ -11,6 +11,8 @@ export type AiResult = { ok: true; text: string; complete: boolean; usage: Usage
 type Call = {
   /** Kurzname für das Log, z. B. "why" oder "grade". */
   label: string;
+  /** Wer den Aufruf auslöst (für das Tageslimit pro Nutzer). */
+  userId: string;
   model: string;
   /** Gleichbleibender Anfang (Regeln + Spickzettel), Zeichen für Zeichen identisch → Prompt-Caching. */
   instructions: string;
@@ -31,19 +33,19 @@ export function logUsage(label: string, model: string, u: Usage) {
 }
 
 // --- Tageslimit -------------------------------------------------------------
-// Zähler in Supabase (Funktion flash_ai_take_call, Migration 0011), damit er über alle
-// Serverless-Instanzen gilt. Fehlt der Service-Key, zählt ersatzweise jede Instanz für sich.
-const local = { day: "", calls: 0 };
+// Zähler in Supabase (Funktion flash_ai_take_call_user, Migration 0012: pro Nutzer und gesamt), damit er
+// über alle Serverless-Instanzen gilt. Fehlt der Service-Key, zählt ersatzweise jede Instanz für sich.
+const local = { day: "", calls: 0, users: new Map<string, number>() };
 const berlinDay = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Berlin" });
 
-async function takeDailyCall(): Promise<boolean> {
+async function takeDailyCall(userId: string): Promise<boolean> {
   const sk = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   if (sk) {
     try {
-      const res = await fetch(`${publicSupabaseUrl()}/rest/v1/rpc/flash_ai_take_call`, {
+      const res = await fetch(`${publicSupabaseUrl()}/rest/v1/rpc/flash_ai_take_call_user`, {
         method: "POST",
         headers: { apikey: sk, Authorization: `Bearer ${sk}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ max_calls: DAILY_LIMIT }),
+        body: JSON.stringify({ p_user: userId, max_user: DAILY_USER_LIMIT, max_calls: DAILY_LIMIT }),
         cache: "no-store",
         signal: AbortSignal.timeout(4_000),
       });
@@ -51,17 +53,19 @@ async function takeDailyCall(): Promise<boolean> {
     } catch {}
   }
   const day = berlinDay();
-  if (local.day !== day) Object.assign(local, { day, calls: 0 });
-  if (local.calls >= DAILY_LIMIT) return false;
+  if (local.day !== day) Object.assign(local, { day, calls: 0, users: new Map() });
+  const mine = local.users.get(userId) ?? 0;
+  if (local.calls >= DAILY_LIMIT || mine >= DAILY_USER_LIMIT) return false;
   local.calls++;
+  local.users.set(userId, mine + 1);
   return true;
 }
 
 /** Ein einzelner Aufruf der Responses API, ohne Verlauf. Vorher immer selbst im Cache nachsehen. */
 export async function callOpenAI(c: Call): Promise<AiResult> {
   const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key) return { ok: false, message: "OPENAI_API_KEY ist in Vercel noch nicht gesetzt.", status: 503 };
-  if (!(await takeDailyCall())) {
+  if (!key) return { ok: false, message: "Die KI ist gerade nicht eingerichtet.", status: 503 };
+  if (!(await takeDailyCall(c.userId))) {
     console.warn(`[openai] Tageslimit ${DAILY_LIMIT} erreicht, ${c.label} abgelehnt`);
     return { ok: false, message: "DAILY_LIMIT", status: 429 };
   }
@@ -89,9 +93,9 @@ export async function callOpenAI(c: Call): Promise<AiResult> {
   if (!res.ok) {
     const detail = (await res.json().catch(() => null))?.error?.message as string | undefined;
     console.error(`[openai] ${c.label} model=${c.model} Fehler ${res.status}: ${detail ?? ""}`);
-    if (res.status === 401) return { ok: false, message: "Der OpenAI-Key wurde abgelehnt. Bitte in Vercel prüfen.", status: 502 };
-    if (res.status === 429) return { ok: false, message: "OpenAI-Limit erreicht (Guthaben oder Rate-Limit).", status: 502 };
-    return { ok: false, message: `OpenAI-Fehler ${res.status}${detail ? `: ${detail.slice(0, 120)}` : ""}`, status: 502 };
+    // Details nur ins Server-Log, nicht an den Browser
+    if (res.status === 429) return { ok: false, message: "Die KI ist gerade ausgelastet. Bitte später nochmal.", status: 502 };
+    return { ok: false, message: "Die KI ist gerade nicht erreichbar.", status: 502 };
   }
   const data = await res.json().catch(() => null);
   const u = data?.usage;

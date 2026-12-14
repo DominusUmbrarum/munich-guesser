@@ -14,11 +14,6 @@ export function supabase(): SupabaseClient {
   return client;
 }
 
-export function usernameToEmail(username: string): string {
-  const domain = process.env.NEXT_PUBLIC_USERNAME_EMAIL_DOMAIN || "users.muenchen-guessr.app";
-  return `${username.toLowerCase()}@${domain}`;
-}
-
 /** Aufruf der eigenen API-Routen mit dem Supabase-Access-Token. */
 export async function api<T>(path: string, body: unknown): Promise<T> {
   const { data } = await supabase().auth.getSession();

@@ -1,84 +1,69 @@
 import { NextResponse } from "next/server";
-import { publicSupabaseUrl } from "@/lib/config";
-import { checkNewPassword, checkNewUsername, normalizeUsername } from "@/lib/validate";
+import { clientIp, ownOrigin, rateLimiter, sameOrigin } from "@/lib/server/guard";
+import { authFetch, emailConfirmationRequired, serviceKey, serviceRpc } from "@/lib/server/supabaseAuth";
+import { checkEmail, checkNewPassword, checkNewUsername, cleanUsername, normalizeEmail } from "@/lib/validate";
 
 export const runtime = "nodejs";
 export const maxDuration = 15;
 
 const err = (message: string, status: number, code?: string) => NextResponse.json({ error: message, code }, { status });
+const limitedIp = rateLimiter(6, 10 * 60_000);
 
-// Begrenzung pro IP (best effort, pro Server-Instanz)
-const LIMIT = 8;
-const WINDOW_MS = 10 * 60_000;
-const hits = new Map<string, number[]>();
-function rateLimited(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= LIMIT) {
-    hits.set(ip, recent);
-    return true;
-  }
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) for (const [k, v] of hits) if (v.every((t) => now - t >= WINDOW_MS)) hits.delete(k);
-  return false;
-}
-
-function sameOrigin(req: Request): boolean {
-  const origin = req.headers.get("origin");
-  if (!origin) return true;
-  try {
-    return new URL(origin).host === (req.headers.get("x-forwarded-host") ?? req.headers.get("host"));
-  } catch {
-    return false;
-  }
-}
+/** Gleiche Antwort, egal ob die E-Mail schon registriert ist (verrät nicht, wer einen Account hat). */
+const SENT = { ok: true, message: "Fast geschafft! Wir haben dir einen Bestätigungslink per E-Mail geschickt. Erst nach dem Klick darauf kannst du dich anmelden." };
 
 /**
- * Registrierung über den Admin-Zugang. Die normale Supabase-Registrierung lehnt die Fake-Mailadresse
- * (username@users.muenchen-guessr.app) als ungültig ab; createUser mit email_confirm prüft die Domain nicht.
+ * Registrierung mit E-Mail, Nutzername und Passwort über Supabase Auth.
+ * Supabase verschickt den Bestätigungslink; der Account ist erst nach dem Klick nutzbar.
+ * Der Nutzername wird in der Datenbank (Trigger flash_on_new_user, Migration 0012) eindeutig eingetragen.
  */
 export async function POST(req: Request) {
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-  if (!serviceKey) return err("Registrierung ist noch nicht eingerichtet (SUPABASE_SERVICE_ROLE_KEY fehlt in Vercel).", 503, "not_configured");
+  if (!serviceKey()) return err("Registrierung ist noch nicht eingerichtet.", 503, "not_configured");
   if (!sameOrigin(req)) return err("Nicht erlaubt.", 403);
   if (Number(req.headers.get("content-length") ?? 0) > 2_000) return err("Anfrage zu groß.", 413);
+  if (limitedIp(clientIp(req))) return err("Zu viele Versuche. Bitte in ein paar Minuten nochmal.", 429, "rate_limit");
 
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  if (rateLimited(ip)) return err("Zu viele Versuche. Bitte kurz warten.", 429, "rate_limit");
-
-  const body = (await req.json().catch(() => null)) as { username?: unknown; password?: unknown } | null;
+  const body = (await req.json().catch(() => null)) as { email?: unknown; username?: unknown; password?: unknown } | null;
+  const rawEmail = typeof body?.email === "string" ? body.email : "";
   const rawName = typeof body?.username === "string" ? body.username : "";
   const password = typeof body?.password === "string" ? body.password : "";
-  const bad = checkNewUsername(rawName) ?? checkNewPassword(password);
+  const bad = checkEmail(rawEmail) ?? checkNewUsername(rawName) ?? checkNewPassword(password);
   if (bad) return err(bad, 400, "invalid_input");
+  const email = normalizeEmail(rawEmail);
+  const username = cleanUsername(rawName);
 
-  const username = normalizeUsername(rawName);
-  const domain = process.env.NEXT_PUBLIC_USERNAME_EMAIL_DOMAIN || "users.muenchen-guessr.app";
+  // Ohne eingeschaltete E-Mail-Bestätigung in Supabase wäre jeder Account sofort aktiv: dann lieber gar nicht registrieren.
+  const confirm = await emailConfirmationRequired();
+  if (confirm !== true) {
+    console.error("[auth] signup abgelehnt: E-Mail-Bestätigung in Supabase ist aus oder nicht prüfbar");
+    return err("Registrierung ist gerade nicht möglich. Bitte später nochmal versuchen.", 503, "confirm_off");
+  }
 
+  const taken = await serviceRpc<boolean>("flash_username_taken", { p_username: username });
+  if (taken === undefined) return err("Server nicht erreichbar. Bitte später nochmal versuchen.", 502);
+  if (taken) return err("Diesen Nutzernamen gibt es schon. Bitte such dir einen anderen aus.", 409, "username_taken");
+
+  const redirect = (process.env.APP_URL?.trim() || ownOrigin(req)).replace(/\/+$/, "") + "/";
   let res: Response;
   try {
-    res = await fetch(`${publicSupabaseUrl()}/auth/v1/admin/users`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${serviceKey}`, apikey: serviceKey, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: `${username}@${domain}`,
-        password,
-        email_confirm: true,
-        user_metadata: { app: "muenchen-guessr", username },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
+    res = await authFetch(`signup?redirect_to=${encodeURIComponent(redirect)}`, {
+      body: { email, password, data: { app: "eship", username } },
     });
   } catch {
     return err("Server nicht erreichbar. Bitte später nochmal versuchen.", 502);
   }
+  if (res.ok) return NextResponse.json(SENT);
 
-  if (res.ok) return NextResponse.json({ ok: true });
-  const detail = (await res.json().catch(() => null)) as { error_code?: string; msg?: string; message?: string } | null;
-  const code = detail?.error_code;
-  if (code === "email_exists" || code === "user_already_exists") return err("Diesen Username gibt es schon. Such dir einen anderen aus oder melde dich an.", 409, "exists");
-  if (code === "weak_password") return err("Das Passwort wurde abgelehnt. Bitte ein anderes wählen.", 422, "weak_password");
-  console.error("signup failed", res.status, code, detail?.msg ?? detail?.message);
-  return err("Registrierung hat nicht geklappt. Bitte später nochmal versuchen.", 502, code);
+  const detail = (await res.json().catch(() => null)) as { error_code?: string; code?: string; msg?: string; message?: string } | null;
+  const code = detail?.error_code ?? detail?.code;
+  const text = `${detail?.msg ?? ""} ${detail?.message ?? ""}`;
+  // Bereits registrierte E-Mail: gleiche Antwort wie bei Erfolg (keine Auskunft, wer einen Account hat)
+  if (code === "user_already_exists" || code === "email_exists") return NextResponse.json(SENT);
+  if (code === "weak_password") return err("Dieses Passwort ist zu unsicher (z. B. aus einem bekannten Datenleck). Bitte ein anderes wählen.", 422, "weak_password");
+  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit") return err("Gerade werden zu viele E-Mails verschickt. Bitte in ein paar Minuten nochmal.", 429, "rate_limit");
+  if (code === "email_address_invalid") return err("Bitte eine gültige E-Mail-Adresse eingeben.", 400, "invalid_input");
+  // Trigger hat den Namen abgelehnt (zwei gleichzeitige Registrierungen mit demselben Namen)
+  if (res.status === 500 && /database error/i.test(text)) return err("Diesen Nutzernamen gibt es schon. Bitte such dir einen anderen aus.", 409, "username_taken");
+  console.error("[auth] signup failed", res.status, code);
+  return err("Registrierung hat nicht geklappt. Bitte später nochmal versuchen.", 502);
 }

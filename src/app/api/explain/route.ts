@@ -26,7 +26,7 @@ const plain = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;|&#
  * Antwort: { text, cached: boolean } (cached = aus dem Server-Cache).
  */
 export async function POST(req: Request) {
-  if (!process.env.OPENAI_API_KEY?.trim()) return err("OPENAI_API_KEY ist in Vercel noch nicht gesetzt.", 503);
+  if (!process.env.OPENAI_API_KEY?.trim()) return err("Die KI ist gerade nicht eingerichtet.", 503);
   if (!sameOrigin(req)) return err("Nicht erlaubt.", 403);
   if (Number(req.headers.get("content-length") ?? 0) > 2_000) return err("Anfrage zu groß.", 413);
 
@@ -45,12 +45,13 @@ export async function POST(req: Request) {
   if (kind === "term" && (!term || term.length > 60 || term.split(" ").length > 6)) return err("Bitte einen kurzen Begriff markieren (höchstens 6 Wörter).", 400);
   if (kind === "why" && pick === undefined) return err("Gewählte Antwort fehlt.", 400);
 
+  const uid = await loggedInUser(req);
+  if (!uid) return err("Bitte neu anmelden.", 401);
+
   const ck = cacheKey(kind, { qid: q?.id, cid: card?.id, pick, term, week });
   const hit = await cacheGet(ck);
   if (hit) return NextResponse.json({ text: hit, cached: true });
 
-  const uid = await loggedInUser(req);
-  if (!uid) return err("Bitte neu anmelden.", 401);
   if (rateLimited(uid)) return err("Zu viele Anfragen. Bitte kurz warten.", 429);
 
   const input = q
@@ -59,6 +60,7 @@ export async function POST(req: Request) {
   const model = modelFor(kind);
   const r = await callOpenAI({
     label: kind,
+    userId: uid,
     model,
     instructions: buildInstructions(kind, week, SHEETS[week] ?? ""), // gleichbleibender Anfang → Prompt-Caching
     input,

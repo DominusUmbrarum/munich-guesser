@@ -10,7 +10,7 @@ export async function cacheGet(key: string): Promise<string | null> {
   const sk = serviceKey();
   if (!sk) return null;
   try {
-    const res = await fetch(`${table()}?key=eq.${encodeURIComponent(key)}&select=text`, { headers: headers(sk), cache: "no-store", signal: AbortSignal.timeout(4_000) });
+    const res = await fetch(`${table()}?key=eq.${encodeURIComponent(key)}&model=neq.device&select=text`, { headers: headers(sk), cache: "no-store", signal: AbortSignal.timeout(4_000) });
     if (!res.ok) return null;
     const rows = (await res.json()) as { text: string }[];
     return rows[0]?.text ?? null;
