@@ -1,7 +1,10 @@
-// Gemeinsame Schutzfunktionen für API-Routen, die den OpenAI-Key nutzen (nur Server).
+// Gemeinsame Schutzfunktionen für API-Routen (nur Server).
 import { publicAnonKey, publicSupabaseUrl } from "@/lib/config";
 
-/** Nur eingeloggte Nutzer dürfen den OpenAI-Key nutzen. Liefert die Nutzer-ID oder null. */
+/**
+ * Nur eingeloggte Nutzer mit bestätigter E-Mail-Adresse. Liefert die Nutzer-ID oder null.
+ * Das Token wird bei Supabase geprüft (Signatur, Ablauf, gesperrte Sessions).
+ */
 export async function loggedInUser(req: Request): Promise<string | null> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
   if (!token || token.length >= 4096) return null;
@@ -12,14 +15,15 @@ export async function loggedInUser(req: Request): Promise<string | null> {
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return null;
-    const id = (await res.json().catch(() => null))?.id;
-    return typeof id === "string" ? id : null;
+    const user = (await res.json().catch(() => null)) as { id?: unknown; email_confirmed_at?: unknown } | null;
+    if (typeof user?.id !== "string" || !user.email_confirmed_at) return null;
+    return user.id;
   } catch {
     return null;
   }
 }
 
-/** Begrenzung pro Nutzer (best effort, pro Server-Instanz). */
+/** Begrenzung pro Schlüssel (Nutzer-ID, IP, …), best effort pro Server-Instanz. */
 export function rateLimiter(limit: number, windowMs: number) {
   const hits = new Map<string, number[]>();
   return (id: string): boolean => {
@@ -36,6 +40,11 @@ export function rateLimiter(limit: number, windowMs: number) {
   };
 }
 
+/** IP des Aufrufers (Vercel setzt x-forwarded-for). */
+export function clientIp(req: Request): string {
+  return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+}
+
 /** Anfragen von fremden Webseiten (CSRF) ablehnen. */
 export function sameOrigin(req: Request): boolean {
   const origin = req.headers.get("origin");
@@ -45,4 +54,11 @@ export function sameOrigin(req: Request): boolean {
   } catch {
     return false;
   }
+}
+
+/** Eigene Adresse (für Links in E-Mails). Supabase akzeptiert nur Adressen aus der Redirect-Liste. */
+export function ownOrigin(req: Request): string {
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "localhost:3000";
+  const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  return `${proto}://${host}`;
 }

@@ -27,7 +27,9 @@ export const MAX_TOKENS = {
 
 /** Höchstens so viele OpenAI-Aufrufe der App pro Tag (alle Nutzer zusammen, Tag nach deutscher Zeit). Cache-Treffer zählen nicht. */
 export const DAILY_LIMIT = 300;
+/** Höchstens so viele OpenAI-Aufrufe pro Nutzer und Tag, damit niemand das Gesamtlimit allein aufbraucht. */
+export const DAILY_USER_LIMIT = 100;
 /** Ab so vielen Input-Tokens in einem App-Aufruf wird laut gewarnt (dann geht zu viel Material mit). */
 export const INPUT_TOKEN_WARN = 5000;
 
-export const DAILY_LIMIT_MESSAGE = `Das Tageslimit für KI-Aufrufe (${DAILY_LIMIT}) ist erreicht. Bereits erklärte Karten gehen weiter, neue ab morgen.`;
+export const DAILY_LIMIT_MESSAGE = "Das Tageslimit für KI-Aufrufe ist erreicht. Bereits erklärte Karten gehen weiter, neue ab morgen.";

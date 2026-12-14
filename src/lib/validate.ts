@@ -1,23 +1,42 @@
-// Eingabeprüfung für Registrierung und Login. Reine Funktionen, damit sie testbar sind.
+// Eingabeprüfung für Registrierung und Login. Reine Funktionen, damit sie testbar sind (Browser und Server).
 
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 20;
-export const PASSWORD_MIN = 6;
+export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX = 72; // bcrypt (Supabase) schneidet danach ab
+export const EMAIL_MAX = 254;
 
-/** Erlaubt: Kleinbuchstaben, Ziffern, Punkt, Unterstrich, Bindestrich. Passt zu den München-Guessr-Accounts. */
-const USERNAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,255}$/;
+/** Neue Nutzernamen: 3–20 Zeichen, nur Buchstaben, Ziffern, Unterstrich und Punkt (passt zur Datenbank-Regel). */
+const NEW_USERNAME_RE = /^[A-Za-z0-9_.]{3,20}$/;
+/** Login: alte München-Guessr-Namen dürfen zusätzlich einen Bindestrich enthalten. */
+const LOGIN_USERNAME_RE = /^[a-z0-9][a-z0-9._-]*$/;
+const EMAIL_RE = /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+$/;
 
 export function normalizeUsername(raw: string): string {
   return raw.normalize("NFKC").trim().toLowerCase();
 }
 
-/** Fehlertext oder null, wenn der Username für eine Registrierung okay ist. */
+/** Nutzername so, wie er gespeichert wird (Schreibweise bleibt, Leerzeichen am Rand weg). */
+export function cleanUsername(raw: string): string {
+  return raw.normalize("NFKC").trim();
+}
+
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
+/** Fehlertext oder null, wenn der Nutzername für eine Registrierung okay ist. */
 export function checkNewUsername(raw: string): string | null {
-  const u = normalizeUsername(raw);
-  if (u.length < USERNAME_MIN || u.length > USERNAME_MAX) return `Username: ${USERNAME_MIN}–${USERNAME_MAX} Zeichen.`;
-  if (!USERNAME_RE.test(u)) return "Username: nur Buchstaben a–z, Ziffern, Punkt, Unterstrich und Bindestrich.";
+  const u = cleanUsername(raw);
+  if (u.length < USERNAME_MIN || u.length > USERNAME_MAX) return `Nutzername: ${USERNAME_MIN}–${USERNAME_MAX} Zeichen.`;
+  if (!NEW_USERNAME_RE.test(u)) return "Nutzername: nur Buchstaben (a–z), Zahlen, Unterstrich und Punkt.";
+  return null;
+}
+
+export function checkEmail(raw: string): string | null {
+  const e = normalizeEmail(raw);
+  if (!e || e.length > EMAIL_MAX || !EMAIL_RE.test(e)) return "Bitte eine gültige E-Mail-Adresse eingeben.";
+  if (e.endsWith("@users.muenchen-guessr.app")) return "Bitte eine echte E-Mail-Adresse eingeben.";
   return null;
 }
 
@@ -27,9 +46,9 @@ export function checkNewPassword(pw: string): string | null {
   return null;
 }
 
-/** Login: Username oder E-Mail, mit sinnvollen Längengrenzen, damit keine riesigen Eingaben verschickt werden. */
+/** Login: Nutzername oder E-Mail, mit sinnvollen Längengrenzen, damit keine riesigen Eingaben verschickt werden. */
 export function checkLoginId(raw: string): boolean {
   const id = raw.trim();
-  if (!id || id.length > 254) return false;
-  return id.includes("@") ? EMAIL_RE.test(id) : USERNAME_RE.test(normalizeUsername(id)) && id.length <= USERNAME_MAX;
+  if (!id || id.length > EMAIL_MAX) return false;
+  return id.includes("@") ? EMAIL_RE.test(id) : LOGIN_USERNAME_RE.test(normalizeUsername(id)) && id.length <= USERNAME_MAX;
 }

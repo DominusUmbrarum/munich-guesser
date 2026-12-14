@@ -34,7 +34,9 @@ test("Antwort kann den Block nicht verlassen", () => {
 
 test("parseVerdict", () => {
   assert.deepEqual(parseVerdict('{"ergebnis":"richtig","feedback":"Passt."}'), { ergebnis: "richtig", score: 85, feedback: "Passt." });
-  assert.equal(parseVerdict('{"ergebnis":"teilweise","score":140,"feedback":""}')?.score, 100);
+  assert.equal(parseVerdict('{"ergebnis":"teilweise","score":140,"feedback":""}')?.score, 79);
+  assert.equal(parseVerdict('{"ergebnis":"richtig","score":5,"feedback":""}')?.score, 80);
+  assert.equal(parseVerdict('{"ergebnis":"falsch","score":100,"feedback":""}')?.score, 29);
   assert.equal(parseVerdict('{"ergebnis":"falsch","score":"abc","feedback":""}')?.score, 10);
   assert.equal(parseVerdict('Hier: {"ergebnis":"Teilweise","feedback":"x"}')?.ergebnis, "teilweise");
   assert.equal(parseVerdict('{"ergebnis":"vielleicht"}'), null);

@@ -21,26 +21,26 @@ const err = (message: string, status: number) => NextResponse.json({ error: mess
 const rateLimited = rateLimiter(30, 60_000);
 
 export async function POST(req: Request) {
-  if (!process.env.OPENAI_API_KEY?.trim()) return err("OPENAI_API_KEY ist in Vercel noch nicht gesetzt.", 503);
+  if (!process.env.OPENAI_API_KEY?.trim()) return err("Die KI ist gerade nicht eingerichtet.", 503);
 
   if (!sameOrigin(req)) return err("Nicht erlaubt.", 403);
-  if (Number(req.headers.get("content-length") ?? 0) > 30_000) return err("Anfrage zu groß.", 413);
+  if (Number(req.headers.get("content-length") ?? 0) > 8_000) return err("Anfrage zu groß.", 413);
 
   const uid = await loggedInUser(req);
   if (!uid) return err("Bitte neu anmelden.", 401);
   if (rateLimited(uid)) return err("Zu viele Anfragen. Bitte kurz warten.", 429);
 
-  const body = (await req.json().catch(() => null)) as { cid?: unknown; front?: unknown; back?: unknown; answer?: unknown } | null;
-  // Karte bevorzugt aus den eigenen Daten (cid), dann kennt die KI auch die Woche und ihren Spickzettel
+  const body = (await req.json().catch(() => null)) as { cid?: unknown; answer?: unknown } | null;
+  // Frage und Musterlösung kommen nur aus den eigenen Daten (cid), nie vom Client: sonst ließe sich die
+  // Route als allgemeiner OpenAI-Zugang mit beliebigem Text missbrauchen.
   const card = typeof body?.cid === "string" ? CARD_BY_ID.get(body.cid) : undefined;
-  const front = card ? card.front : typeof body?.front === "string" ? body.front : "";
-  const back = card ? card.back : typeof body?.back === "string" ? body.back : "";
-  const deck = card ? DECK_BY_ID.get(card.deck) : undefined;
+  if (!card) return err("Unbekannte Karte.", 400);
+  const { front, back } = card;
+  const deck = DECK_BY_ID.get(card.deck);
   const week: Week = deck ? (deck.guest ? "g" : (`w${deck.week}` as Week)) : "g";
-  const sheet = card && WEEKS.includes(week) ? (SHEETS[week] ?? "") : "";
+  const sheet = WEEKS.includes(week) ? (SHEETS[week] ?? "") : "";
   const answer = typeof body?.answer === "string" ? body.answer.trim() : "";
-  if (!front || !back) return err("Frage oder Musterlösung fehlt.", 400);
-  if (front.length > 6000 || back.length > 6000 || answer.length > 2000) return err("Text zu lang.", 413);
+  if (answer.length > 2000) return err("Antwort zu lang (höchstens 2000 Zeichen).", 413);
   if (!answer) return NextResponse.json({ ergebnis: "falsch", feedback: "Keine Antwort eingegeben." });
 
   // Antwort-Cache: gleiche Karte + gleiche (normalisierte) Antwort → kein zweiter Aufruf
@@ -52,6 +52,7 @@ export async function POST(req: Request) {
 
   const r = await callOpenAI({
     label: "grade",
+    userId: uid,
     model: MODEL_RUNTIME,
     instructions: buildGraderInstructions(sheet, WEEK_LABEL[week]), // pro Woche gleich → Prompt-Caching
     input: buildUserMessage(front, back, answer),

@@ -41,20 +41,3 @@ export async function explain(kind: ExplainKind, a: Target & { pick?: number; te
 }
 
 export const SOURCE_LABEL: Record<Source, string> = { local: "aus Cache (Gerät)", server: "aus Cache (Server)", new: "neu von der KI" };
-
-const SYNCED = "eship-ai-synced";
-
-/** Einmal pro Gerät: Erklärungen aus dem Gerät-Cache in den Server-Cache (Datenbank) übernehmen, damit niemand sie noch einmal bezahlt. */
-export async function syncDeviceCache(): Promise<void> {
-  try {
-    if (localStorage.getItem(SYNCED) === "1") return;
-    const entries: { key: string; text: string }[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      const text = k?.startsWith(PREFIX) ? localStorage.getItem(k) : null;
-      if (k && text) entries.push({ key: k.slice(PREFIX.length), text });
-    }
-    for (let i = 0; i < entries.length; i += 100) await api("/api/explain-sync", { entries: entries.slice(i, i + 100) });
-    localStorage.setItem(SYNCED, "1");
-  } catch {} // beim nächsten Start erneut versuchen
-}

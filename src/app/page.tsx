@@ -12,15 +12,28 @@ import { supabase } from "@/lib/supabase";
 export default function Page() {
   const [loading, setLoading] = useState(true);
   const [auth, setAuth] = useState<AuthSession | null>(null);
+  const [recovery, setRecovery] = useState(false);
+  const [linkError, setLinkError] = useState("");
   const classic = useDesign().design === "classic";
 
   useEffect(() => {
+    // Links aus E-Mails (Bestätigung, Passwort zurücksetzen) kommen mit Infos im #-Teil der Adresse.
+    // Vor dem Start des Supabase-Clients lesen, der entfernt sie danach.
+    const hash = new URLSearchParams(window.location.hash.slice(1));
+    if (hash.get("type") === "recovery") setRecovery(true);
+    if (hash.get("error") || hash.get("error_code")) {
+      setLinkError("Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.");
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
     const sb = supabase();
     sb.auth.getSession().then(({ data }) => {
       setAuth(data.session);
       setLoading(false);
     });
-    const { data: sub } = sb.auth.onAuthStateChange((_e, s) => setAuth(s));
+    const { data: sub } = sb.auth.onAuthStateChange((e, s) => {
+      if (e === "PASSWORD_RECOVERY") setRecovery(true);
+      setAuth(s);
+    });
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -48,6 +61,8 @@ export default function Page() {
       </div>
     );
   }
-  if (!auth) return <LoginAny />;
-  return <App key={auth.user.id} uid={auth.user.id} name={String(auth.user.email ?? "").split("@")[0]} createdAt={auth.user.created_at} />;
+  if (!auth) return <LoginAny error={linkError} />;
+  if (recovery) return <LoginAny mode="recovery" onRecovered={() => setRecovery(false)} />;
+  const name = typeof auth.user.user_metadata?.username === "string" ? auth.user.user_metadata.username : String(auth.user.email ?? "").split("@")[0];
+  return <App key={auth.user.id} uid={auth.user.id} name={name} createdAt={auth.user.created_at} />;
 }
