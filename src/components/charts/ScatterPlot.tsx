@@ -176,7 +176,7 @@ export function ScatterPlot({
                     className="mx-auto mt-1 flex w-4 items-start justify-center overflow-hidden text-left enabled:hover:opacity-80"
                     style={{ height: LABEL_H }}
                   >
-                    <span className={`overflow-hidden text-ellipsis whitespace-nowrap text-xs ${skin.classic ? "font-bold" : ""}`} style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", maxHeight: LABEL_H }}>
+                    <span className={`overflow-hidden text-ellipsis whitespace-nowrap text-xs`} style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", maxHeight: LABEL_H }}>
                       {r.label}
                     </span>
                   </button>

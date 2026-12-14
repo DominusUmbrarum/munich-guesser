@@ -3,7 +3,7 @@ import type { Session as AuthSession } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { Atmosphere } from "@/components/Atmosphere";
 import { Icon } from "@/components/ui";
-import { LoginAny } from "@/components/LoginAny";
+import { Login } from "@/components/Login";
 import { CARDS } from "@/lib/plan";
 import { supabase } from "@/lib/supabase";
 
@@ -92,7 +92,7 @@ export default function ProgressPage() {
   }, [auth]);
 
   if (loading) return <div className="min-h-dvh" />;
-  if (!auth) return <LoginAny />;
+  if (!auth) return <Login />;
   if (denied)
     return (
       <Shell>

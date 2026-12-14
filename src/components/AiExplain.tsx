@@ -9,7 +9,6 @@ import { WEEKS, type ExplainKind, type Target, type Week } from "@/lib/ai/prompt
 import { DECK_BY_ID, type Card } from "@/lib/plan";
 import type { Question } from "@/lib/questions";
 
-type Skin = "aura" | "classic";
 
 const GLOSSARY_RE = termRegex(Object.values(glossary as Record<string, string[]>).flat());
 const weekOf = (q: Question): Week => (WEEKS.includes(q.topic as Week) ? (q.topic as Week) : "g");
@@ -38,21 +37,17 @@ function useNoDrag<T extends HTMLElement>(enabled: boolean) {
 type Anchor = { left: number; top: number; bottom: number };
 const anchorOf = (r: DOMRect): Anchor => ({ left: r.left + r.width / 2, top: r.top, bottom: r.bottom });
 
-function SourceBadge({ source, skin }: { source: Explained["source"]; skin: Skin }) {
+function SourceBadge({ source }: { source: Explained["source"] }) {
   const cached = source !== "new";
   const cls =
-    skin === "classic"
-      ? cached
-        ? "bg-wiesn/20 text-emerald-700"
-        : "bg-isar/15 text-isar"
-      : cached
+    cached
         ? "bg-sage/20 text-sage-ink"
         : "bg-fg/[0.08] text-ink/60";
   return <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-medium ${cls}`}>{SOURCE_LABEL[source]}</span>;
 }
 
 /** Kleines Popover mit der Kurzerklärung eines Begriffs. */
-function TermPopover({ target, term, anchor, skin, onClose }: { target: Target; term: string; anchor: Anchor; skin: Skin; onClose: () => void }) {
+function TermPopover({ target, term, anchor, onClose }: { target: Target; term: string; anchor: Anchor; onClose: () => void }) {
   const [res, setRes] = useState<Explained | null>(null);
   const [error, setError] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null);
@@ -107,9 +102,7 @@ function TermPopover({ target, term, anchor, skin, onClose }: { target: Target; 
   }, [onClose]);
 
   const shell =
-    skin === "classic"
-      ? "rounded-2xl bg-white text-night shadow-2xl ring-1 ring-night/10"
-      : "rounded-3xl bg-void-2/95 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-fg/15 backdrop-blur-xl";
+    "rounded-3xl bg-void-2/95 text-ink shadow-[0_20px_60px_rgba(0,0,0,0.45)] ring-1 ring-fg/15 backdrop-blur-xl";
   return createPortal(
     <div
       ref={box}
@@ -120,7 +113,7 @@ function TermPopover({ target, term, anchor, skin, onClose }: { target: Target; 
       style={{ left: pos?.left ?? -9999, top: pos?.top ?? -9999 }}
     >
       <div className="flex items-start justify-between gap-3">
-        <div className={`text-sm font-semibold ${skin === "classic" ? "font-display" : ""}`}>{term}</div>
+        <div className="text-sm font-semibold">{term}</div>
         <button onClick={onClose} aria-label="Schließen" className="-mr-1 -mt-1 rounded-full px-2 text-lg leading-none opacity-50 hover:opacity-100">
           ×
         </button>
@@ -130,7 +123,7 @@ function TermPopover({ target, term, anchor, skin, onClose }: { target: Target; 
       </div>
       {res && (
         <div className="mt-2.5">
-          <SourceBadge source={res.source} skin={skin} />
+          <SourceBadge source={res.source} />
         </div>
       )}
     </div>,
@@ -145,7 +138,6 @@ function TermPopover({ target, term, anchor, skin, onClose }: { target: Target; 
 export function ExplainableHtml({
   target,
   html,
-  skin = "aura",
   className,
   highlight = true,
   noDrag = true,
@@ -154,7 +146,6 @@ export function ExplainableHtml({
 }: {
   target: Target;
   html: string;
-  skin?: Skin;
   className?: string;
   highlight?: boolean;
   /** Wischen der umgebenden Karte hier abschalten, damit man Text markieren kann (Prüfungsfragen) */
@@ -192,7 +183,7 @@ export function ExplainableHtml({
     return () => document.removeEventListener("selectionchange", check);
   }, [ref, selectable]);
 
-  const chip = skin === "classic" ? "bg-brezn text-night font-display font-extrabold" : "bg-ink text-void font-medium";
+  const chip = "bg-ink text-void font-medium";
   return (
     <>
       <Tag ref={ref as React.Ref<HTMLDivElement & HTMLHeadingElement>} className={`${selectable ? "select-text " : ""}${className ?? ""}`} style={selectable ? { WebkitUserSelect: "text", userSelect: "text" } : undefined} onClick={onClick} dangerouslySetInnerHTML={{ __html: marked }} />
@@ -214,7 +205,7 @@ export function ExplainableHtml({
           </button>,
           document.body,
         )}
-      {open && <TermPopover target={target} term={open.term} anchor={open.anchor} skin={skin} onClose={close} />}
+      {open && <TermPopover target={target} term={open.term} anchor={open.anchor} onClose={close} />}
     </>
   );
 }
@@ -247,12 +238,10 @@ function useExplain(kind: ExplainKind, target: Target, pick?: number) {
   return { res, error, busy, run };
 }
 
-function AiButton({ title, busy, onClick, skin, small }: { title: string; busy: boolean; onClick: () => void; skin: Skin; small?: boolean }) {
+function AiButton({ title, busy, onClick, small }: { title: string; busy: boolean; onClick: () => void; small?: boolean }) {
   const size = small ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm";
   const cls =
-    skin === "classic"
-      ? `rounded-full bg-isar ${size} font-display font-extrabold text-white disabled:opacity-60`
-      : `rounded-full bg-fg/[0.08] ${size} font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13] disabled:opacity-60`;
+    `rounded-full bg-fg/[0.08] ${size} font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13] disabled:opacity-60`;
   return (
     <button
       onClick={(e) => {
@@ -267,7 +256,7 @@ function AiButton({ title, busy, onClick, skin, small }: { title: string; busy: 
   );
 }
 
-function AnswerBox({ title, res, target, skin, children }: { title: string; res: Explained; target: Target; skin: Skin; children?: React.ReactNode }) {
+function AnswerBox({ title, res, target, children }: { title: string; res: Explained; target: Target; children?: React.ReactNode }) {
   // Erklärung ins Bild holen (auf der Karte scrollt nur die Rückseite, nicht die Seite)
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -282,32 +271,32 @@ function AnswerBox({ title, res, target, skin, children }: { title: string; res:
     });
   }, []);
   return (
-    <div ref={box} data-ai className={`mt-3 rounded-2xl p-3.5 ${skin === "classic" ? "bg-isar-pale/60 text-night" : "bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]"}`}>
+    <div ref={box} data-ai className="mt-3 rounded-2xl p-3.5 bg-fg/[0.05] shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]">
       <div className="mb-1 flex items-center justify-between gap-2">
-        <span className={`text-xs font-semibold uppercase tracking-wide ${skin === "classic" ? "text-isar" : "text-ink/55"}`}>{title}</span>
-        <SourceBadge source={res.source} skin={skin} />
+        <span className="text-xs font-semibold uppercase tracking-wide text-ink/55">{title}</span>
+        <SourceBadge source={res.source} />
       </div>
       {/* Karteikarte: kein eigenes Markieren (würde am Handy/Safari das Ziehen stören), nur die markierten Begriffe */}
-      <ExplainableHtml target={target} html={escapeHtml(res.text)} skin={skin} className="answer text-sm leading-relaxed" selectable={!target.cid} />
+      <ExplainableHtml target={target} html={escapeHtml(res.text)} className="answer text-sm leading-relaxed" selectable={!target.cid} />
       {children}
     </div>
   );
 }
 
 /** „Genauer erklären“: größeres Modell, längere Antwort, eigener Cache. Nur auf bewussten Klick. */
-function DetailButton({ target, skin }: { target: Target; skin: Skin }) {
+function DetailButton({ target }: { target: Target }) {
   const { res, error, busy, run } = useExplain("detail", target);
-  if (res) return <AnswerBox title="🔍 Genauer erklärt" res={res} target={target} skin={skin} />;
+  if (res) return <AnswerBox title="🔍 Genauer erklärt" res={res} target={target} />;
   return (
     <div className="mt-2.5" data-ai>
-      <AiButton title="🔍 Genauer erklären" busy={busy} onClick={run} skin={skin} small />
+      <AiButton title="🔍 Genauer erklären" busy={busy} onClick={run} small />
       {error && <div className="mt-2 text-sm text-rose">{error}</div>}
     </div>
   );
 }
 
 /** `extra`: weitere Knöpfe in derselben Reihe (z. B. „Prüfungsfragen anzeigen“), bleiben auch nach der Erklärung sichtbar. */
-export function WhyButton({ target, pick, skin = "aura", label, extra }: { target: Target; pick?: number; skin?: Skin; label?: string; extra?: React.ReactNode }) {
+export function WhyButton({ target, pick, label, extra }: { target: Target; pick?: number; label?: string; extra?: React.ReactNode }) {
   const kind = target.cid ? "card" : "why";
   const title = label ?? (kind === "card" ? "Erklär mir das" : "Warum ist das richtig?");
   const { res, error, busy, run } = useExplain(kind, target, pick);
@@ -315,7 +304,7 @@ export function WhyButton({ target, pick, skin = "aura", label, extra }: { targe
     return (
       <div className="mt-3" data-ai>
         <div className="flex flex-wrap items-center gap-2">
-          <AiButton title={`✨ ${title}`} busy={busy} onClick={run} skin={skin} />
+          <AiButton title={`✨ ${title}`} busy={busy} onClick={run} />
           {extra}
         </div>
         {error && <div className="mt-2 text-sm text-rose">{error}</div>}
@@ -323,8 +312,8 @@ export function WhyButton({ target, pick, skin = "aura", label, extra }: { targe
     );
   return (
     <>
-      <AnswerBox title={`✨ ${title}`} res={res} target={target} skin={skin}>
-        <DetailButton target={target} skin={skin} />
+      <AnswerBox title={`✨ ${title}`} res={res} target={target}>
+        <DetailButton target={target} />
       </AnswerBox>
       {extra && (
         <div className="mt-3" data-ai>

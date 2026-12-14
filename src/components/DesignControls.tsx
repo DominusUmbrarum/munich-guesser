@@ -2,23 +2,11 @@
 import { useDesign } from "@/lib/design";
 import { Icon, LensButton, Seg } from "./ui";
 
-/** Design und Modus wählen (Einstellungen im neuen Design). */
+/** Modus wählen (Hell/Dunkel/Automatisch). */
 export function DesignControls() {
-  const { design, pref, setDesign, setThemePref } = useDesign();
+  const { pref, setThemePref } = useDesign();
   return (
     <div className="space-y-4">
-      <div>
-        <div className="mb-1.5 pl-1 text-sm text-ink/60">Design</div>
-        <Seg
-          label="Design"
-          value={design}
-          onChange={setDesign}
-          options={[
-            { v: "aura", label: "Neu", hint: "Aura" },
-            { v: "classic", label: "Klassisch", hint: "das bisherige" },
-          ]}
-        />
-      </div>
       <div>
         <div className="mb-1.5 pl-1 text-sm text-ink/60">Modus</div>
         <Seg

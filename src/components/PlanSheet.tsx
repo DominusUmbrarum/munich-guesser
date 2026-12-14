@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CARDS, DECKS, DEFAULT_PLAN_CONFIG, deckAura, deckLabel, effectiveDeckDays, deckRange, NEW_CUTOFF_DAYS, buildPlan, normalizeConfig, shiftDay, type PlanConfig, type PlanMode } from "@/lib/plan";
 import { dayKey, parseDay } from "@/lib/srs";
-import { Button as ClassicButton } from "./classic/ui";
 import { Button } from "./ui";
 
 const SHORT = new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric" });
@@ -26,7 +25,7 @@ const MODES: { v: PlanMode; label: string; hint: string }[] = [
  * Lernplan zusammenstellen. Der Prüfungstag ist der Anker: davon aus wird rückwärts geplant
  * (Klausur-Fokus, Generalprobe, letzte neue Karten). Das ändert nur die Zukunft, nie den Lernstand der Karten.
  */
-export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: { config: PlanConfig; regDay?: string; classic?: boolean; onSave: (c: PlanConfig) => void; onClose: () => void }) {
+export function PlanSheet({ config, regDay, onSave, onClose }: { config: PlanConfig; regDay?: string; onSave: (c: PlanConfig) => void; onClose: () => void }) {
   const [draft, setDraft] = useState<PlanConfig>(config);
   const today = dayKey();
   const set = (patch: Partial<PlanConfig>) => setDraft((d) => normalizeConfig({ ...d, ...patch }));
@@ -64,20 +63,7 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
   if (draft.mode === "custom" && draft.cardsPerDay && Math.ceil(CARDS.length / draft.cardsPerDay) > plan.filter((p) => p.newCards > 0).length)
     warn.push("Mit so wenigen Karten pro Tag werden nicht alle Karten rechtzeitig neu. Es sind nicht genug Lerntage da.");
 
-  const t = classic
-    ? {
-        panel: "cl-glass bg-night-2 p-5 text-white shadow-2xl",
-        h: "font-display text-2xl font-extrabold",
-        sub: "text-sm font-bold text-white/60",
-        label: "text-sm font-extrabold text-white/80",
-        input: "cl-input !py-2 !text-base",
-        on: "bg-brezn text-night",
-        off: "bg-white/10 text-white hover:bg-white/20",
-        chip: "rounded-xl bg-white/10 px-2.5 py-1.5 text-xs font-bold",
-        warn: "rounded-2xl bg-brezn/20 px-4 py-3 text-sm font-bold text-brezn",
-        box: "rounded-2xl bg-white/5 p-3",
-      }
-    : {
+  const t = {
         panel: "glass bg-void p-5 sm:p-6",
         h: "text-xl font-light tracking-tight",
         sub: "text-sm text-ink/60",
@@ -89,7 +75,6 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
         warn: "rounded-2xl bg-marker/20 px-4 py-3 text-sm text-marker-ink",
         box: "rounded-2xl bg-fg/[0.05] p-3",
       };
-  const Btn = classic ? ClassicButton : Button;
   const pill = (on: boolean) => `rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 ${on ? t.on : t.off}`;
 
   return (
@@ -210,11 +195,11 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
             Auf Standard zurücksetzen
           </button>
           <div className="flex gap-2">
-            <Btn variant="ghost" size="sm" onClick={onClose}>
+            <Button variant="ghost" size="sm" onClick={onClose}>
               Abbrechen
-            </Btn>
-            <Btn
-              variant={classic ? "blue" : "primary"}
+            </Button>
+            <Button
+              variant="primary"
               size="sm"
               onClick={() => {
                 onSave(draft);
@@ -222,7 +207,7 @@ export function PlanSheet({ config, regDay, classic = false, onSave, onClose }: 
               }}
             >
               Plan speichern
-            </Btn>
+            </Button>
           </div>
         </div>
       </div>

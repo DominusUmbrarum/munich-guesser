@@ -453,7 +453,7 @@ export function Home({
         </section>
 
         <QuizSetup stats={quiz} onStart={onQuiz} />
-        <ExamTile uid={uid} classic={false} onStart={onExam} />
+        <ExamTile uid={uid} onStart={onExam} />
 
         {/* Extra-Runden */}
         <section className="glass p-5 sm:p-6 lg:col-span-7">
@@ -505,7 +505,7 @@ export function Home({
         </section>
 
         <Leaderboard uid={uid} refreshKey={doneToday} className="lg:col-span-5" />
-        <Radar quiz={quiz} classic={false} onQuiz={onQuiz} className="lg:col-span-7" />
+        <Radar quiz={quiz} onQuiz={onQuiz} className="lg:col-span-7" />
 
         {/* Einstellungen */}
         <section className="glass p-5 sm:p-6 lg:col-span-12">
