@@ -30,8 +30,12 @@ const securityHeaders = [
   { key: "X-DNS-Prefetch-Control", value: "off" },
 ];
 
+// Build-Version: Geräte mit offener Seite laden neu, wenn /api/version eine andere meldet.
+const buildId = process.env.VERCEL_GIT_COMMIT_SHA || String(Date.now());
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  env: { NEXT_PUBLIC_BUILD_ID: buildId },
   reactStrictMode: true,
   poweredByHeader: false,
   experimental: { optimizePackageImports: ["framer-motion"] },

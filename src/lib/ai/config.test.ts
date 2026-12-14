@@ -45,3 +45,13 @@ test("Systemprompt + Spickzettel bleiben unter ~4.000 Tokens", () => {
       assert.ok(chars < 17_000, `${k}/${w}: ${chars} Zeichen`);
     }
 });
+
+test("parseCacheKey ist das Gegenstück zu cacheKey", async () => {
+  const { parseCacheKey } = await import("./prompts");
+  assert.deepEqual(parseCacheKey(cacheKey("why", { qid: "q1", week: "w1", pick: 2 })), { kind: "why", qid: "q1", pick: 2 });
+  assert.deepEqual(parseCacheKey(cacheKey("card", { cid: "c-1", week: "w1" })), { kind: "card", cid: "c-1" });
+  assert.deepEqual(parseCacheKey(cacheKey("detail", { qid: "q1", week: "w1" })), { kind: "detail", qid: "q1" });
+  assert.deepEqual(parseCacheKey(cacheKey("detail", { cid: "c1", week: "w1" })), { kind: "detail", cid: "c1" });
+  assert.deepEqual(parseCacheKey(cacheKey("term", { week: "w3", term: "  Design  Thinking " })), { kind: "term", week: "w3", term: "design thinking" });
+  for (const bad of ["why:q1:-", "why:q1", "term:x9:foo", "term:w1:Foo", "term:w1:", "detail:x:1", "foo:bar", "card:", `term:w1:${"a".repeat(61)}`, "term:w1:a b c d e f g"]) assert.equal(parseCacheKey(bad), null, bad);
+});

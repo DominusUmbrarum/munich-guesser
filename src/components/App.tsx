@@ -14,6 +14,8 @@ import { dayKey } from "@/lib/srs";
 import { useStudyStore } from "@/lib/store";
 import { usePlanConfig } from "@/lib/usePlanConfig";
 import { supabase } from "@/lib/supabase";
+import { syncDeviceCache } from "@/lib/ai/client";
+import { useAutoUpdate } from "@/lib/useAutoUpdate";
 
 export function App({ uid, name, createdAt }: { uid: string; name: string; createdAt?: string }) {
   const { config: planConfig, setConfig: setPlanConfig, regDay } = usePlanConfig(uid, createdAt);
@@ -31,6 +33,11 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
   const [extra, setExtra] = useState(0);
   const [, setTick] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
+  useAutoUpdate(!!session || !!quizCfg || examOpen);
+  // KI-Erklärungen aus dem Gerät-Cache einmalig in die Datenbank übernehmen
+  useEffect(() => {
+    syncDeviceCache();
+  }, [uid]);
 
   // Die Datenbank sagt, ob dieser Account die Fortschrittsübersicht sehen darf (nur dann erscheint der Link).
   useEffect(() => {
