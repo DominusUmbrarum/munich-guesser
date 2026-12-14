@@ -46,6 +46,7 @@ export function Login({ mode, error, onRecovered }: { mode?: AuthMode; error?: s
             info: "rounded-2xl bg-isar/10 px-3 py-2 text-sm font-bold text-isar",
             link: "block w-full rounded-full py-1 text-center text-sm font-extrabold text-isar underline-offset-2 hover:underline",
             note: "text-center text-xs font-bold text-night/50",
+            google: "flex w-full items-center justify-center gap-3 rounded-full border-2 border-night/15 bg-white px-4 py-2.5 text-sm font-extrabold text-night transition hover:bg-night/5 disabled:opacity-50",
           }}
           button={(label, disabled) => (
             <Button type="submit" className="w-full" disabled={disabled}>
