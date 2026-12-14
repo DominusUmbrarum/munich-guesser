@@ -5,7 +5,6 @@ import { AuthFields } from "./AuthFields";
 import { Atmosphere } from "./Atmosphere";
 import { ThemeButton } from "./DesignControls";
 import { Button, DotNumber } from "./ui";
-import { setDesign } from "@/lib/design";
 
 export function Logo({ small }: { small?: boolean }) {
   return (
@@ -56,9 +55,6 @@ export function Login({ mode, error, onRecovered }: { mode?: AuthMode; error?: s
           )}
         />
       </motion.form>
-      <button onClick={() => setDesign("classic")} className="-mt-4 rounded-full px-3 py-1.5 text-sm text-ink/55 underline-offset-4 transition hover:text-ink hover:underline">
-        Klassisches Design verwenden
-      </button>
       <div className="fixed right-4 top-4 z-10">
         <ThemeButton />
       </div>

@@ -4,7 +4,6 @@ import type { QStat } from "@/lib/questions";
 import { overallProgress, planLine } from "@/lib/progress";
 import type { CardState } from "@/lib/srs";
 import type { Daily } from "@/lib/store";
-import { Ring as ClassicRing } from "./classic/ui";
 import { ProgressCharts } from "./ProgressCharts";
 import { Ring } from "./ui";
 
@@ -32,13 +31,12 @@ function Stack({ parts, total, track }: { parts: Part[]; total: number; track: s
   );
 }
 
-/** Gesamtfortschritt: Ring, Karten, Prüfungsfragen und Stand gegenüber dem Lernplan. `classic` wählt die Optik des ursprünglichen Designs. */
+/** Gesamtfortschritt: Ring, Karten, Prüfungsfragen und Stand gegenüber dem Lernplan. */
 export function Progress({
   states,
   quiz,
   daily,
   today,
-  classic = false,
   onCram,
   className = "",
 }: {
@@ -46,7 +44,6 @@ export function Progress({
   quiz: Record<string, QStat>;
   daily: Record<string, Daily>;
   today: string;
-  classic?: boolean;
   /** Extra-Runde mit diesen Karten starten (aus den Diagrammen) */
   onCram?: (title: string, ids: string[]) => void;
   className?: string;
@@ -54,21 +51,7 @@ export function Progress({
   const p = useMemo(() => overallProgress(states, quiz, daily, today), [states, quiz, daily, today]);
   const plan = planLine(p.plan);
 
-  const t = classic
-    ? {
-        box: "cl-glass p-5",
-        h2: "font-display text-2xl font-extrabold",
-        muted: "text-white/60 font-bold",
-        track: "bg-white/10",
-        solid: "bg-wiesn",
-        learn: "bg-brezn",
-        fresh: "bg-white/25",
-        wrong: "bg-hit",
-        ok: "bg-wiesn/20 text-wiesn",
-        warn: "bg-brezn/20 text-brezn",
-        sub: "font-display text-lg font-extrabold",
-      }
-    : {
+  const t = {
         box: "glass p-5 sm:p-6",
         h2: "text-xl font-light",
         muted: "text-ink/60",
@@ -82,26 +65,25 @@ export function Progress({
         sub: "text-base",
       };
 
-  const RingView = classic ? ClassicRing : Ring;
 
   return (
     <section className={`${t.box} ${className}`} aria-label="Gesamtfortschritt">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 className={t.h2}>{classic ? "🚀 Gesamtfortschritt" : "Gesamtfortschritt"}</h2>
+        <h2 className={t.h2}>Gesamtfortschritt</h2>
         <span className={`rounded-full px-3 py-1 text-sm ${plan.tone === "ok" ? t.ok : t.warn}`}>{plan.text}</span>
       </div>
 
       <div className="mt-5 grid items-center gap-6 lg:grid-cols-[auto_1fr_1fr] lg:gap-8">
         <div className="flex items-center gap-5 lg:block">
-          <RingView value={p.pct / 100} size={132}>
+          <Ring value={p.pct / 100} size={132}>
             <div>
-              <div className={`${classic ? "font-display font-extrabold" : "font-light"} text-4xl leading-none tabular-nums`}>
+              <div className="font-light text-4xl leading-none tabular-nums">
                 {p.pct}
                 <span className={`text-lg ${t.muted}`}> %</span>
               </div>
               <div className={`mt-1 text-xs ${t.muted}`}>geschafft</div>
             </div>
-          </RingView>
+          </Ring>
           <p className={`max-w-[11rem] text-xs leading-snug lg:mt-3 ${t.muted}`}>Je zur Hälfte sicher gewusste Karten und zuletzt richtig beantwortete Prüfungsfragen.</p>
         </div>
 
@@ -147,7 +129,7 @@ export function Progress({
         {p.answers} {p.answers === 1 ? "Antwort" : "Antworten"} insgesamt · an {p.studyDays} {p.studyDays === 1 ? "Tag" : "Tagen"} gelernt
       </p>
 
-      <ProgressCharts states={states} quiz={quiz} daily={daily} today={today} classic={classic} onCram={onCram} />
+      <ProgressCharts states={states} quiz={quiz} daily={daily} today={today} onCram={onCram} />
     </section>
   );
 }

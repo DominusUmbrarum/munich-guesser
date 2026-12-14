@@ -11,8 +11,8 @@ const KINDS: { v: LbKind; label: string; unit: string }[] = [
   { v: "quiz", label: "Prüfung", unit: "Prüfungsfragen" },
 ];
 
-/** Bestenliste mit Live-Aktivität. `classic` wählt die Optik des ursprünglichen Designs. */
-export function Leaderboard({ uid, refreshKey, classic = false, className = "" }: { uid: string; refreshKey: number; classic?: boolean; className?: string }) {
+/** Bestenliste mit Live-Aktivität. */
+export function Leaderboard({ uid, refreshKey, className = "" }: { uid: string; refreshKey: number; className?: string }) {
   const { rows, failed, now: fetched, setHidden } = useLeaderboard(uid, refreshKey);
   const [tab, setTab] = useState<LbTab>("today");
   const [kind, setKind] = useState<LbKind>("all");
@@ -32,23 +32,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
   const me = rows?.find((r) => r.is_me);
   const line = rows ? nudge(rows, now, kind) : null;
 
-  const t = classic
-    ? {
-        box: "cl-glass p-5",
-        h2: "font-display text-2xl font-extrabold",
-        muted: "text-white/60 font-bold",
-        row: "rounded-2xl px-3 py-2.5",
-        meRow: "bg-brezn/15 ring-2 ring-brezn",
-        bar: "bg-white/10",
-        fill: "bg-isar",
-        fillMe: "bg-brezn",
-        live: "bg-wiesn",
-        nudge: "rounded-2xl bg-isar/25 px-4 py-2.5 text-sm font-bold text-isar-light",
-        tabOn: "bg-brezn text-night",
-        tabOff: "bg-white/10 text-white hover:bg-white/20",
-        link: "font-bold text-isar-light underline",
-      }
-    : {
+  const t = {
         box: "glass p-5 sm:p-6",
         h2: "text-xl font-light",
         muted: "text-ink/60",
@@ -68,7 +52,7 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
     <section className={`${t.box} ${className}`} aria-label="Bestenliste">
       <div>
         <div>
-          <h2 className={t.h2}>{classic ? "🏆 Bestenliste" : "Bestenliste"}</h2>
+          <h2 className={t.h2}>Bestenliste</h2>
           <p className={`mt-0.5 flex items-center gap-2 text-sm ${t.muted}`}>
             <span className="relative flex h-2 w-2" aria-hidden>
               {liveCount > 0 && <span className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 ${t.live}`} />}
@@ -78,37 +62,17 @@ export function Leaderboard({ uid, refreshKey, classic = false, className = "" }
           </p>
         </div>
         <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.6fr] sm:items-center">
-          {classic ? (
-            <div className="flex gap-1.5" role="radiogroup" aria-label="Zeitraum">
-              {(["today", "total"] as const).map((v) => (
-                <button key={v} role="radio" aria-checked={tab === v} onClick={() => setTab(v)} className={`cl-chip transition ${tab === v ? t.tabOn : t.tabOff}`}>
-                  {v === "today" ? "Heute" : "Gesamt"}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Seg<LbTab>
-              value={tab}
-              onChange={setTab}
-              label="Zeitraum"
-              className="w-full"
-              options={[
-                { v: "today", label: "Heute" },
-                { v: "total", label: "Gesamt" },
-              ]}
-            />
-          )}
-          {classic ? (
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Kategorie">
-              {KINDS.map((k) => (
-                <button key={k.v} role="radio" aria-checked={kind === k.v} onClick={() => setKind(k.v)} className={`cl-chip transition ${kind === k.v ? t.tabOn : t.tabOff}`}>
-                  {k.label}
-                </button>
-              ))}
-            </div>
-          ) : (
-            <Seg<LbKind> value={kind} onChange={setKind} label="Kategorie" className="w-full" options={KINDS.map((k) => ({ v: k.v, label: k.label }))} />
-          )}
+          <Seg<LbTab>
+            value={tab}
+            onChange={setTab}
+            label="Zeitraum"
+            className="w-full"
+            options={[
+              { v: "today", label: "Heute" },
+              { v: "total", label: "Gesamt" },
+            ]}
+          />
+          <Seg<LbKind> value={kind} onChange={setKind} label="Kategorie" className="w-full" options={KINDS.map((k) => ({ v: k.v, label: k.label }))} />
         </div>
       </div>
 

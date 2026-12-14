@@ -22,19 +22,16 @@ import {
 import { KIND_LABEL, QUESTIONS, TOPICS, type Question } from "@/lib/questions";
 import { play } from "@/lib/sound";
 import { dayKey } from "@/lib/srs";
-import { Button as AuraButton, Ring as AuraRing } from "./ui";
-import { Button as ClassicButton, Ring as ClassicRing } from "./classic/ui";
+import { Button, Ring } from "./ui";
 
 const LETTERS = ["a", "b", "c", "d"];
 
 type Props = {
   uid: string;
-  classic: boolean;
   recordQuiz: (qid: string, correct: boolean, day: string, now: number) => void;
   onClose: () => void;
 };
 
-// Zwei Optiken, eine Logik
 const SKIN = {
   aura: {
     root: "bg-void text-ink",
@@ -55,25 +52,6 @@ const SKIN = {
     bar: "bg-cobalt",
     title: "font-light tracking-tight",
   },
-  classic: {
-    root: "bg-night text-white",
-    card: "cl-card",
-    chip: "bg-white/10 text-white/80",
-    opt: "border-2 border-white/15 bg-white/10 text-left hover:bg-white/20",
-    optSel: "border-2 border-brezn bg-brezn/25",
-    ok: "border-2 border-wiesn bg-wiesn/25",
-    bad: "border-2 border-hit bg-hit/25",
-    muted: "text-white/60",
-    dot: "bg-white/10",
-    dotDone: "bg-isar text-white",
-    dotCur: "ring-2 ring-brezn",
-    warn: "text-hit",
-    flagOn: "bg-brezn/30 text-white border-2 border-brezn",
-    dotFlag: "outline outline-2 outline-brezn",
-    note: "border-2 border-white/15 bg-white/10 text-white placeholder:text-white/40 focus:border-white/40",
-    bar: "bg-isar",
-    title: "font-display font-extrabold",
-  },
 } as const;
 
 function loadSave(uid: string): ExamSave | null {
@@ -89,10 +67,8 @@ function clearSave(uid: string) {
   } catch {}
 }
 
-export function Exam({ uid, classic, recordQuiz, onClose }: Props) {
-  const s = classic ? SKIN.classic : SKIN.aura;
-  const Button = classic ? ClassicButton : AuraButton;
-  const Ring = classic ? ClassicRing : AuraRing;
+export function Exam({ uid, recordQuiz, onClose }: Props) {
+  const s = SKIN.aura;
 
   // Laufenden Stand wiederherstellen, sonst neue Klausur ziehen
   const [saved] = useState(() => loadSave(uid));

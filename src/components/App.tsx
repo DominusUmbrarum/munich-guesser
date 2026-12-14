@@ -4,10 +4,6 @@ import { Exam } from "@/components/Exam";
 import { Home } from "@/components/Home";
 import { Quiz } from "@/components/Quiz";
 import { Study, type Session } from "@/components/Study";
-import { Home as ClassicHome } from "@/components/classic/Home";
-import { Quiz as ClassicQuiz } from "@/components/classic/Quiz";
-import { Study as ClassicStudy } from "@/components/classic/Study";
-import { useDesign } from "@/lib/design";
 import type { QuizConfig } from "@/lib/questions";
 import { examKey, parseExamSave } from "@/lib/exam";
 import { dayKey } from "@/lib/srs";
@@ -19,10 +15,6 @@ import { useAutoUpdate } from "@/lib/useAutoUpdate";
 export function App({ uid, name, createdAt }: { uid: string; name: string; createdAt?: string }) {
   const { config: planConfig, setConfig: setPlanConfig, regDay } = usePlanConfig(uid, createdAt);
   const { states, daily, quiz, status, record, removeCard, recordQuiz } = useStudyStore(uid);
-  const classic = useDesign().design === "classic";
-  const HomeView = classic ? ClassicHome : Home;
-  const QuizView = classic ? ClassicQuiz : Quiz;
-  const StudyView = classic ? ClassicStudy : Study;
   const [session, setSession] = useState<Session | null>(null);
   const [typed, setTypedState] = useState(false);
   const [autoRate, setAutoRateState] = useState(true);
@@ -94,7 +86,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
 
   return (
     <>
-      <HomeView
+      <Home
         uid={uid}
         username={name}
         isAdmin={isAdmin}
@@ -115,10 +107,10 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         regDay={regDay}
         onPlanConfig={setPlanConfig}
       />
-      {quizCfg && <QuizView config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
-      {examOpen && <Exam uid={uid} classic={classic} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
+      {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
+      {examOpen && <Exam uid={uid} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
       {session && (
-        <StudyView recordQuiz={recordQuiz} typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
+        <Study recordQuiz={recordQuiz} typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
     </>
   );

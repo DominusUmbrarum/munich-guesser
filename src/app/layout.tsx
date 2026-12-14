@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/hanken-grotesk";
-import "@fontsource-variable/baloo-2";
-import "@fontsource-variable/nunito";
 import "./globals.css";
 import { DESIGN_BOOT } from "@/lib/designBoot";
 

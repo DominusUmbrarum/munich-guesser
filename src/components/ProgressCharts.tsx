@@ -7,7 +7,7 @@ import type { Daily } from "@/lib/store";
 import { DaysChart } from "./charts/DaysChart";
 import { DotPlot } from "./charts/DotPlot";
 import { ScatterPlot } from "./charts/ScatterPlot";
-import { AURA, CLASSIC, type Skin } from "./charts/skin";
+import { AURA, type Skin } from "./charts/skin";
 import { Tabs } from "./charts/Tabs";
 
 type ViewId = "days" | "sets" | "topics" | "questions" | "graph";
@@ -128,8 +128,8 @@ const VIEWS: { id: ViewId; label: string; intro: (c: Ctx) => string; render: (c:
 ];
 
 /** Diagramm-Bereich im Fortschritts-Widget mit Umschalter und der „Nicht vergessen“-Liste. */
-export function ProgressCharts({ states, quiz, daily, today, classic = false, onCram }: Data & { classic?: boolean; onCram?: (title: string, ids: string[]) => void }) {
-  const skin = classic ? CLASSIC : AURA;
+export function ProgressCharts({ states, quiz, daily, today, onCram }: Data & { onCram?: (title: string, ids: string[]) => void }) {
+  const skin = AURA;
   const [view, setView] = useState<ViewId>("days");
   const [order, setOrder] = useState<"relevance" | "gap">("relevance");
   const [graphBy, setGraphBy] = useState<GraphBy>("topics");
@@ -173,7 +173,7 @@ export function ProgressCharts({ states, quiz, daily, today, classic = false, on
       <div className="mt-4">{v.render(ctx)}</div>
 
       <div className={`mt-6 ${skin.panel}`}>
-        <h3 className={skin.classic ? "font-display text-lg font-extrabold" : "text-base"}>{open.length ? "Nicht vergessen" : "Nichts vergessen"}</h3>
+        <h3 className="text-base">{open.length ? "Nicht vergessen" : "Nichts vergessen"}</h3>
         {open.length === 0 ? (
           <p className={`mt-1 text-sm ${skin.muted}`}>Jedes Set ist angefangen und kein wichtiges Thema ist dünn. Weiter so, jetzt nur noch festigen.</p>
         ) : (

@@ -6,9 +6,7 @@ import { Atmosphere } from "@/components/Atmosphere";
 import { App } from "@/components/App";
 import { AddEmail } from "@/components/AddEmail";
 import { ChooseUsername } from "@/components/ChooseUsername";
-import { LoginAny } from "@/components/LoginAny";
-import { CityBackdrop } from "@/components/classic/CityBackdrop";
-import { useDesign } from "@/lib/design";
+import { Login } from "@/components/Login";
 import { supabase } from "@/lib/supabase";
 import { isLegacyEmail } from "@/lib/validate";
 
@@ -20,7 +18,6 @@ export default function Page() {
   const [skipEmail, setSkipEmail] = useState(false);
   // Nutzername aus flash_accounts (für uid): username null = noch keiner, "?" = nicht ladbar
   const [account, setAccount] = useState<{ uid: string; username: string | null } | null>(null);
-  const classic = useDesign().design === "classic";
 
   useEffect(() => {
     // Links aus E-Mails (Bestätigung, Passwort zurücksetzen) kommen mit Infos im #-Teil der Adresse.
@@ -74,16 +71,6 @@ export default function Page() {
 
   const legacy = isLegacyEmail(auth?.user.email);
   const accountLoading = !!auth && !recovery && !legacy && account?.uid !== auth.user.id;
-  if ((loading || accountLoading) && classic) {
-    return (
-      <div className="grid min-h-dvh place-items-center">
-        <CityBackdrop />
-        <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 1.2, ease: "linear" }} className="text-5xl">
-          🚀
-        </motion.div>
-      </div>
-    );
-  }
   if (loading || accountLoading) {
     return (
       <div className="grid min-h-dvh place-items-center">
@@ -98,8 +85,8 @@ export default function Page() {
       </div>
     );
   }
-  if (!auth) return <LoginAny error={linkError} />;
-  if (recovery) return <LoginAny mode="recovery" onRecovered={() => setRecovery(false)} />;
+  if (!auth) return <Login error={linkError} />;
+  if (recovery) return <Login mode="recovery" onRecovered={() => setRecovery(false)} />;
   const own = account?.uid === auth.user.id && account.username && account.username !== "?" ? account.username : null;
   const name = own ?? (typeof auth.user.user_metadata?.username === "string" ? auth.user.user_metadata.username : String(auth.user.email ?? "").split("@")[0]);
   if (!legacy && account?.uid === auth.user.id && account.username === null) {

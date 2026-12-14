@@ -73,16 +73,8 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
   font-weight: 400;
   -webkit-font-smoothing: antialiased;
 }
-[data-design="aura"] :is(h1, h2, h3, .font-display) { font-family: "Hanken Grotesk Variable", system-ui, sans-serif; font-weight: 300; letter-spacing: -0.02em; }
+[data-design="aura"] :is(h1, h2, h3) { font-family: "Hanken Grotesk Variable", system-ui, sans-serif; font-weight: 300; letter-spacing: -0.02em; }
 [data-design="aura"] :focus-visible { outline: 2px solid rgb(var(--marker)); outline-offset: 3px; }
-
-/* ---------- Klassisch: die alte Optik ---------- */
-[data-design="classic"] body {
-  background: #071a3d;
-  color: #fff;
-  font-family: "Nunito Variable", system-ui, sans-serif;
-}
-[data-design="classic"] :is(h1, h2, h3, .font-display) { font-family: "Baloo 2 Variable", system-ui, sans-serif; }
 
 @layer components {
   /* Kachel: Grund + weich verlaufendes Licht (--aura). Nur für die eine Hauptkachel. */
@@ -156,12 +148,6 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
   textarea.input { @apply rounded-[1.5rem]; }
   .chip { @apply rounded-full bg-fg/10 px-3 py-1 text-sm font-medium text-ink/80; }
 
-  /* Klassisch */
-  .cl-card { @apply rounded-3xl bg-white text-night shadow-xl; }
-  .cl-glass { @apply rounded-3xl border border-white/15 bg-night-2/80 backdrop-blur-md; }
-  .cl-input { @apply w-full rounded-2xl border-2 border-isar-pale bg-white px-4 py-3 text-lg font-bold text-night outline-none transition; }
-  .cl-input:focus { @apply border-isar; }
-  .cl-chip { @apply rounded-full px-3 py-1 text-sm font-extrabold; }
 }
 
 /* Strichskala-Regler: unsichtbarer Schieber über den Strichen */
@@ -204,8 +190,6 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
 .flip-inner.is-flipped { transform: rotateY(180deg); }
 .flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flip-back { transform: rotateY(180deg); }
-[data-design="classic"] .flip { perspective: 1400px; }
-[data-design="classic"] .flip-inner { transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
 
 /* Antworttexte */
 [data-design="aura"] .answer { font-weight: 400; line-height: 1.5; }
@@ -213,10 +197,6 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
 [data-design="aura"] .answer li { position: relative; padding-left: 1.4rem; }
 [data-design="aura"] .answer li::before { content: ""; position: absolute; left: 0.15rem; top: 0.62em; width: 0.4rem; height: 0.4rem; border-radius: 9999px; background: rgb(var(--marker)); box-shadow: 0 0 10px rgb(var(--marker) / 0.6); }
 [data-design="aura"] .answer b { color: rgb(var(--ink)); font-weight: 600; background: linear-gradient(transparent 62%, rgb(var(--marker) / 0.3) 62%); }
-[data-design="classic"] .answer ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.55rem; }
-[data-design="classic"] .answer li { position: relative; padding-left: 1.35rem; line-height: 1.4; }
-[data-design="classic"] .answer li::before { content: ""; position: absolute; left: 0.2rem; top: 0.55em; width: 0.5rem; height: 0.5rem; border-radius: 9999px; background: #1e6bff; }
-[data-design="classic"] .answer b { color: #0c2757; font-weight: 900; background: linear-gradient(transparent 60%, #ffe69a 60%); }
 
 @media (prefers-reduced-motion: reduce) {
   .flip-inner { transition: none !important; }
@@ -236,5 +216,3 @@ body { overflow-x: clip; -webkit-tap-highlight-color: transparent; overscroll-be
 }
 .gl-term:hover { background: rgb(var(--marker) / 0.16); }
 .gl-term:focus-visible { outline: 2px solid rgb(var(--marker)); outline-offset: 1px; }
-[data-design="classic"] .gl-term { text-decoration-color: #1E6BFF; }
-[data-design="classic"] .gl-term:hover { background: rgba(30, 107, 255, 0.12); }
