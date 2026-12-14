@@ -43,9 +43,25 @@ export function checkEmail(raw: string): string | null {
   return null;
 }
 
-export function checkNewPassword(pw: string): string | null {
+export const PASSWORD_RULE = `mind. ${PASSWORD_MIN} Zeichen, mit Buchstaben und Zahlen oder Sonderzeichen`;
+const COMMON_PASSWORDS = ["passwort", "password", "qwertz", "qwerty", "asdf", "hallo", "lernkarten", "eship", "e-ship", "abcdef", "123456", "iloveyou", "letmein", "welcome", "willkommen", "geheim", "admin"];
+
+/**
+ * Sicheres Passwort: mindestens 10 Zeichen, Buchstaben plus Zahlen oder Sonderzeichen, nicht nur
+ * wenige verschiedene Zeichen, kein bekanntes Allerweltspasswort und nicht Nutzername/E-Mail.
+ * avoid: Nutzername und/oder E-Mail-Adresse der Person.
+ */
+export function checkNewPassword(pw: string, avoid: string[] = []): string | null {
   if (pw.length < PASSWORD_MIN) return `Passwort: mindestens ${PASSWORD_MIN} Zeichen.`;
   if (pw.length > PASSWORD_MAX) return `Passwort: höchstens ${PASSWORD_MAX} Zeichen.`;
+  if (!/\p{L}/u.test(pw) || !/[^\p{L}]/u.test(pw)) return "Passwort: bitte Buchstaben und Zahlen oder Sonderzeichen mischen.";
+  if (new Set(pw.toLowerCase()).size < 5) return "Dieses Passwort ist zu einfach. Bitte mehr verschiedene Zeichen verwenden.";
+  const lower = pw.toLowerCase();
+  if (COMMON_PASSWORDS.some((c) => lower.replace(/[^a-z-]/g, "") === c || lower.startsWith(c))) return "Dieses Passwort ist zu leicht zu erraten. Bitte ein anderes wählen.";
+  for (const a of avoid) {
+    const part = a.trim().toLowerCase().split("@")[0];
+    if (part.length >= 3 && lower.includes(part)) return "Das Passwort darf nicht deinen Nutzernamen oder deine E-Mail-Adresse enthalten.";
+  }
   return null;
 }
 

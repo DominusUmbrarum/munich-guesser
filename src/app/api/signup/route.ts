@@ -27,7 +27,7 @@ export async function POST(req: Request) {
   const rawEmail = typeof body?.email === "string" ? body.email : "";
   const rawName = typeof body?.username === "string" ? body.username : "";
   const password = typeof body?.password === "string" ? body.password : "";
-  const bad = checkEmail(rawEmail) ?? checkNewUsername(rawName) ?? checkNewPassword(password);
+  const bad = checkEmail(rawEmail) ?? checkNewUsername(rawName) ?? checkNewPassword(password, [rawName, rawEmail]);
   if (bad) return err(bad, 400, "invalid_input");
   const email = normalizeEmail(rawEmail);
   const username = cleanUsername(rawName);

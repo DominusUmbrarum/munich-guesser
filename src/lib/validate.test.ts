@@ -35,7 +35,14 @@ test("E-Mail", () => {
 
 test("Passwort: mindestens 10 Zeichen", () => {
   assert.ok(checkNewPassword("123456789"));
-  assert.equal(checkNewPassword("1234567890"), null);
+  assert.ok(checkNewPassword("1234567890"), "nur Zahlen");
+  assert.ok(checkNewPassword("abcdefghij"), "nur Buchstaben");
+  assert.ok(checkNewPassword("aaaaaaaaa1"), "zu wenige verschiedene Zeichen");
+  assert.ok(checkNewPassword("Passwort123"), "Allerweltspasswort");
+  assert.ok(checkNewPassword("samuel-lernt-2026", ["samuel"]), "enthält Nutzername");
+  assert.ok(checkNewPassword("Moritz.Sonne77", ["moritz@gmail.com"]), "enthält E-Mail");
+  assert.equal(checkNewPassword("Elbe-Brücke 42"), null);
+  assert.equal(checkNewPassword("kaffee7Tasse!"), null);
   assert.ok(checkNewPassword("x".repeat(73)));
 });
 

@@ -107,7 +107,8 @@ export default function Page() {
     const ids = auth.user.identities ?? [];
     const fresh = Date.now() - new Date(auth.user.created_at).getTime() < 55 * 60_000;
     const canDiscard = fresh && ids.length > 0 && ids.every((i) => i.provider === "google");
-    return <ChooseUsername email={auth.user.email ?? ""} canDiscard={canDiscard} onDone={(u) => setAccount({ uid: auth.user.id, username: u })} />;
+    const needsPassword = !ids.some((i) => i.provider === "email");
+    return <ChooseUsername email={auth.user.email ?? ""} needsPassword={needsPassword} canDiscard={canDiscard} onDone={(u) => setAccount({ uid: auth.user.id, username: u })} />;
   }
   if (legacy && !skipEmail) {
     const skip = () => {
