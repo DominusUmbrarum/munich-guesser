@@ -33,7 +33,7 @@ export function FlagControl({ flag, onPick, kind }: { flag: Flag | null; onPick:
           setOpen((o) => !o);
         }}
         onKeyDown={(e) => e.stopPropagation()}
-        className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] py-2 pl-3 pr-4 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] transition-colors hover:bg-fg/[0.13]"
+        className="inline-flex h-10 items-center gap-2 rounded-full bg-fg/[0.08] pl-3 pr-4 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] transition-colors hover:bg-fg/[0.13]"
         style={hex ? { boxShadow: `inset 0 0 0 1.5px ${hex}99` } : undefined}
       >
         {flag && hex ? <Dot hex={hex} size={10} /> : <Icon name="flag" size={16} className="text-ink/80" />}

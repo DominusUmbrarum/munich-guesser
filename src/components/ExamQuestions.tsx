@@ -22,7 +22,7 @@ export function ExamButton({ count, onClick }: { count: number; onClick: () => v
         e.stopPropagation();
         onClick();
       }}
-      className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] py-2 pl-4 pr-2 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
+      className="inline-flex h-10 items-center gap-2 rounded-full bg-fg/[0.08] pl-4 pr-2 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
     >
       Prüfungsfragen anzeigen
       <span className="grid h-6 min-w-6 place-items-center rounded-full bg-marker px-1.5 text-xs font-semibold tabular-nums text-[#0B0B0D]">{count}</span>
@@ -287,7 +287,7 @@ const QuestionRow = forwardRef<HTMLElement, RowProps>(function QuestionRow({ q, 
             <button
               type="button"
               onClick={onSkip}
-              className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] py-2 pl-4 pr-3 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
+              className="inline-flex h-10 items-center gap-2 rounded-full bg-fg/[0.08] pl-4 pr-3 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
             >
               {skipped ? "Doch beantworten" : "Überspringen"}
               {!skipped && <Icon name="skip" size={16} className="text-ink/70" />}
@@ -310,7 +310,7 @@ const QuestionRow = forwardRef<HTMLElement, RowProps>(function QuestionRow({ q, 
               extra={
                 <>
                   {onNext && (
-                    <button onClick={onNext} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink/80 hover:bg-fg/[0.08] hover:text-ink">
+                    <button onClick={onNext} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium text-ink/80 hover:bg-fg/[0.08] hover:text-ink">
                       Nächste offene Frage
                       <Icon name="down" size={16} />
                     </button>
