@@ -118,7 +118,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
       {quizCfg && <QuizView config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
       {examOpen && <Exam uid={uid} classic={classic} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
       {session && (
-        <StudyView typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
+        <StudyView recordQuiz={recordQuiz} typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
     </>
   );
