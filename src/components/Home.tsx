@@ -13,6 +13,7 @@ import { PlanSheet } from "./PlanSheet";
 import { Progress } from "./Progress";
 import { QuizSetup } from "./QuizSetup";
 import type { QStat, QuizConfig } from "@/lib/questions";
+import { FLAG_CAT, FLAG_HEX, flagGroups, type Flag } from "@/lib/flags";
 import type { Session } from "./Study";
 import { getSoundSettings, play, subscribeSound, updateSoundSettings } from "@/lib/sound";
 import { DesignControls, ThemeButton } from "./DesignControls";
@@ -83,6 +84,7 @@ export function Home({
   status,
   extra,
   quiz,
+  flags = {},
   typed,
   onTyped,
   autoRate,
@@ -103,6 +105,7 @@ export function Home({
   status: SyncStatus;
   extra: number;
   quiz: Record<string, QStat>;
+  flags?: Record<string, Flag>;
   typed: boolean;
   onTyped: (v: boolean) => void;
   autoRate: boolean;
@@ -145,6 +148,8 @@ export function Home({
     const live = ids.filter((id) => !states[id]?.deleted);
     if (live.length) onStart(peek ? { kind: "cram", title: `Vorschau · ${title}`, ids: live, preview: true } : { kind: "cram", title, ids: live });
   };
+  // Markierte Karten als eigene Extra-Runden, je Grund und Farbe
+  const flagged = useMemo(() => flagGroups(flags, "c", (id) => !!states[id]?.deleted || !CARDS.some((c) => c.id === id)), [flags, states]);
   const startCram = (kind: CramKind | `deck:${string}`, title: string) => startIds(title, cramIds(kind, states));
 
   // Wochen-Set: normales Anki-Lernen nur mit den Karten dieses Stapels (Intervalle, Wiederholung, Lernstand). Ist nichts offen, bleibt eine Extra-Runde ohne Wertung.
@@ -472,6 +477,27 @@ export function Home({
               );
             })}
           </div>
+          {flagged.length > 0 && (
+            <div className="mt-2 flex flex-wrap gap-2" aria-label="Markierte Karten">
+              {flagged.map((g) => {
+                const hex = FLAG_HEX[g.color];
+                const title = `Markiert: ${FLAG_CAT[g.cat].label}`;
+                return (
+                  <Button
+                    key={`${g.cat}|${g.color}`}
+                    variant="ghost"
+                    size="sm"
+                    title={FLAG_CAT[g.cat].hint}
+                    trailing={<span className="text-xs tabular-nums">{g.ids.length}</span>}
+                    onClick={() => startIds(title, g.ids)}
+                  >
+                    <span className="mr-2 inline-block h-2 w-2 rounded-full align-middle" style={{ background: hex, boxShadow: `0 0 6px ${hex}` }} />
+                    {FLAG_CAT[g.cat].label}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
           <div className="mt-5 grid grid-cols-1 gap-x-6 sm:grid-cols-2 [&>*]:min-w-0">
             {DECKS.map((d) => {
               const ids = CARDS.filter((x) => x.deck === d.id);

@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { clearFlag, pickFlag, type Flag, type FlagCat, type FlagColor, type FlagRef } from "./flags";
 import type { QStat } from "./questions";
 import { newState, type CardState } from "./srs";
 import { supabase } from "./supabase";
@@ -12,11 +13,15 @@ type Local = {
   dirtyDays: string[];
   quiz: Record<string, QStat>;
   dirtyQuiz: string[];
+  flags: Record<string, Flag>;
+  dirtyFlags: string[];
 };
 export type SyncStatus = "loading" | "synced" | "pending" | "offline";
 
 const key = (uid: string) => `eship:${uid}`;
-const empty = (): Local => ({ states: {}, daily: {}, dirtyCards: [], dirtyDays: [], quiz: {}, dirtyQuiz: [] });
+const empty = (): Local => ({ states: {}, daily: {}, dirtyCards: [], dirtyDays: [], quiz: {}, dirtyQuiz: [], flags: {}, dirtyFlags: [] });
+/** Markierungen liegen mit in flash_card_states, unter `q:flag:<c|q>:<ID>` (ohne ok/bad zählen sie nirgends mit). */
+const FLAG_ROW = "q:flag:";
 
 function readLocal(uid: string): Local {
   try {
@@ -35,6 +40,7 @@ export function useStudyStore(uid: string) {
   const [states, setStates] = useState<Record<string, CardState>>({});
   const [daily, setDaily] = useState<Record<string, Daily>>({});
   const [quiz, setQuiz] = useState<Record<string, QStat>>({});
+  const [flags, setFlags] = useState<Record<string, Flag>>({});
   const [status, setStatus] = useState<SyncStatus>("loading");
   const flushing = useRef(false);
   const flushRef = useRef<() => void>(() => {});
@@ -46,17 +52,20 @@ export function useStudyStore(uid: string) {
     setStates({ ...local.current.states });
     setDaily({ ...local.current.daily });
     setQuiz({ ...local.current.quiz });
+    setFlags({ ...local.current.flags });
   }, [uid]);
 
   const flush = useCallback(async () => {
     const l = local.current;
     if (flushing.current) return;
-    if (!l.dirtyCards.length && !l.dirtyDays.length && !l.dirtyQuiz.length) return setStatus("synced");
+    if (!l.dirtyCards.length && !l.dirtyDays.length && !l.dirtyQuiz.length && !l.dirtyFlags.length) return setStatus("synced");
     flushing.current = true;
     const cardIds = [...l.dirtyCards];
     const days = [...l.dirtyDays];
     const qIds = [...l.dirtyQuiz];
     const sentQ = new Map(qIds.map((id) => [id, l.quiz[id].updated]));
+    const fIds = [...l.dirtyFlags];
+    const sentF = new Map(fIds.map((id) => [id, l.flags[id].updated]));
     const sentAt = new Map(cardIds.map((id) => [id, l.states[id].updated]));
     const sentReviews = new Map(days.map((d) => [d, l.daily[d].reviews]));
     try {
@@ -81,6 +90,16 @@ export function useStudyStore(uid: string) {
         const { error } = await sb.from("flash_card_states").upsert(rows);
         if (error) throw error;
       }
+      if (fIds.length) {
+        const rows = fIds.map((id) => ({
+          user_id: uid,
+          card_id: FLAG_ROW + id,
+          state: l.flags[id],
+          updated_at: new Date(l.flags[id].updated).toISOString(),
+        }));
+        const { error } = await sb.from("flash_card_states").upsert(rows);
+        if (error) throw error;
+      }
       if (days.length) {
         const rows = days.map((day) => {
           const { quiz, ...d } = l.daily[day];
@@ -93,8 +112,9 @@ export function useStudyStore(uid: string) {
       l.dirtyCards = l.dirtyCards.filter((id) => sentAt.get(id) !== l.states[id].updated);
       l.dirtyDays = l.dirtyDays.filter((d) => sentReviews.get(d) !== l.daily[d].reviews);
       l.dirtyQuiz = l.dirtyQuiz.filter((id) => sentQ.get(id) !== l.quiz[id].updated);
+      l.dirtyFlags = l.dirtyFlags.filter((id) => sentF.get(id) !== l.flags[id].updated);
       persist();
-      const open = l.dirtyCards.length || l.dirtyDays.length || l.dirtyQuiz.length;
+      const open = l.dirtyCards.length || l.dirtyDays.length || l.dirtyQuiz.length || l.dirtyFlags.length;
       setStatus(open ? "pending" : "synced");
       if (open) setTimeout(() => flushRef.current(), 500);
     } catch {
@@ -122,6 +142,16 @@ export function useStudyStore(uid: string) {
         if (!alive) return;
         const l = local.current;
         for (const row of cardsRes.data as { card_id: string; state: CardState | QStat }[]) {
+          if (row.card_id.startsWith(FLAG_ROW)) {
+            const id = row.card_id.slice(FLAG_ROW.length);
+            const theirs = row.state as unknown as Flag;
+            const mine = l.flags[id];
+            if (!mine || theirs.updated > mine.updated) {
+              l.flags[id] = theirs;
+              l.dirtyFlags = l.dirtyFlags.filter((x) => x !== id);
+            } else if (mine.updated > theirs.updated && !l.dirtyFlags.includes(id)) l.dirtyFlags.push(id);
+            continue;
+          }
           if (row.card_id.startsWith("q:")) {
             const id = row.card_id.slice(2);
             const theirs = row.state as QStat;
@@ -213,5 +243,20 @@ export function useStudyStore(uid: string) {
     [persist, flush],
   );
 
-  return { states, daily, quiz, status, record, removeCard, recordQuiz, flush };
+  /** Karte oder Prüfungsfrage markieren (`pick`) oder die Markierung entfernen (`null`). */
+  const setFlag = useCallback(
+    (ref: FlagRef, pick: { cat?: FlagCat; color?: FlagColor } | null) => {
+      const l = local.current;
+      const prev = l.flags[ref];
+      const now = Math.max(Date.now(), (prev?.updated ?? 0) + 1);
+      l.flags[ref] = pick ? pickFlag(prev, pick, now) : clearFlag(prev, now);
+      if (!l.dirtyFlags.includes(ref)) l.dirtyFlags.push(ref);
+      persist();
+      setStatus("pending");
+      flush();
+    },
+    [persist, flush],
+  );
+
+  return { states, daily, quiz, flags, status, record, removeCard, recordQuiz, setFlag, flush };
 }

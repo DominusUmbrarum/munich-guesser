@@ -8,6 +8,8 @@ import { play } from "@/lib/sound";
 import { ExplainableHtml, WhyButton, questionTarget } from "./AiExplain";
 import { QuestionLabels } from "./QuestionLabels";
 import { Button, Icon } from "./ui";
+import { activeFlag, type Flag, type FlagRef } from "@/lib/flags";
+import { FlagControl, FlagDot, type FlagPick } from "./Flag";
 
 const LETTERS = ["a", "b", "c", "d"];
 const EXAMLIKE = new Set(["exam", "alt", "neu"]);
@@ -37,22 +39,31 @@ export function ExamQuestions({
   questions,
   onBack,
   onAnswer,
+  flags = {},
+  setFlag,
 }: {
   card: Card;
   questions: Question[];
   onBack: () => void;
   onAnswer?: (qid: string, correct: boolean) => void;
+  flags?: Record<string, Flag>;
+  setFlag?: (ref: FlagRef, p: FlagPick) => void;
 }) {
   const [picks, setPicks] = useState<Record<string, number>>({});
+  // Übersprungen: zählt nicht, bleibt aber beantwortbar (Antworten hebt das Überspringen auf)
+  const [skipped, setSkipped] = useState<Record<string, true>>({});
   const rows = useRef<(HTMLElement | null)[]>([]);
   const answered = questions.filter((q) => picks[q.id] !== undefined);
   const right = answered.filter((q) => picks[q.id] === q.ans).length;
-  const allDone = answered.length === questions.length;
+  const open = (q: Question) => picks[q.id] === undefined && !skipped[q.id];
+  const skippedN = questions.filter((q) => picks[q.id] === undefined && skipped[q.id]).length;
+  const allDone = !questions.some(open);
 
   const choose = (q: Question, idx: number) => {
     if (picks[q.id] !== undefined || idx >= q.opts.length) return;
     const ok = idx === q.ans;
     setPicks((p) => ({ ...p, [q.id]: idx }));
+    setSkipped(({ [q.id]: _, ...rest }) => rest);
     onAnswer?.(q.id, ok);
     if (ok) {
       play("good");
@@ -68,10 +79,19 @@ export function ExamQuestions({
     } else play("pin");
   };
 
+  const nextOpenAfterSkip = (from: number, qid: string) => {
+    const order = [...questions.keys()].map((k) => (from + 1 + k) % questions.length);
+    const i = order.find((k) => questions[k].id !== qid && open(questions[k]));
+    const el = i !== undefined ? rows.current[i] : null;
+    if (!el) return;
+    el.scrollIntoView({ block: "start", behavior: "smooth" });
+    el.focus({ preventScroll: true });
+  };
+
   /** Zur nächsten offenen Frage springen (nach der aktuellen, sonst von vorn). */
   const nextOpen = (from: number) => {
     const order = [...questions.keys()].map((k) => (from + 1 + k) % questions.length);
-    const i = order.find((k) => picks[questions[k].id] === undefined);
+    const i = order.find((k) => open(questions[k]));
     const el = i !== undefined ? rows.current[i] : null;
     if (!el) return;
     el.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -98,7 +118,7 @@ export function ExamQuestions({
             </h2>
             <div className="truncate text-sm text-ink/55" dangerouslySetInnerHTML={{ __html: card.front }} />
           </div>
-          <Score questions={questions} picks={picks} right={right} />
+          <Score questions={questions} picks={picks} skipped={skipped} right={right} />
         </div>
         <div className="h-px bg-fg/10" />
       </div>
@@ -113,47 +133,74 @@ export function ExamQuestions({
             q={q}
             pick={picks[q.id]}
             onPick={(idx) => choose(q, idx)}
-            onNext={answered.length < questions.length && picks[q.id] !== undefined ? () => nextOpen(i) : undefined}
+            onNext={!allDone && picks[q.id] !== undefined ? () => nextOpen(i) : undefined}
+            skipped={!!skipped[q.id]}
+            onSkip={() => {
+              const now = !skipped[q.id];
+              setSkipped(({ [q.id]: _, ...rest }) => (now ? { ...rest, [q.id]: true } : rest));
+              if (now) {
+                play("tick", { rate: 0.9, volume: 0.5 });
+                // erst nach dem Neuzeichnen weiter, damit die übersprungene Frage nicht mehr als offen gilt
+                requestAnimationFrame(() => nextOpenAfterSkip(i, q.id));
+              }
+            }}
+            flag={activeFlag(flags[`q:${q.id}`])}
+            onFlag={setFlag ? (p) => setFlag(`q:${q.id}`, p) : undefined}
           />
         ))}
 
         {allDone && (
           <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="flex flex-col items-start gap-4 px-1 py-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-2xl font-light tracking-tight">
-              {right === questions.length ? "Alles richtig. Die Karte sitzt auch in der Klausur." : `${right} von ${questions.length} richtig. Schau dir die Karte noch einmal an.`}
+              {answered.length === 0
+                ? "Alle Fragen übersprungen. Du kannst sie jederzeit noch beantworten."
+                : right === questions.length
+                  ? "Alles richtig. Die Karte sitzt auch in der Klausur."
+                  : right === answered.length
+                    ? `${right} von ${answered.length} richtig, ${skippedN} übersprungen.`
+                    : `${right} von ${answered.length} richtig${skippedN ? `, ${skippedN} übersprungen` : ""}. Schau dir die Karte noch einmal an.`}
             </p>
             <Button variant="white" onClick={onBack} trailing={<Icon name="up" size={16} />}>
               Zurück zur Karte
             </Button>
           </motion.div>
         )}
-        <p className="hidden text-center text-xs text-ink/45 lg:block">Frage anklicken oder mit Tab auswählen · Tasten a–d antworten · Enter springt zur nächsten offenen Frage</p>
+        <p className="hidden text-center text-xs text-ink/45 lg:block">Frage anklicken oder mit Tab auswählen · Tasten a–d antworten · S überspringt · Enter springt zur nächsten offenen Frage</p>
       </div>
     </section>
   );
 }
 
 /** Ein Punkt pro Frage: grün richtig, rot falsch, leer offen. */
-function Score({ questions, picks, right }: { questions: Question[]; picks: Record<string, number>; right: number }) {
+function Score({ questions, picks, skipped, right }: { questions: Question[]; picks: Record<string, number>; skipped: Record<string, true>; right: number }) {
   const n = Object.keys(picks).length;
+  const s = questions.filter((q) => picks[q.id] === undefined && skipped[q.id]).length;
   return (
     <div className="flex shrink-0 flex-col items-end gap-1.5" aria-live="polite">
       <div className="flex gap-1.5">
         {questions.map((q) => {
           const p = picks[q.id];
-          const cls = p === undefined ? "shadow-[inset_0_0_0_1.5px_rgb(var(--fg)/0.3)]" : p === q.ans ? "bg-sage shadow-[0_0_8px_#9CC6AA]" : "bg-rose shadow-[0_0_8px_#F0357F]";
+          const cls = p === undefined ? (skipped[q.id] ? "scale-[0.55] bg-fg/40" : "shadow-[inset_0_0_0_1.5px_rgb(var(--fg)/0.3)]") : p === q.ans ? "bg-sage shadow-[0_0_8px_#9CC6AA]" : "bg-rose shadow-[0_0_8px_#F0357F]";
           return <span key={q.id} className={`h-2.5 w-2.5 rounded-full transition-colors ${cls}`} />;
         })}
       </div>
-      <span className="text-xs tabular-nums text-ink/60">{n === 0 ? `${questions.length} offen` : `${right} von ${n} richtig`}</span>
+      <span className="text-xs tabular-nums text-ink/60">{n === 0 ? (s ? `${s} übersprungen` : `${questions.length} offen`) : `${right} von ${n} richtig${s ? ` · ${s} übersprungen` : ""}`}</span>
     </div>
   );
 }
 
-const QuestionRow = forwardRef<HTMLElement, { q: Question; pick: number | undefined; onPick: (idx: number) => void; onNext?: () => void }>(function QuestionRow(
-  { q, pick, onPick, onNext },
-  ref,
-) {
+type RowProps = {
+  q: Question;
+  pick: number | undefined;
+  onPick: (idx: number) => void;
+  onNext?: () => void;
+  skipped: boolean;
+  onSkip: () => void;
+  flag: Flag | null;
+  onFlag?: (p: FlagPick) => void;
+};
+
+const QuestionRow = forwardRef<HTMLElement, RowProps>(function QuestionRow({ q, pick, onPick, onNext, skipped, onSkip, flag, onFlag }, ref) {
   const calm = useReducedMotion();
   const done = pick !== undefined;
   const ok = pick === q.ans;
@@ -170,6 +217,9 @@ const QuestionRow = forwardRef<HTMLElement, { q: Question; pick: number | undefi
         if (!done && idx >= 0) {
           e.preventDefault();
           onPick(idx);
+        } else if (self && !done && k === "s") {
+          e.preventDefault();
+          onSkip();
         } else if (self && done && e.key === "Enter" && onNext) {
           e.preventDefault();
           onNext();
@@ -178,11 +228,13 @@ const QuestionRow = forwardRef<HTMLElement, { q: Question; pick: number | undefi
       className="tile scroll-mt-24 p-5 sm:p-7 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 xl:p-9"
       style={done ? { boxShadow: `inset 0 0 0 1.5px ${ok ? "#9CC6AA66" : "#F0357F66"}, var(--tile-edge)` } : undefined}
     >
+      <FlagDot flag={flag} className="right-5 top-6 sm:right-7 sm:top-8 xl:right-9 xl:top-10" />
       {/* Frage */}
-      <div>
+      <div className={`pr-6 transition-opacity ${skipped ? "opacity-50" : ""}`}>
         <div className="flex flex-wrap items-center gap-2">
           <span className={`rounded-full px-3 py-1 text-sm font-medium ${EXAMLIKE.has(q.kind) ? "bg-marker text-[#0B0B0D]" : "bg-fg/10 text-ink/85"}`}>{KIND_LABEL[q.kind]}</span>
           {q.topic === "g" && q.sub && q.kind !== "neu" && <span className="chip">Gast: {q.sub.replace(/^Guest Lectures - /, "")}</span>}
+          {skipped && !done && <span className="chip">Übersprungen</span>}
         </div>
         {q.kind === "neu" && (
           <div className="mt-2">
@@ -197,7 +249,7 @@ const QuestionRow = forwardRef<HTMLElement, { q: Question; pick: number | undefi
 
       {/* Antworten + Auflösung */}
       <div className="mt-5 flex flex-col gap-3 lg:mt-0">
-        <div className="grid gap-2 2xl:grid-cols-2">
+        <div className={`grid gap-2 transition-opacity 2xl:grid-cols-2 ${skipped && !done ? "opacity-50 hover:opacity-100 focus-within:opacity-100" : ""}`}>
           {q.opts.map((o, idx) => {
             const state = !done ? "idle" : idx === q.ans ? "right" : idx === pick ? "wrong" : "dim";
             return (
@@ -230,6 +282,20 @@ const QuestionRow = forwardRef<HTMLElement, { q: Question; pick: number | undefi
           })}
         </div>
 
+        {!done && (
+          <div className="flex flex-wrap items-center gap-2" data-ai>
+            <button
+              type="button"
+              onClick={onSkip}
+              className="inline-flex items-center gap-2 rounded-full bg-fg/[0.08] py-2 pl-4 pr-3 text-sm font-medium text-ink shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.14)] hover:bg-fg/[0.13]"
+            >
+              {skipped ? "Doch beantworten" : "Überspringen"}
+              {!skipped && <Icon name="skip" size={16} className="text-ink/70" />}
+            </button>
+            {onFlag && <FlagControl kind="question" flag={flag} onPick={onFlag} />}
+          </div>
+        )}
+
         {done && (
           <motion.div initial={calm ? false : { y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="rounded-3xl bg-fg/[0.05] p-5 shadow-[inset_0_0_0_1px_rgb(var(--fg)/0.08)]">
             <div className="flex items-center gap-2.5 text-lg font-light tracking-tight">
@@ -242,12 +308,15 @@ const QuestionRow = forwardRef<HTMLElement, { q: Question; pick: number | undefi
               target={questionTarget(q)}
               pick={pick}
               extra={
-                onNext && (
-                  <button onClick={onNext} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink/80 hover:bg-fg/[0.08] hover:text-ink">
-                    Nächste offene Frage
-                    <Icon name="down" size={16} />
-                  </button>
-                )
+                <>
+                  {onNext && (
+                    <button onClick={onNext} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium text-ink/80 hover:bg-fg/[0.08] hover:text-ink">
+                      Nächste offene Frage
+                      <Icon name="down" size={16} />
+                    </button>
+                  )}
+                  {onFlag && <FlagControl kind="question" flag={flag} onPick={onFlag} />}
+                </>
               }
             />
           </motion.div>

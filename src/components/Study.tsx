@@ -12,6 +12,8 @@ import { answer, dayKey, previewLabel, type CardState, type Rating } from "@/lib
 import { api } from "@/lib/supabase";
 import { DeleteHint } from "@/components/DeleteHint";
 import { relatedQuestions } from "@/lib/related";
+import { activeFlag, flagGroups, type Flag, type FlagRef } from "@/lib/flags";
+import type { FlagPick } from "./Flag";
 import { ExamQuestions } from "./ExamQuestions";
 import { CORNER, FlashCard, THRESHOLD, cornerAt } from "./FlashCard";
 import { Button, DotNumber, Icon } from "./ui";
@@ -44,6 +46,9 @@ type Props = {
   autoRate: boolean;
   /** Antworten auf Prüfungsfragen unter der Karte zählen wie im Quiz */
   recordQuiz?: (qid: string, correct: boolean, day: string, now: number) => void;
+  /** Eigene Markierungen (Karten `c:…`, Prüfungsfragen `q:…`) */
+  flags?: Record<string, Flag>;
+  setFlag?: (ref: FlagRef, p: FlagPick) => void;
 };
 
 const VERDICT_UI = {
@@ -73,7 +78,7 @@ function shuffle<T>(a: T[]): T[] {
   return b;
 }
 
-export function Study({ session, states, record, removeCard, extra, addExtra, onClose, typed, autoRate, recordQuiz }: Props) {
+export function Study({ session, states, record, removeCard, extra, addExtra, onClose, typed, autoRate, recordQuiz, flags = {}, setFlag }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [flipped, setFlipped] = useState(false);
@@ -137,6 +142,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
     });
   };
   const st = card ? stateOf(states, card.id) : null;
+  const cardFlag = card ? activeFlag(flags[`c:${card.id}`]) : null;
+  const groups = useMemo(() => flagGroups(flags, "c", (id) => !CARD_BY_ID.has(id) || !!states[id]?.deleted), [flags, states]);
   const c = session.kind === "srs" ? counts(states, now, extra, focus) : null;
   const finished = !card;
   // Wann es mit diesen Karten weitergeht (Anzeige am Ende der Runde)
@@ -326,7 +333,11 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
           <div className="shrink-0 text-sm tabular-nums text-ink/70">{cram.length} übrig</div>
         )}
       </div>
-      {c && card && !preview && <SectionBar current={sectionOf(card, st!)} counts={c} />}
+      {c && card && !preview ? (
+        <SectionBar current={sectionOf(card, st!)} counts={c} flags={groups} flag={cardFlag} />
+      ) : (
+        card && <SectionBar flags={groups} flag={cardFlag} />
+      )}
       {session.title && <div className="relative mt-2 text-center text-sm text-ink/55">{session.title}</div>}
       {card && !preview && <DeleteHint />}
 
@@ -373,6 +384,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
               tags={cardTags(card, st)}
               exams={related.length}
               onExams={openExams}
+              flag={cardFlag}
+              onFlag={setFlag ? (p) => setFlag(`c:${card.id}`, p) : undefined}
             />
           </div>
         ) : (
@@ -476,6 +489,8 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
         questions={related}
         onBack={toCard}
         onAnswer={preview || !recordQuiz ? undefined : (qid, ok) => recordQuiz(qid, ok, dayKey(), Date.now())}
+        flags={flags}
+        setFlag={setFlag}
       />
     )}
     </div>

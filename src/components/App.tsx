@@ -14,7 +14,7 @@ import { useAutoUpdate } from "@/lib/useAutoUpdate";
 
 export function App({ uid, name, createdAt }: { uid: string; name: string; createdAt?: string }) {
   const { config: planConfig, setConfig: setPlanConfig, regDay } = usePlanConfig(uid, createdAt);
-  const { states, daily, quiz, status, record, removeCard, recordQuiz } = useStudyStore(uid);
+  const { states, daily, quiz, flags, status, record, removeCard, recordQuiz, setFlag } = useStudyStore(uid);
   const [session, setSession] = useState<Session | null>(null);
   const [typed, setTypedState] = useState(false);
   const [autoRate, setAutoRateState] = useState(true);
@@ -95,6 +95,7 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         status={status}
         extra={extra}
         quiz={quiz}
+        flags={flags}
         typed={typed}
         onTyped={setTyped}
         autoRate={autoRate}
@@ -107,10 +108,10 @@ export function App({ uid, name, createdAt }: { uid: string; name: string; creat
         regDay={regDay}
         onPlanConfig={setPlanConfig}
       />
-      {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} onClose={() => setQuizCfg(null)} />}
+      {quizCfg && <Quiz config={quizCfg} stats={quiz} recordQuiz={recordQuiz} flags={flags} setFlag={setFlag} onClose={() => setQuizCfg(null)} />}
       {examOpen && <Exam uid={uid} recordQuiz={recordQuiz} onClose={() => setExamOpen(false)} />}
       {session && (
-        <Study recordQuiz={recordQuiz} typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
+        <Study flags={flags} setFlag={setFlag} recordQuiz={recordQuiz} typed={typed} autoRate={autoRate} session={session} states={states} record={record} removeCard={removeCard} extra={extra} addExtra={addExtra} onClose={() => setSession(null)} />
       )}
     </>
   );
