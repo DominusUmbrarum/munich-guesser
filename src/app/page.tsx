@@ -4,16 +4,19 @@ import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { Atmosphere } from "@/components/Atmosphere";
 import { App } from "@/components/App";
+import { AddEmail } from "@/components/AddEmail";
 import { LoginAny } from "@/components/LoginAny";
 import { CityBackdrop } from "@/components/classic/CityBackdrop";
 import { useDesign } from "@/lib/design";
 import { supabase } from "@/lib/supabase";
+import { isLegacyEmail } from "@/lib/validate";
 
 export default function Page() {
   const [loading, setLoading] = useState(true);
   const [auth, setAuth] = useState<AuthSession | null>(null);
   const [recovery, setRecovery] = useState(false);
   const [linkError, setLinkError] = useState("");
+  const [skipEmail, setSkipEmail] = useState(false);
   const classic = useDesign().design === "classic";
 
   useEffect(() => {
@@ -21,6 +24,9 @@ export default function Page() {
     // Vor dem Start des Supabase-Clients lesen, der entfernt sie danach.
     const hash = new URLSearchParams(window.location.hash.slice(1));
     if (hash.get("type") === "recovery") setRecovery(true);
+    try {
+      if (sessionStorage.getItem("eship-skip-email") === "1") setSkipEmail(true);
+    } catch {}
     if (hash.get("error") || hash.get("error_code")) {
       setLinkError("Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.");
       history.replaceState(null, "", window.location.pathname + window.location.search);
@@ -64,5 +70,14 @@ export default function Page() {
   if (!auth) return <LoginAny error={linkError} />;
   if (recovery) return <LoginAny mode="recovery" onRecovered={() => setRecovery(false)} />;
   const name = typeof auth.user.user_metadata?.username === "string" ? auth.user.user_metadata.username : String(auth.user.email ?? "").split("@")[0];
+  if (isLegacyEmail(auth.user.email) && !skipEmail) {
+    const skip = () => {
+      try {
+        sessionStorage.setItem("eship-skip-email", "1");
+      } catch {}
+      setSkipEmail(true);
+    };
+    return <AddEmail username={name} pending={auth.user.new_email ?? null} onSkip={skip} />;
+  }
   return <App key={auth.user.id} uid={auth.user.id} name={name} createdAt={auth.user.created_at} />;
 }

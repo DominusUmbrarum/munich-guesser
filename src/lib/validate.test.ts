@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkEmail, checkLoginId, checkNewPassword, checkNewUsername, cleanUsername, normalizeUsername } from "./validate";
+import { checkEmail, isLegacyEmail, checkLoginId, checkNewPassword, checkNewUsername, cleanUsername, normalizeUsername } from "./validate";
 
 test("Nutzername: gültige und ungültige Werte", () => {
   assert.equal(checkNewUsername("jacqueline"), null);
@@ -48,4 +48,11 @@ test("Login-Kennung", () => {
   assert.ok(!checkLoginId("a".repeat(300)));
   assert.ok(!checkLoginId("x' or '1'='1"));
   assert.ok(!checkLoginId("a b@c"));
+});
+
+test("Alte Fake-Adressen erkennen", () => {
+  assert.ok(isLegacyEmail("jonah@users.muenchen-guessr.app"));
+  assert.ok(isLegacyEmail("Jonah@USERS.muenchen-guessr.app"));
+  assert.ok(!isLegacyEmail("jonah@gmail.com"));
+  assert.ok(!isLegacyEmail(null));
 });
