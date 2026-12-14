@@ -86,7 +86,17 @@ export function useAuthForm(initial: { mode?: AuthMode; error?: string; onRecove
     }
   };
 
-  return { mode, setMode, id, setId, email, setEmail, username, setUsername, password, setPassword, password2, setPassword2, error, info, busy, submit };
+  /** Anmelden mit Google: Weiterleitung zu Google, danach zurück auf diese Seite (Supabase verknüpft gleiche bestätigte E-Mail-Adressen automatisch). */
+  const google = async () => {
+    if (busy) return;
+    setError("");
+    setInfo("");
+    setBusy(true);
+    const { error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/" } });
+    if (error) fail("Anmelden mit Google geht gerade nicht. Bitte später nochmal versuchen.");
+  };
+
+  return { mode, setMode, google, id, setId, email, setEmail, username, setUsername, password, setPassword, password2, setPassword2, error, info, busy, submit };
 }
 
 export const AUTH_TITLE: Record<AuthMode, string | null> = {

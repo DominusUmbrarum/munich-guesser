@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Atmosphere } from "@/components/Atmosphere";
 import { App } from "@/components/App";
 import { AddEmail } from "@/components/AddEmail";
+import { ChooseUsername } from "@/components/ChooseUsername";
 import { LoginAny } from "@/components/LoginAny";
 import { CityBackdrop } from "@/components/classic/CityBackdrop";
 import { useDesign } from "@/lib/design";
@@ -17,19 +18,28 @@ export default function Page() {
   const [recovery, setRecovery] = useState(false);
   const [linkError, setLinkError] = useState("");
   const [skipEmail, setSkipEmail] = useState(false);
+  // Nutzername aus flash_accounts (für uid): username null = noch keiner, "?" = nicht ladbar
+  const [account, setAccount] = useState<{ uid: string; username: string | null } | null>(null);
   const classic = useDesign().design === "classic";
 
   useEffect(() => {
     // Links aus E-Mails (Bestätigung, Passwort zurücksetzen) kommen mit Infos im #-Teil der Adresse.
     // Vor dem Start des Supabase-Clients lesen, der entfernt sie danach.
     const hash = new URLSearchParams(window.location.hash.slice(1));
+    const query = new URLSearchParams(window.location.search);
     if (hash.get("type") === "recovery") setRecovery(true);
     try {
       if (sessionStorage.getItem("eship-skip-email") === "1") setSkipEmail(true);
     } catch {}
-    if (hash.get("error") || hash.get("error_code")) {
-      setLinkError("Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an.");
-      history.replaceState(null, "", window.location.pathname + window.location.search);
+    const errCode = hash.get("error_code") ?? query.get("error_code") ?? "";
+    if (hash.get("error") || query.get("error") || errCode) {
+      // Fehler aus einem E-Mail-Link (abgelaufen) oder vom Anmelden mit Google (abgebrochen o. ä.)
+      setLinkError(
+        errCode === "otp_expired"
+          ? "Der Link aus der E-Mail ist abgelaufen oder wurde schon benutzt. Bitte fordere einen neuen an."
+          : "Die Anmeldung hat nicht geklappt oder wurde abgebrochen. Bitte nochmal versuchen.",
+      );
+      history.replaceState(null, "", window.location.pathname);
     }
     const sb = supabase();
     sb.auth.getSession().then(({ data }) => {
@@ -43,7 +53,28 @@ export default function Page() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  if (loading && classic) {
+  const uid = auth?.user.id;
+  useEffect(() => {
+    if (!uid) return;
+    let alive = true;
+    supabase()
+      .from("flash_accounts")
+      .select("username")
+      .eq("user_id", uid)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (!alive) return;
+        // Bei Fehler (z. B. offline) nicht blockieren: "?" heißt „unbekannt“, die App startet trotzdem
+        setAccount({ uid, username: error ? "?" : typeof data?.username === "string" ? data.username : null });
+      });
+    return () => {
+      alive = false;
+    };
+  }, [uid]);
+
+  const legacy = isLegacyEmail(auth?.user.email);
+  const accountLoading = !!auth && !recovery && !legacy && account?.uid !== auth.user.id;
+  if ((loading || accountLoading) && classic) {
     return (
       <div className="grid min-h-dvh place-items-center">
         <CityBackdrop />
@@ -53,7 +84,7 @@ export default function Page() {
       </div>
     );
   }
-  if (loading) {
+  if (loading || accountLoading) {
     return (
       <div className="grid min-h-dvh place-items-center">
         <Atmosphere />
@@ -69,8 +100,16 @@ export default function Page() {
   }
   if (!auth) return <LoginAny error={linkError} />;
   if (recovery) return <LoginAny mode="recovery" onRecovered={() => setRecovery(false)} />;
-  const name = typeof auth.user.user_metadata?.username === "string" ? auth.user.user_metadata.username : String(auth.user.email ?? "").split("@")[0];
-  if (isLegacyEmail(auth.user.email) && !skipEmail) {
+  const own = account?.uid === auth.user.id && account.username && account.username !== "?" ? account.username : null;
+  const name = own ?? (typeof auth.user.user_metadata?.username === "string" ? auth.user.user_metadata.username : String(auth.user.email ?? "").split("@")[0]);
+  if (!legacy && account?.uid === auth.user.id && account.username === null) {
+    // z. B. erste Anmeldung mit Google: Nutzername ist Pflicht
+    const ids = auth.user.identities ?? [];
+    const fresh = Date.now() - new Date(auth.user.created_at).getTime() < 55 * 60_000;
+    const canDiscard = fresh && ids.length > 0 && ids.every((i) => i.provider === "google");
+    return <ChooseUsername email={auth.user.email ?? ""} canDiscard={canDiscard} onDone={(u) => setAccount({ uid: auth.user.id, username: u })} />;
+  }
+  if (legacy && !skipEmail) {
     const skip = () => {
       try {
         sessionStorage.setItem("eship-skip-email", "1");

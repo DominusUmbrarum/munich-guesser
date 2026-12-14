@@ -49,7 +49,7 @@ export function AddEmail({ username, pending, onSkip }: { username: string; pend
       <motion.form onSubmit={submit} noValidate initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className={`${s.card} w-full max-w-sm space-y-3 p-6`}>
         <p className={s.title}>Echte E-Mail-Adresse eintragen</p>
         <p className={s.text}>
-          Hallo {username}! Dein Account braucht ab jetzt eine echte E-Mail-Adresse, damit du dein Passwort zurücksetzen kannst. Dein Nutzername, dein Passwort und dein Lernstand bleiben gleich.
+          Hallo {username}! Dein Account braucht ab jetzt eine echte E-Mail-Adresse, damit du dein Passwort zurücksetzen kannst. Dein Nutzername, dein Passwort und dein Lernstand bleiben gleich. Tipp: Trag deine Google-Adresse (Gmail) ein, dann kannst du dich danach auch mit „Mit Google anmelden“ einloggen.
         </p>
         <input
           className={s.input}
