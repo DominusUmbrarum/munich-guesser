@@ -1,14 +1,15 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { FORCE_RELOAD } from "./forceReload";
+import { MODEL_CACHE } from "./speech/config";
 
 const MY_VERSION = process.env.NEXT_PUBLIC_BUILD_ID ?? "dev";
 const PARAM = "_v";
 
-/** Hartes Neuladen: Browser-Caches leeren und die Seite mit neuer Adresse holen (umgeht zwischengespeichertes HTML). */
+/** Hartes Neuladen: Browser-Caches leeren (außer dem Sprachmodell, das ändert sich mit einem App-Update nicht) und die Seite mit neuer Adresse holen (umgeht zwischengespeichertes HTML). */
 async function hardReload(version: string) {
   try {
-    if ("caches" in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    if ("caches" in window) await Promise.all((await caches.keys()).filter((k) => k !== MODEL_CACHE).map((k) => caches.delete(k)));
   } catch {}
   const url = new URL(location.href);
   url.searchParams.set(PARAM, version);

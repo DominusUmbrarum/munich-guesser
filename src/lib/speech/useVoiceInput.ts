@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { MAX_RECORD_SECONDS } from "./config";
+import { MAX_RECORD_SECONDS, WEBGPU_ON_IOS } from "./config";
 import { pickMimeType, SAMPLE_RATE, toWhisperAudio } from "./audio";
 import type { FromWorker, ToWorker } from "./protocol";
 
@@ -21,9 +21,15 @@ function getWorker() {
       worker?.terminate();
       worker = null;
     });
-    send({ type: "load" });
+    send({ type: "load", webgpu: WEBGPU_ON_IOS || !isIOS() });
+    // Browser bitten, den Modell-Cache nicht bei Speicherknappheit zu löschen
+    navigator.storage?.persist?.().catch(() => {});
   }
   return worker;
+}
+/** iPhone/iPad (iPadOS meldet sich als Mac mit Touch) */
+function isIOS() {
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 }
 function send(m: ToWorker, transfer: Transferable[] = []) {
   getWorker().postMessage(m, transfer);
