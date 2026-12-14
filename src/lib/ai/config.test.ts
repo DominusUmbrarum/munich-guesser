@@ -26,7 +26,7 @@ test("Modell und Grenzen pro Aufrufart", () => {
   assert.equal(modelFor("term"), MODEL_RUNTIME);
   assert.equal(modelFor("card"), MODEL_RUNTIME);
   assert.equal(modelFor("detail"), MODEL_DETAIL);
-  assert.deepEqual(MAX_TOKENS, { why: 200, card: 200, term: 120, grade: 100, detail: 400 });
+  assert.deepEqual(MAX_TOKENS, { why: 200, card: 200, term: 120, grade: 160, detail: 400 });
 });
 
 test("„Genauer erklären“ hat eigene Cache-Schlüssel", () => {

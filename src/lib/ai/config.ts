@@ -21,7 +21,7 @@ export const MAX_TOKENS = {
   why: 200, // „Warum ist das richtig?“ (Prüfungsfrage)
   card: 200, // „Erklär mir das“ (Karteikarte)
   term: 120, // Begriff
-  grade: 100, // Antwortprüfung im Tipp-Modus
+  grade: 160, // Antwortprüfung im Tipp-Modus
   detail: 400, // „Genauer erklären“
 } as const;
 

@@ -146,7 +146,7 @@ export function Study({ session, states, record, removeCard, extra, addExtra, on
       }
       setGrading(true);
       try {
-        const v = await api<Verdict>("/api/grade", { front: card.front, back: card.back, answer: text.trim() });
+        const v = await api<Verdict>("/api/grade", { cid: card.id, front: card.front, back: card.back, answer: text.trim() });
         setVerdict(v);
         play(v.ergebnis === "richtig" ? "good" : v.ergebnis === "teilweise" ? "tick" : "pin");
         flip();
