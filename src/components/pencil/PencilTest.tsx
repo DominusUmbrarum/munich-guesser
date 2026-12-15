@@ -492,6 +492,8 @@ export function PencilTest() {
       className="fixed inset-0 select-none overflow-hidden"
       style={{ background: PAPER, touchAction: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", overscrollBehavior: "none" }}
     >
+      <title>Pencil-Test</title>
+      <meta name="robots" content="noindex, nofollow" />
       <canvas
         ref={bgRef}
         className="pointer-events-none absolute left-0 top-0"
