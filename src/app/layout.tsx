@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/hanken-grotesk";
 import "./globals.css";
+import { SessionCookieSync } from "@/components/SessionCookieSync";
 import { DESIGN_BOOT } from "@/lib/designBoot";
 
 export const metadata: Metadata = {
@@ -25,7 +26,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: DESIGN_BOOT }} />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        <SessionCookieSync />
+      </body>
     </html>
   );
 }
