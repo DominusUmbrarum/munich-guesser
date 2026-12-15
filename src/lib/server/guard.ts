@@ -14,6 +14,11 @@ export type CurrentUser = { id: string; email: string; newEmail: string | null; 
 /** Wie loggedInUser, aber mit E-Mail-Adresse, ausstehender neuer Adresse und dem Token. */
 export async function currentUser(req: Request): Promise<CurrentUser | null> {
   const token = req.headers.get("authorization")?.replace(/^Bearer\s+/i, "");
+  return userFromToken(token);
+}
+
+/** Prüft ein Supabase-Access-Token bei Supabase (wie currentUser, aber ohne Request, z. B. aus einem Cookie). */
+export async function userFromToken(token: string | null | undefined): Promise<CurrentUser | null> {
   if (!token || token.length >= 4096) return null;
   try {
     const res = await fetch(`${publicSupabaseUrl()}/auth/v1/user`, {

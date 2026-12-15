@@ -36,3 +36,8 @@ Karten stehen in `src/lib/cards.json` (aus der .apkg exportiert).
 - Alte Accounts (`name@users.muenchen-guessr.app`) können sich weiter mit Nutzername anmelden, haben aber keine echte E-Mail (Migration siehe Sicherheitsbericht).
 - Braucht in Vercel `SUPABASE_SERVICE_ROLE_KEY` und `APP_URL` (nur Server, niemals `NEXT_PUBLIC_`).
 - KI-Aufrufe: nur eingeloggt, höchstens `DAILY_USER_LIMIT` (100) pro Nutzer und `DAILY_LIMIT` (300) insgesamt pro Tag.
+
+## Pencil-Test (nur auf dem Branch `feature/pencil-test`)
+Versteckte Testseite `/pencil-test` zum Ausprobieren des Apple Pencil (keine Handschrifterkennung, keine API-Aufrufe). Nirgends verlinkt; nur der Account in der Umgebungsvariable `PENCIL_TEST_USER_ID` (Supabase-User-UID) darf sie öffnen, alle anderen und Nicht-Eingeloggte bekommen die normale 404-Seite. Fehlt die Variable, hat niemand Zugriff. Die Prüfung läuft auf dem Server: Der Browser spiegelt das Supabase-Access-Token in das Cookie `eship-at` (`SessionCookieSync` im Layout), die Seite prüft es bei Supabase (`src/app/pencil-test/page.tsx`, Logik in `src/lib/pencil/access.ts`).
+- Nur `pointerType` „pen“ schreibt (am Laptop auch die Maus), Finger und Handballen werden ignoriert. Druckabhängige Strichstärke mit perfect-freehand, `getCoalescedEvents` für alle Zwischenpunkte, der aktuelle Strich liegt auf einer eigenen Canvas-Ebene.
+- Striche werden als Punktdaten `[x, y, Druck, ms seit Strichbeginn]` im localStorage unter `eship-pencil-test-v1` gespeichert (Format: `src/lib/pencil/model.ts`), Export als PNG.
